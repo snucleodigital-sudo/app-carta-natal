@@ -83,6 +83,9 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 details.adv{margin-top:12px;font-size:13px;color:var(--muted)}
 details.adv summary{cursor:pointer}
 .err{color:var(--terracota);font-size:13px;min-height:1em}
+.linkbtn{align-self:flex-start;background:none;border:0;padding:4px 0;color:var(--accent);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.coordbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.coordbox .hint b{font-weight:500;color:var(--fg)}
 
 /* Perfiles */
 .profiles{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
@@ -238,7 +241,16 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
       <div class="f place"><label for="lugar">Lugar de nacimiento</label>
         <input type="text" id="lugar" placeholder="Escribe tu ciudad o pueblo" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" required>
         <ul class="sugg" id="sugg" role="listbox" hidden></ul>
-        <span class="hint" id="lugarHint">Cargando ciudades…</span></div>
+        <span class="hint" id="lugarHint">Cargando ciudades…</span>
+        <button type="button" class="linkbtn" id="coordToggle" aria-expanded="false" aria-controls="coordBox">¿No aparece tu pueblo? Escribe sus coordenadas</button></div>
+      <div class="f coordbox" id="coordBox" hidden>
+        <div class="grid">
+          <div class="f c4"><label for="cLat">Latitud</label><input type="text" id="cLat" placeholder="p. ej. 40.4168 o 40°25′N" inputmode="text"></div>
+          <div class="f c4"><label for="cLon">Longitud</label><input type="text" id="cLon" placeholder="p. ej. -3.7038 o 3°42′O" inputmode="text"></div>
+          <div class="f c4"><label for="cNom">Nombre del lugar</label><input type="text" id="cNom" placeholder="Opcional" maxlength="40"></div>
+        </div>
+        <span class="hint" id="coordHint">Norte y Este en positivo; Sur y Oeste en negativo (o con S/O/W). Las encuentras en Google Maps: mantén pulsado el lugar.</span>
+      </div>
     </div>
     <details class="adv"><summary>Ajustes avanzados</summary>
       <div class="grid" style="margin-top:10px">
@@ -664,6 +676,31 @@ function autocompletar(inp,list,pick){let opts=[],cur=-1;const I=$(inp),U=$(list
   I.addEventListener('keydown',e=>{if(U.hidden)return;if(e.key==='ArrowDown'){cur=Math.min(cur+1,opts.length-1);render();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(cur-1,0);render();e.preventDefault()}else if(e.key==='Enter'&&cur>=0){elegir(cur);e.preventDefault()}else if(e.key==='Escape'){opts=[];render()}});
   I.addEventListener('blur',()=>setTimeout(()=>{opts=[];render()},120));}
 autocompletar('lugar','sugg',(l)=>{sel=l;if(l)$('err').textContent=''});
+
+/* ===== Coordenadas a mano (si el pueblo no está en la lista) =====
+   La zona horaria se toma de la ciudad más cercana de la lista (todo sin conexión).
+   La hora media local antigua se calcula con la longitud exacta escrita. */
+function parseCoord(t,max){t=t.trim().replace(',','.').toUpperCase();if(!t)return null;
+  let sg=1;if(/[SOW]/.test(t))sg=-1;if(t.startsWith('-')){sg=-1;t=t.slice(1)}t=t.replace(/[NSEOW+]/g,' ');
+  const n=t.match(/\d+(?:\.\d+)?/g);if(!n||n.length>3)return NaN;const v=sg*((+n[0])+(+(n[1]||0))/60+(+(n[2]||0))/3600);
+  return Math.abs(v)<=max&&(+(n[1]||0))<60&&(+(n[2]||0))<60?v:NaN}
+function cercana(lat,lon){let best=null,bd=Infinity;const cl=Math.cos(lat*Math.PI/180);
+  for(const c of CIUDADES){const dy=c.lat-lat,dx=((c.lon-lon+540)%360-180)*cl,d=dy*dy+dx*dx;if(d<bd){bd=d;best=c}}
+  return best&&{c:best,km:Math.round(Math.sqrt(bd)*111.2)}}
+const fmtCoord=(v,p,n)=>`${Math.abs(v).toFixed(4)}°${v<0?n:p}`;
+function leerCoords(){const lat=parseCoord($('cLat').value,90),lon=parseCoord($('cLon').value,180);
+  if(lat==null&&lon==null){$('coordHint').innerHTML='Norte y Este en positivo; Sur y Oeste en negativo (o con S/O/W). Las encuentras en Google Maps: mantén pulsado el lugar.';sel=null;return}
+  if(lat==null||lon==null||Number.isNaN(lat)||Number.isNaN(lon)){$('coordHint').textContent='Revisa el formato: por ejemplo 40.4168 y -3.7038, o 40°25′N y 3°42′O.';sel=null;return}
+  if(!CIUDADES){$('coordHint').textContent='Esperando la lista de ciudades para saber la zona horaria…';sel=null;return}
+  const n=cercana(lat,lon);const ref=toLugar(n.c);const nom=$('cNom').value.trim();
+  sel={name:nom||`${fmtCoord(lat,'N','S')}, ${fmtCoord(lon,'E','O')}`,admin:nom?'':ref.admin,cc:ref.cc,lat,lon,tz:ref.tz,manual:true};
+  const h=$('coordHint');h.replaceChildren('Zona horaria: ');const b=document.createElement('b');b.textContent=ref.tz;h.append(b,` (la de ${ref.name}, a ${n.km} km). Si no es correcta, corrígela en “Ajustes avanzados”.`);
+  $('err').textContent=''}
+['cLat','cLon','cNom'].forEach(id=>$(id).addEventListener('input',leerCoords));
+function modoCoords(on){$('coordBox').hidden=!on;$('coordToggle').setAttribute('aria-expanded',on);$('lugar').disabled=on;
+  $('coordToggle').textContent=on?'Volver a buscar por nombre':'¿No aparece tu pueblo? Escribe sus coordenadas';
+  if(on){$('lugar').value='';$('sugg').hidden=true;leerCoords();$('cLat').focus()}else{sel=null;['cLat','cLon','cNom'].forEach(id=>$(id).value='');$('lugar').focus()}}
+$('coordToggle').onclick=()=>modoCoords($('coordBox').hidden);
 autocompletar('retLugar','retSugg',(l,typing)=>{if(typing){if(!$('retLugar').value.trim()){retSel=null;mostrar()}return}retSel=l;mostrar()});
 
 /* ===== Natal / Retorno ===== */
@@ -687,15 +724,17 @@ function leerForm(){
   if(!fecha)return 'Falta la fecha de nacimiento.';
   const y=+fecha.slice(0,4);if(y<1800||y>2399)return 'La fecha debe estar entre 1800 y 2399.';
   if(!sinHora&&!hora)return 'Falta la hora. Si no la sabes, marca “No sé la hora exacta”.';
-  if(!sel)return 'Elige el lugar de la lista de sugerencias.';
+  if(!sel)return $('coordBox').hidden?'Elige el lugar de la lista de sugerencias, o escribe sus coordenadas.':'Escribe una latitud y una longitud válidas.';
   const off=parseOffset($('offset').value);if(Number.isNaN(off))return 'La diferencia horaria debe tener el formato +01:00 o -05:00.';
   return {nombre:$('nombre').value.trim(),fecha,hora,sinHora,lugar:sel,offsetManual:off};
 }
 function llenarForm(p){$('nombre').value=p.ejemplo?'':p.nombre;$('fecha').value=p.ejemplo?'':p.fecha;$('hora').value=p.ejemplo?'':p.hora;$('sinHora').checked=!!p.sinHora;$('hora').disabled=!!p.sinHora;
-  sel=p.ejemplo?null:p.lugar;$('lugar').value=p.ejemplo?'':lugarLabel(p.lugar);$('offset').value=p.offsetManual!=null?fmtOff(p.offsetManual).slice(3).replace('−','-'):''}
+  if(!$('coordBox').hidden)modoCoords(false);
+  if(!p.ejemplo&&p.lugar.manual){modoCoords(true);$('cLat').value=p.lugar.lat;$('cLon').value=p.lugar.lon;$('cNom').value=/°/.test(p.lugar.name)?'':p.lugar.name;leerCoords();sel=p.lugar}
+  else{sel=p.ejemplo?null:p.lugar;$('lugar').value=p.ejemplo?'':lugarLabel(p.lugar)}$('offset').value=p.offsetManual!=null?fmtOff(p.offsetManual).slice(3).replace('−','-'):''}
 $('form').addEventListener('submit',e=>{e.preventDefault();const p=leerForm();if(typeof p==='string'){$('err').textContent=p;return}$('err').textContent='';
   nuevaNatal(calcular(p));$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-$('toNew').onclick=()=>{$('form').reset();sel=null;$('hora').disabled=false;$('nombre').focus();window.scrollTo({top:0})};
+$('toNew').onclick=()=>{$('form').reset();if(!$('coordBox').hidden)modoCoords(false);sel=null;$('hora').disabled=false;$('nombre').focus();window.scrollTo({top:0})};
 
 /* ===== Perfiles (en este dispositivo) ===== */
 const limite=()=>PLANES.limite[PLANES.actual];
