@@ -136,6 +136,16 @@ details.adv summary{cursor:pointer}
 .tabs{display:flex;gap:6px;margin-top:20px;border-bottom:1px solid var(--line)}
 .tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 4px;margin-right:14px;cursor:pointer;color:var(--muted);font-weight:500}
 .tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--dorado)}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap}
+.resumen{display:flex;flex-direction:column;margin-top:6px}
+.rslbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:20px 0 4px}
+.rsrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;width:100%}
+button.rsrow{cursor:pointer}button.rsrow:hover .rv{color:var(--accent)}
+.rsrow .rk{font-size:12.5px;color:var(--muted)}
+.rsrow .rv{font:400 18px/1.3 var(--f-display)}
+.rsrow .rv small{display:block;font:400 12.5px/1.45 var(--f-text);color:var(--muted);margin-top:3px}
+.rsrow .rgo{color:var(--accent);font-size:20px;line-height:1}
+@media (max-width:420px){.rsrow{grid-template-columns:minmax(0,1fr) auto}.rsrow .rk{grid-column:1/-1}.rsrow .rv{grid-column:1}}
 .prow{cursor:pointer}
 .prow .sub .dig{color:var(--accent)}
 .pdet{padding:4px 2px 16px 44px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
@@ -286,10 +296,12 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
     <div>
       <div class="triad" id="triad"></div>
       <div class="tabs" role="tablist" aria-label="Vistas de la carta">
-        <button type="button" role="tab" id="tab-pl" aria-selected="true" aria-controls="pan-pl">Planetas</button>
+        <button type="button" role="tab" id="tab-rs" aria-selected="true" aria-controls="pan-rs">Resumen</button>
+        <button type="button" role="tab" id="tab-pl" aria-selected="false" aria-controls="pan-pl">Planetas</button>
         <button type="button" role="tab" id="tab-en" aria-selected="false" aria-controls="pan-en">Energías y aspectos</button>
       </div>
-      <div id="pan-pl" role="tabpanel" aria-labelledby="tab-pl"><div class="plist" id="plist"></div></div>
+      <div id="pan-rs" role="tabpanel" aria-labelledby="tab-rs"><div class="resumen" id="resumen"></div></div>
+      <div id="pan-pl" role="tabpanel" aria-labelledby="tab-pl" hidden><div class="plist" id="plist"></div></div>
       <div id="pan-en" role="tabpanel" aria-labelledby="tab-en" hidden>
         <h3 class="sec">Reparto de energías</h3><div id="dist" class="dist"></div>
         <h3 class="sec">Tabla de aspectos</h3><div class="gridwrap"><table id="agrid" class="agrid"></table></div>
@@ -503,7 +515,7 @@ function pintar(c){
     r.onclick=tog;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}};
     nodos.push(r,det)}
   $('plist').replaceChildren(...nodos);
-  pintarEnergias(c);
+  pintarEnergias(c);pintarResumen(c);
   const tzTxt=c.tipo==='retorno'?`${c.lugar.tz}, ${fmtOff(c.off)}`:c.t.kind==='lmt'?`hora media local del lugar (${fmtOff(c.t.off)}), porque en esa fecha aún no había hora oficial`:c.t.kind==='manual'?`diferencia indicada a mano (${fmtOff(c.t.off)})`:`${p.lugar.tz}, ${fmtOff(c.t.off)} en esa fecha`;
   const casasTxt=c.sistema?{P:'Placidus',O:'Porfirio (Placidus no funciona a esta latitud)',W:'signos enteros'}[c.sistema]:'sin casas (falta la hora)';
   $('foot').textContent=`${c.tipo==='retorno'?`Retorno solar: momento exacto en que el Sol vuelve a ${degStr(c.natal.planetas[0].lon)} de ${SIGNOS[signOf(c.natal.planetas[0].lon)]}, calculado para el lugar donde pasas el cumpleaños.${c.natal.p.sinHora?' Sin hora de nacimiento, el momento puede variar hasta medio día y las casas no son fiables.':''} · `:''}Zodiaco tropical · Casas: ${casasTxt} · Zona horaria: ${tzTxt}. Calculado con Swiss Ephemeris ${swe.version()} en tu dispositivo.`;
@@ -534,8 +546,8 @@ function pintarEnergias(c){
     d.onclick=ab;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ab()}}});
   else $('casas').innerHTML='<p class="hint">Las casas y los ángulos necesitan la hora de nacimiento.</p>';
 }
-function tab(on){for(const [b,pn] of [['tab-pl','pan-pl'],['tab-en','pan-en']]){const sel=b===on;$(b).setAttribute('aria-selected',sel);$(pn).hidden=!sel}}
-$('tab-pl').onclick=()=>tab('tab-pl');$('tab-en').onclick=()=>tab('tab-en');
+function tab(on){for(const [b,pn] of [['tab-rs','pan-rs'],['tab-pl','pan-pl'],['tab-en','pan-en']]){const sel=b===on;$(b).setAttribute('aria-selected',sel);$(pn).hidden=!sel}}
+$('tab-rs').onclick=()=>tab('tab-rs');$('tab-pl').onclick=()=>tab('tab-pl');$('tab-en').onclick=()=>tab('tab-en');
 
 /* ===== Lectura: enciclopedia conectada por dirección fija =====
    Los textos vienen de data/enciclopedia.json (se genera desde el Excel con herramientas/importar_enciclopedia.py).
@@ -644,6 +656,56 @@ function leerMas(c,pl){
   box.hidden=!mas.length;
   $('shFoot').replaceChildren();
   if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+principal.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';$('shFoot').appendChild(a)}
+  $('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
+}
+
+/* ===== Resumen general (solo datos calculados; los textos vienen de la enciclopedia) ===== */
+const REGENTE=['Marte','Venus','Mercurio','Luna','Sol','Mercurio','Venus','Plutón','Júpiter','Saturno','Urano','Neptuno'];
+const REGENTE_TRAD={7:'Marte',10:'Saturno',11:'Júpiter'};
+const ANGULOS=[['AC','Ascendente',0,'asc'],['DC','Descendente',180,'asc'],['MC','Medio Cielo',0,'mc'],['FC','Fondo del Cielo',180,'mc']];
+function pintarResumen(c){
+  const box=$('resumen');box.replaceChildren();
+  const P10=c.planetas.filter(x=>x.id<=9);
+  const sec=t=>{const h=document.createElement('div');h.className='rslbl';h.textContent=t;box.appendChild(h)};
+  const fila=(k,v,det,accion)=>{const r=document.createElement(accion?'button':'div');r.className='rsrow';if(accion){r.type='button';r.onclick=accion}
+    r.innerHTML='<span class="rk"></span><span class="rv"></span>'+(accion?'<span class="rgo" aria-hidden="true">›</span>':'');r.querySelector('.rk').textContent=k;
+    const v1=r.querySelector('.rv');v1.textContent=v;if(det){const s=document.createElement('small');s.textContent=det;v1.appendChild(s)}box.appendChild(r)};
+  // Lo que más pesa
+  sec('Lo que más pesa');
+  if(c.asc!=null){const sa=signOf(c.asc);const rn=REGENTE[sa];const rp=c.planetas.find(x=>x.n===rn);
+    fila('Regente de la carta',rn,`Porque tu Ascendente está en ${SIGNOS[sa]} · ${rn} en ${SIGNOS[signOf(rp.lon)]}${rp.casa?', casa '+rp.casa:''}${REGENTE_TRAD[sa]?` · regente tradicional: ${REGENTE_TRAD[sa]}`:''}`,()=>leerMas(c,rp));
+    const ang=[];for(const p of P10)for(const [ab,nm,suma,base] of ANGULOS){let d=Math.abs(((p.lon-(c[base]+suma))%360+540)%360-180);if(d<=8)ang.push({p,ab,nm,d})}
+    if(ang.length)ang.sort((a,b)=>a.d-b.d).forEach(a=>fila('Planeta en ángulo',`${a.p.n} junto al ${a.nm}`,`a ${degStr(a.d)}`,()=>leerMas(c,a.p)));
+    else fila('Planetas en ángulos','Ninguno a menos de 8°','');
+  }else fila('Regente y ángulos','Necesitan la hora de nacimiento','');
+  const grupos=(fn,nom)=>{const m={};P10.forEach(p=>{const k=fn(p);if(k!=null)(m[k]=m[k]||[]).push(p)});return Object.entries(m).filter(([,v])=>v.length>=3).map(([k,v])=>({k:nom(k),v}))};
+  const st=[...grupos(p=>signOf(p.lon),k=>SIGNOS[k]),...grupos(p=>p.casa??null,k=>'casa '+k)];
+  if(st.length)st.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.k}`,s.v.map(p=>p.n).join(', ')));
+  else fila('Stellium','No hay','Tres o más planetas en un mismo signo o casa');
+  // Balance
+  sec('Balance de energías');
+  const pts=P10.map(x=>({lon:x.lon,w:x.id<=1?2:1}));if(c.asc!=null)pts.push({lon:c.asc,w:2});
+  const cuenta=(n,fn)=>{const t=Array(n).fill(0);pts.forEach(p=>t[fn(signOf(p.lon))]+=p.w);return t};
+  const bal=(titulo,nombres,t,rutaPred,rutaFalta)=>{const de=titulo==='Elemento'?'de ':'';const mx=Math.max(...t);const pred=nombres.filter((_,i)=>t[i]===mx);const falta=nombres.filter((_,i)=>t[i]===0);
+    fila(`${titulo} que predomina`,pred.join(' y '),nombres.map((n,i)=>`${n} ${t[i]}`).join(' · '),pred.length===1?()=>leerTema(rutaPred(pred[0]),`Predominio ${de}${pred[0]}`,titulo):null);
+    falta.forEach(f=>fila(`${titulo} que falta`,f,'Ningún punto en este grupo',()=>leerTema(rutaFalta(f),`Falta ${de}${f}`,titulo)))};
+  bal('Elemento',ELEM,cuenta(4,s=>s%4),e=>`/predominio-${slug(e)}`,e=>`/falta-${slug(e)}`);
+  bal('Modalidad',MODAL,cuenta(3,s=>s%3),m=>`/predominio-${slug(m)}`,m=>`/falta-${slug(m)}`);
+  const pol=cuenta(2,s=>s%2);if(pol[0]!==pol[1]){const y=pol[0]>pol[1];fila('Polaridad',y?'Positiva (yang)':'Negativa (yin)',`Yang ${pol[0]} · Yin ${pol[1]}`,()=>leerTema(y?'/predominio-yang':'/predominio-yin',y?'Predominio yang':'Predominio yin','Polaridad'))}
+  else fila('Polaridad','Equilibrada',`Yang ${pol[0]} · Yin ${pol[1]}`);
+  // Aspecto más exacto
+  const asp=c.aspectos.filter(a=>typeof a.a.id==='number'&&typeof a.b.id==='number'&&a.a.id<=9&&a.b.id<=9).sort((a,b)=>a.orbe-b.orbe)[0];
+  if(asp){sec('El encuentro más exacto entre planetas');fila(asp.nom,`${asp.a.n} y ${asp.b.n}`,`orbe ${degStr(asp.orbe)} · ${asp.aplica?'aplicativo':'separativo'}`,()=>leerTema(RUTA.encuentro(asp.a.n,asp.nom,asp.b.n),`${asp.a.n} ${asp.nom.toLowerCase()} ${asp.b.n}`,'Encuentro'))}
+  const n=document.createElement('p');n.className='hint';n.textContent='Cuentan los 10 planetas y el Ascendente; Sol, Luna y Ascendente valen doble. Toca una fila para leer su tema en la enciclopedia.';box.appendChild(n);
+}
+// Lectura de un tema suelto (sin escena)
+function leerTema(ruta,titulo,tipo){
+  const t=tema(ruta),tp=textoPro(ruta);
+  $('shTipo').textContent=tipo;$('shTitle').textContent=(t&&t.t)||titulo;$('shPiezas').replaceChildren();
+  const body=$('shBody');body.replaceChildren();body.classList.toggle('lectura',!!tp);
+  if(tp)body.appendChild(nodoPro(tp,true,null));else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
+  else{const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
+  $('shMas').replaceChildren();$('shMas').hidden=true;$('shFoot').replaceChildren();
   $('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
 }
 const cerrarLectura=()=>{$('sheet').hidden=true;$('sheetBg').hidden=true};
