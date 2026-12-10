@@ -110,7 +110,8 @@ details.adv summary{cursor:pointer}
 .tri{border:1px solid var(--line);border-radius:var(--r);padding:14px 12px;background:var(--surface);display:flex;flex-direction:column;gap:2px;min-width:0}
 .tri .g{font-size:26px;color:var(--accent);line-height:1}
 .tri .k{font-size:10.5px;letter-spacing:.12em;overflow-wrap:anywhere;text-transform:uppercase;color:var(--muted);margin-top:8px}
-.tri .s{font:400 clamp(19px,2.4vw,23px)/1.15 var(--f-display)}
+.tri .s{font:400 clamp(17px,2.4vw,23px)/1.15 var(--f-display)}
+@media (max-width:430px){.tri .k{letter-spacing:.06em;font-size:10px}}
 .tri .d{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 .plist{margin-top:18px;border-top:1px solid var(--line)}
@@ -131,6 +132,12 @@ details.adv summary{cursor:pointer}
 .retctl .f{grid-column:auto}
 .retctl .place{flex:1 1 220px;min-width:0}
 .yr{display:flex;gap:6px;align-items:center}
+.dias{display:flex;gap:6px;align-items:center}
+.dias .btn-ghost{min-height:44px;min-width:44px;font-size:14px;padding:0 14px}
+.dias .flecha{font-size:18px;padding:0 12px}
+.dias .btn-ghost[aria-pressed=true]{border-color:var(--dorado);color:var(--accent)}
+.lblpro{display:flex;align-items:center;gap:6px}
+@media (max-width:430px){.seg button{padding:9px 12px;font-size:14px}}
 .yr input{width:96px;text-align:center}
 .yr .btn-ghost{min-width:40px;min-height:44px;font-size:18px;padding:0 12px}
 .tabs{display:flex;gap:6px;margin-top:20px;border-bottom:1px solid var(--line)}
@@ -278,8 +285,18 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
   <section class="result" id="result" aria-live="polite">
     <div class="modebar">
       <div class="seg" role="tablist" aria-label="Tipo de carta">
-        <button type="button" role="tab" id="m-natal" aria-selected="true">Carta natal</button>
+        <button type="button" role="tab" id="m-cielo" aria-selected="true">El cielo</button>
+        <button type="button" role="tab" id="m-natal" aria-selected="false">Carta natal</button>
         <button type="button" role="tab" id="m-ret" aria-selected="false">Retorno solar</button>
+      </div>
+      <div class="retctl" id="cieloctl">
+        <div class="f"><label class="lblpro" id="diaLbl">Día <span class="pro" id="diaPro" hidden>Pro</span></label>
+          <div class="dias" role="group" aria-labelledby="diaLbl"><button type="button" class="btn-ghost flecha" id="diaMenos" aria-label="Día anterior">‹</button><button type="button" class="btn-ghost" id="diaHoy" aria-pressed="true">Ahora</button><button type="button" class="btn-ghost flecha" id="diaMas" aria-label="Día siguiente">›</button></div>
+          <span class="hint" id="diaHint" hidden></span></div>
+        <div class="f place"><label for="cieloLugar">Lugar (para el Ascendente y las casas)</label>
+          <input type="text" id="cieloLugar" placeholder="Escribe una ciudad" role="combobox" aria-expanded="false" aria-controls="cieloSugg" aria-autocomplete="list">
+          <ul class="sugg" id="cieloSugg" role="listbox" hidden></ul>
+          <button type="button" class="linkbtn" id="miUbic">Usar mi ubicación</button></div>
       </div>
       <div class="retctl" id="retctl" hidden>
         <div class="f"><label for="retAnio">Año</label>
@@ -347,8 +364,8 @@ function dignidad(id,sg){const t=dignidades(id,sg);return t.length?'En '+t.join(
 // Aspectos: ángulo, orbe, nombre, símbolo, tipo
 const ASPECTOS=[[0,8,'Conjunción','☌','c'],[180,8,'Oposición','☍','t'],[120,7,'Trígono','△','a'],[90,7,'Cuadratura','□','t'],[60,5,'Sextil','⚹','a'],[150,3,'Quincuncio','⚻','t']];
 const ASP_COL={c:'#B8975A',a:'#8FA396',t:'#B5654A'};
-const EJEMPLO = {ejemplo:true,nombre:'Vincent van Gogh',fecha:'1853-03-30',hora:'11:00',sinHora:false,
-  lugar:{name:'Zundert',admin:'Brabante Septentrional',cc:'NL',lat:51.472,lon:4.656,tz:'Europe/Amsterdam'}};
+// El cielo (carta del momento): ver otros días (ayer, mañana…) es función Pro. true = también en la versión gratuita.
+const CLIMA = { otrosDiasGratis:false };
 
 const $=id=>document.getElementById(id);
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -476,9 +493,15 @@ function dibujar(c){
 let actual=null;
 function pintar(c){
   actual=c;const N=c.tipo==='retorno'?c.natal:c;const p=N.p;
-  $('badge').hidden=!p.ejemplo;
+  $('badge').hidden=!(p.ejemplo||(c.tipo==='cielo'&&c.dias===0));$('badge').textContent=c.tipo==='cielo'?'Ahora':'Ejemplo';
+  $('result').classList.toggle('cielo',c.tipo==='cielo');
   let lineas;
-  if(c.tipo==='retorno'){
+  if(c.tipo==='cielo'){
+    $('cName').textContent=tituloCielo(c.dias,c.local);
+    const L=c.local;const f=L.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});const ds=L.toLocaleDateString('es',{weekday:'long',timeZone:'UTC'});
+    const h=`${String(L.getUTCHours()).padStart(2,'0')}:${String(L.getUTCMinutes()).padStart(2,'0')}`;
+    lineas=[f,`${ds.charAt(0).toUpperCase()+ds.slice(1)} · ${h} (${fmtOff(c.off)})`,c.lugar?`${c.lugar.name}, ${regionName(c.lugar.cc)}`:'Sin lugar elegido'];
+  }else if(c.tipo==='retorno'){
     $('cName').textContent=`Retorno solar ${c.anio}`;
     const L=c.local;const f=L.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     const h=`${String(L.getUTCHours()).padStart(2,'0')}:${String(L.getUTCMinutes()).padStart(2,'0')}`;
@@ -497,7 +520,7 @@ function pintar(c){
     d.onclick=()=>leerMas(c,t.k==='Ascendente'?{id:'AC',n:'Ascendente',g:'AC',lon:c.asc}:c.planetas[t.k==='Sol'?0:1]);d.setAttribute('aria-label',`Leer sobre ${t.k} en ${SIGNOS[signOf(t.lon)]}`);
     d.innerHTML=`<span class="g" aria-hidden="true">${t.g==='AC'?'<span style="font:600 17px var(--f-text);letter-spacing:.06em">AC</span>':t.g}</span><span class="k">${t.k}</span><span class="s">${SIGNOS[signOf(t.lon)]}</span><span class="d">${degStr(t.lon)}</span>`;return d}));
   if(c.tipo==='retorno'&&c.ascCasaNatal){const d=$('triad').lastChild.querySelector('.d');d.textContent+=` · en tu casa natal ${c.ascCasaNatal}`}
-  if(c.asc==null){const d=document.createElement('div');d.className='tri';d.innerHTML='<span class="k">Ascendente</span><span class="d">Necesita la hora de nacimiento</span>';$('triad').appendChild(d)}
+  if(c.asc==null){const d=document.createElement('div');d.className='tri';d.innerHTML=`<span class="k">Ascendente</span><span class="d">${c.tipo==='cielo'?'Elige un lugar para verlo':'Necesita la hora de nacimiento'}</span>`;$('triad').appendChild(d)}
   const nodos=[];
   for(const pl of c.planetas){const sg=signOf(pl.lon);const dg=dignidad(pl.id,sg);const rx=pl.vel<0&&pl.id!==11;
     const r=document.createElement('div');r.className='prow';r.tabIndex=0;r.setAttribute('role','button');r.setAttribute('aria-expanded','false');
@@ -516,6 +539,7 @@ function pintar(c){
     nodos.push(r,det)}
   $('plist').replaceChildren(...nodos);
   pintarEnergias(c);pintarResumen(c);
+  if(c.tipo==='cielo'){$('foot').textContent=`El cielo en ese momento: la posición de los planetas es la misma en todo el mundo; el Ascendente y las casas dependen del lugar${c.lugar?` (${c.lugar.name})`:''}. Zodiaco tropical · Casas: ${c.sistema?{P:'Placidus',O:'Porfirio',W:'signos enteros'}[c.sistema]:'sin lugar'} · Zona horaria: ${c.lugar?c.lugar.tz:'la de tu dispositivo'}. Calculado con Swiss Ephemeris ${swe.version()} en tu dispositivo.`;return}
   const tzTxt=c.tipo==='retorno'?`${c.lugar.tz}, ${fmtOff(c.off)}`:c.t.kind==='lmt'?`hora media local del lugar (${fmtOff(c.t.off)}), porque en esa fecha aún no había hora oficial`:c.t.kind==='manual'?`diferencia indicada a mano (${fmtOff(c.t.off)})`:`${p.lugar.tz}, ${fmtOff(c.t.off)} en esa fecha`;
   const casasTxt=c.sistema?{P:'Placidus',O:'Porfirio (Placidus no funciona a esta latitud)',W:'signos enteros'}[c.sistema]:'sin casas (falta la hora)';
   $('foot').textContent=`${c.tipo==='retorno'?`Retorno solar: momento exacto en que el Sol vuelve a ${degStr(c.natal.planetas[0].lon)} de ${SIGNOS[signOf(c.natal.planetas[0].lon)]}, calculado para el lugar donde pasas el cumpleaños.${c.natal.p.sinHora?' Sin hora de nacimiento, el momento puede variar hasta medio día y las casas no son fiables.':''} · `:''}Zodiaco tropical · Casas: ${casasTxt} · Zona horaria: ${tzTxt}. Calculado con Swiss Ephemeris ${swe.version()} en tu dispositivo.`;
@@ -604,20 +628,23 @@ function nodoTexto(txt,principal){const f=document.createDocumentFragment();cons
   return f}
 
 function leerMas(c,pl){
-  const ret=c.tipo==='retorno';const sg=signOf(pl.lon);const signo=SIGNOS[sg];const esAC=typeof pl.id==='string'; // Ascendente o Medio Cielo
-  const casa=esAC?null:pl.casa;
+  const ret=c.tipo==='retorno',cielo=c.tipo==='cielo';const sg=signOf(pl.lon);const signo=SIGNOS[sg];const esAC=typeof pl.id==='string'; // Ascendente o Medio Cielo
+  const casa=esAC||cielo?null:pl.casa; // en el cielo del momento solo se lee la energía (planeta en signo); el clima del día vendrá con Pro
   // 1. El tema principal: la escena (Personaje + Energía + Escenario)
   let principal,tipo;
   if(ret){
     if(esAC){principal={ruta:RUTA.retAsc(signo),titulo:`Ascendente del retorno en ${signo}`};tipo='Retorno solar'}
     else{principal={ruta:RUTA.retCasa(pl.n,casa),titulo:`${pl.n} en casa ${casa} del retorno`};tipo='Retorno solar'}
-  }else if(esAC||!casa){principal={ruta:RUTA.energia(pl.n,signo),titulo:`${pl.n} en ${signo}`};tipo=esAC?pl.n:'Personaje en energía'}
+  }else if(esAC||!casa){principal={ruta:RUTA.energia(pl.n,signo),titulo:`${pl.n} en ${signo}`};tipo=cielo?tituloCielo(c.dias,c.local):esAC?pl.n:'Personaje en energía'}
   else{principal={ruta:RUTA.escena(pl.n,signo,casa),titulo:`${pl.n} en ${signo} en casa ${casa}`};tipo='Escena'}
   // 2. Lo que completa la lectura
   const mas=[];const add=(grupo,ruta,titulo)=>mas.push({grupo,ruta,titulo});
   if(ret){
     if(esAC){if(c.ascCasaNatal)add('En tu carta natal',RUTA.retAscNatal(c.ascCasaNatal),`Ascendente del retorno en tu casa natal ${c.ascCasaNatal}`)}
     else if(c.natal.casas&&casa){const n=houseOf(c.casas[casa],c.natal.casas);add('En tu carta natal',RUTA.retSobre(casa,n),`Casa ${casa} del retorno sobre tu casa natal ${n}`)}
+  }else if(cielo){
+    if(!esAC){for(const d of dignidades(pl.id,sg))add('Dignidad y movimiento',RUTA.dignidad(pl.n,d),`${pl.n} en ${d}`);
+      if(pl.vel<0&&pl.id!==11)add('Dignidad y movimiento',RUTA.retrogrado(pl.n),`${pl.n} retrógrado`)}
   }else{
     for(const x of c.aspectos.filter(x=>x.a.id===pl.id||x.b.id===pl.id).sort((x,y)=>x.orbe-y.orbe))
       add('Encuentros',RUTA.encuentro(x.a.n,x.nom,x.b.n),`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`);
@@ -638,7 +665,9 @@ function leerMas(c,pl){
   else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
   else if(!(t&&t.s)){const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
   if(esPro()&&!tp&&t&&t.g){const p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='La versión extendida de este tema aún se está escribiendo.';body.appendChild(p)}
-  if(!esPro()){const pc=document.createElement('div');pc.className='procard';
+  if(cielo){const pc=document.createElement('div');pc.className='procard';
+    pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b>Clima astrológico</b><p>La lectura del cielo de cada día (hoy, ayer, mañana) está en preparación para la versión Pro.</p></div>';body.appendChild(pc)}
+  else if(!esPro()){const pc=document.createElement('div');pc.className='procard';
   pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b></b><p></p></div>';
   pc.querySelector('b').textContent=t&&t.s?'Tema exclusivo de la versión Pro':'Versión extendida';
   pc.querySelector('p').textContent=t&&t.p?'Ya está escrita. Podrás leerla completa con la versión Pro.':'En preparación para la versión Pro.';
@@ -673,11 +702,11 @@ function pintarResumen(c){
   // Lo que más pesa
   sec('Lo que más pesa');
   if(c.asc!=null){const sa=signOf(c.asc);const rn=REGENTE[sa];const rp=c.planetas.find(x=>x.n===rn);
-    fila('Regente de la carta',rn,`Porque tu Ascendente está en ${SIGNOS[sa]} · ${rn} en ${SIGNOS[signOf(rp.lon)]}${rp.casa?', casa '+rp.casa:''}${REGENTE_TRAD[sa]?` · regente tradicional: ${REGENTE_TRAD[sa]}`:''}`,()=>leerMas(c,rp));
+    fila('Regente de la carta',rn,`Porque ${c.tipo==='cielo'?'el':'tu'} Ascendente está en ${SIGNOS[sa]} · ${rn} en ${SIGNOS[signOf(rp.lon)]}${rp.casa?', casa '+rp.casa:''}${REGENTE_TRAD[sa]?` · regente tradicional: ${REGENTE_TRAD[sa]}`:''}`,()=>leerMas(c,rp));
     const ang=[];for(const p of P10)for(const [ab,nm,suma,base] of ANGULOS){let d=Math.abs(((p.lon-(c[base]+suma))%360+540)%360-180);if(d<=8)ang.push({p,ab,nm,d})}
     if(ang.length)ang.sort((a,b)=>a.d-b.d).forEach(a=>fila('Planeta en ángulo',`${a.p.n} junto al ${a.nm}`,`a ${degStr(a.d)}`,()=>leerMas(c,a.p)));
     else fila('Planetas en ángulos','Ninguno a menos de 8°','');
-  }else fila('Regente y ángulos','Necesitan la hora de nacimiento','');
+  }else fila('Regente y ángulos',c.tipo==='cielo'?'Necesitan un lugar':'Necesitan la hora de nacimiento','');
   const grupos=(fn,nom)=>{const m={};P10.forEach(p=>{const k=fn(p);if(k!=null)(m[k]=m[k]||[]).push(p)});return Object.entries(m).filter(([,v])=>v.length>=3).map(([k,v])=>({k:nom(k),v}))};
   const st=[...grupos(p=>signOf(p.lon),k=>SIGNOS[k]),...grupos(p=>p.casa??null,k=>'casa '+k)];
   if(st.length)st.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.k}`,s.v.map(p=>p.n).join(', ')));
@@ -715,7 +744,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarLectura()});
 
 /* ===== Ciudades (sin conexión a servicios externos) ===== */
 let CIUDADES=null,TZ=[],AD=[];
-fetch('./data/ciudades.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(txt=>{
+const ciudadesListas=fetch('./data/ciudades.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(txt=>{
   const nl=txt.indexOf('\n');const head=JSON.parse(txt.slice(0,nl));TZ=head.tz;AD=head.ad.map(s=>s.split('|'));
   CIUDADES=txt.slice(nl+1).split('\n').map(l=>{const a=l.split('|');return {n:a[0],k:norm(a[0]),ad:+a[1],lat:+a[2],lon:+a[3],tz:+a[4]}});
   $('lugarHint').textContent=`${CIUDADES.length.toLocaleString('es')} ciudades y pueblos disponibles sin conexión.`;
@@ -766,18 +795,53 @@ $('coordToggle').onclick=()=>modoCoords($('coordBox').hidden);
 autocompletar('retLugar','retSugg',(l,typing)=>{if(typing){if(!$('retLugar').value.trim()){retSel=null;mostrar()}return}retSel=l;mostrar()});
 
 /* ===== Natal / Retorno ===== */
-let natal=null,modo='natal';
+let natal=null,modo='cielo';
 const anioActual=new Date().getFullYear();
-function mostrar(){if(!natal)return;
+function mostrar(){if(!swe)return;
+  if(modo==='cielo'){pintar(cartaCielo());return}
+  if(!natal)return;
   if(modo==='natal'){pintar(natal);return}
   let y=+$('retAnio').value;const ny=+natal.p.fecha.slice(0,4);
   if(!(y>ny))y=Math.max(ny+1,anioActual);y=Math.min(y,2398);$('retAnio').value=y;
   pintar(retornoSolar(natal,y,retSel||natal.p.lugar))}
-function setModo(m){modo=m;$('m-natal').setAttribute('aria-selected',m==='natal');$('m-ret').setAttribute('aria-selected',m==='retorno');$('retctl').hidden=m!=='retorno';mostrar()}
-$('m-natal').onclick=()=>setModo('natal');$('m-ret').onclick=()=>setModo('retorno');
+function setModo(m){modo=m;for(const k of ['cielo','natal','ret'])$('m-'+k).setAttribute('aria-selected',m===(k==='ret'?'retorno':k));$('retctl').hidden=m!=='retorno';$('cieloctl').hidden=m!=='cielo';mostrar()}
+const pideCarta=()=>{$('err').textContent='Primero escribe tus datos de nacimiento y pulsa “Calcular carta”.';$('form').scrollIntoView({behavior:'smooth'});$('fecha').focus({preventScroll:true})};
+$('m-cielo').onclick=()=>setModo('cielo');$('m-natal').onclick=()=>natal?setModo('natal'):pideCarta();$('m-ret').onclick=()=>natal?setModo('retorno'):pideCarta();
 $('retAnio').addEventListener('change',mostrar);
 $('retMenos').onclick=()=>{$('retAnio').value=+$('retAnio').value-1;mostrar()};$('retMas').onclick=()=>{$('retAnio').value=+$('retAnio').value+1;mostrar()};
-function nuevaNatal(c){natal=c;retSel=null;$('retLugar').value='';$('retAnio').value=Math.max(+c.p.fecha.slice(0,4)+1,anioActual);mostrar()}
+function nuevaNatal(c){natal=c;retSel=null;$('retLugar').value='';$('retAnio').value=Math.max(+c.p.fecha.slice(0,4)+1,anioActual);setModo(modo==='cielo'?'natal':modo)}
+
+/* ===== El cielo: carta del momento actual (base del futuro clima astrológico Pro) =====
+   Solo datos calculados. Los textos del clima del día vendrán de la enciclopedia. */
+let cieloBase=Date.now(),cieloDias=0,cieloLugar=store.get('nucleo.lugarCielo',null),cieloLugarAuto=false;
+const puedeOtrosDias=()=>esPro()||CLIMA.otrosDiasGratis;
+function cartaCielo(){
+  const ms=cieloBase+cieloDias*86400000;const jd=ms/86400000+2440587.5;
+  const c=cartaDesdeJD(jd,cieloLugar,!cieloLugar);
+  c.tipo='cielo';c.dias=cieloDias;c.ms=ms;c.lugar=cieloLugar;c.p={cielo:true,lugar:cieloLugar,sinHora:!cieloLugar};
+  c.off=cieloLugar?offsetSec(cieloLugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;c.local=new Date(ms+c.off*1000);
+  return c}
+function tituloCielo(d,L){if(d===0)return 'El cielo de hoy';if(d===-1)return 'El cielo de ayer';if(d===1)return 'El cielo de mañana';
+  return 'El cielo del '+L.toLocaleDateString('es',{day:'numeric',month:'long',timeZone:'UTC'})}
+function pintarDias(){$('diaHoy').textContent=cieloDias===0?'Ahora':'Hoy';$('diaHoy').setAttribute('aria-pressed',cieloDias===0);
+  $('diaPro').hidden=false;$('diaHint').hidden=true}
+function moverDia(n){if(!puedeOtrosDias()){$('diaHint').hidden=false;$('diaHint').textContent='Ver el cielo de otros días es parte de la versión Pro.';return}
+  cieloDias+=n;pintarDias();mostrar()}
+$('diaMenos').onclick=()=>moverDia(-1);$('diaMas').onclick=()=>moverDia(1);
+$('diaHoy').onclick=()=>{cieloBase=Date.now();cieloDias=0;pintarDias();mostrar()};
+function ponerLugarCielo(l,guardar){cieloLugar=l;cieloLugarAuto=!guardar;$('cieloLugar').value=l?lugarLabel(l):'';if(guardar&&l)store.set('nucleo.lugarCielo',l);if(modo==='cielo')mostrar()}
+autocompletar('cieloLugar','cieloSugg',(l,typing)=>{if(!typing&&l)ponerLugarCielo(l,true)});
+$('cieloLugar').addEventListener('blur',()=>setTimeout(()=>{if(cieloLugar&&!$('cieloLugar').value.trim())$('cieloLugar').value=lugarLabel(cieloLugar)},150));
+// Sin pedir permisos al abrir: la primera vez se usa la ciudad más grande de la zona horaria del dispositivo.
+function lugarDeZona(){try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;const i=TZ.indexOf(tz);if(i<0)return null;const c=CIUDADES.find(x=>x.tz===i);return c?toLugar(c):null}catch(e){return null}}
+// Ubicación exacta solo si la persona la pide; se guarda en este dispositivo como la ciudad más cercana.
+$('miUbic').onclick=()=>{if(!navigator.geolocation){$('miUbic').textContent='Este navegador no da la ubicación';return}
+  $('miUbic').textContent='Buscando…';
+  navigator.geolocation.getCurrentPosition(pos=>{$('miUbic').textContent='Usar mi ubicación';if(!CIUDADES)return;const n=cercana(pos.coords.latitude,pos.coords.longitude);
+    if(n)ponerLugarCielo({...toLugar(n.c),lat:+pos.coords.latitude.toFixed(4),lon:+pos.coords.longitude.toFixed(4)},true)},
+    ()=>{$('miUbic').textContent='No se pudo obtener. Escribe tu ciudad.'},{timeout:15000,maximumAge:600000})};
+// Al volver a la app (p. ej. desde segundo plano), "ahora" se actualiza.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modo==='cielo'&&cieloDias===0&&Date.now()-cieloBase>60000){cieloBase=Date.now();mostrar()}});
 $('sinHora').addEventListener('change',e=>{$('hora').disabled=e.target.checked});
 
 /* ===== Formulario ===== */
@@ -816,7 +880,10 @@ $('save').onclick=()=>{const p=leerForm();if(typeof p==='string'){$('err').textC
 
 /* ===== Arranque ===== */
 pintarPerfiles();
-ready.then(()=>{$('calc').disabled=false;nuevaNatal(calcular(EJEMPLO))}).catch(err=>{console.error(err);$('wheel').innerHTML='<p class="loading" style="color:#F5EFE6;padding:40px 8px">No se pudo iniciar el motor de cálculo en este navegador.</p>'});
+if(cieloLugar)$('cieloLugar').value=lugarLabel(cieloLugar);
+pintarDias();
+ready.then(()=>{$('calc').disabled=false;setModo('cielo');
+  if(!cieloLugar)ciudadesListas.then(()=>{if(!cieloLugar){const l=lugarDeZona();if(l)ponerLugarCielo(l,false)}})}).catch(err=>{console.error(err);$('wheel').innerHTML='<p class="loading" style="color:#F5EFE6;padding:40px 8px">No se pudo iniciar el motor de cálculo en este navegador.</p>'});
 </script>
 <script>
 /* ===== App instalable (PWA) ===== */
