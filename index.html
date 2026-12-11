@@ -58,7 +58,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 #instalar{border-color:var(--dorado)}
 
 /* Formulario */
-.form-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-top:16px}
+.form-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-top:32px;scroll-margin-top:16px}
 .form-card h1{font-size:clamp(26px,4.4vw,36px);line-height:1.1}
 .form-card p.lead{color:var(--muted);margin:6px 0 18px;max-width:60ch}
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
@@ -96,7 +96,7 @@ details.adv summary{cursor:pointer}
 .pro{font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--dorado);color:var(--accent);border-radius:999px;padding:2px 7px;margin-left:4px}
 
 /* Resultado */
-.result{display:grid;gap:24px;margin-top:28px}
+.result{display:grid;gap:24px;margin-top:16px}
 .result>*{min-width:0}
 @media (min-width:900px){.result{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.wheel-card{position:sticky;top:16px}}
 .wheel-card{background:var(--wheel-bg);border-radius:20px;padding:clamp(10px,2.4vw,22px);position:relative}
@@ -247,40 +247,6 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
     </div>
   </header>
 
-  <form class="form-card" id="form" autocomplete="off" novalidate>
-    <h1>Tu carta natal</h1>
-    <p class="lead">Escribe tu fecha, hora y lugar de nacimiento. Calculamos la posición exacta de cada planeta en ese momento.</p>
-    <div class="grid">
-      <div class="f c4"><label for="nombre">Nombre</label><input type="text" id="nombre" placeholder="Opcional" maxlength="40"></div>
-      <div class="f c4"><label for="fecha">Fecha de nacimiento</label><input type="date" id="fecha" min="1800-01-01" max="2399-12-31" required></div>
-      <div class="f c4"><label for="hora">Hora</label><input type="time" id="hora" required>
-        <label class="check"><input type="checkbox" id="sinHora"> No sé la hora exacta</label></div>
-      <div class="f place"><label for="lugar">Lugar de nacimiento</label>
-        <input type="text" id="lugar" placeholder="Escribe tu ciudad o pueblo" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" required>
-        <ul class="sugg" id="sugg" role="listbox" hidden></ul>
-        <span class="hint" id="lugarHint">Cargando ciudades…</span>
-        <button type="button" class="linkbtn" id="coordToggle" aria-expanded="false" aria-controls="coordBox">¿No aparece tu pueblo? Escribe sus coordenadas</button></div>
-      <div class="f coordbox" id="coordBox" hidden>
-        <div class="grid">
-          <div class="f c4"><label for="cLat">Latitud</label><input type="text" id="cLat" placeholder="p. ej. 40.4168 o 40°25′N" inputmode="text"></div>
-          <div class="f c4"><label for="cLon">Longitud</label><input type="text" id="cLon" placeholder="p. ej. -3.7038 o 3°42′O" inputmode="text"></div>
-          <div class="f c4"><label for="cNom">Nombre del lugar</label><input type="text" id="cNom" placeholder="Opcional" maxlength="40"></div>
-        </div>
-        <span class="hint" id="coordHint">Norte y Este en positivo; Sur y Oeste en negativo (o con S/O/W). Las encuentras en Google Maps: mantén pulsado el lugar.</span>
-      </div>
-    </div>
-    <details class="adv"><summary>Ajustes avanzados</summary>
-      <div class="grid" style="margin-top:10px">
-        <div class="f c5"><label for="offset">Diferencia horaria con UTC (solo si quieres corregirla)</label><input type="text" id="offset" placeholder="Automática, p. ej. +01:00" inputmode="text"></div>
-      </div>
-    </details>
-    <div class="actions">
-      <button class="btn" id="calc" type="submit" disabled>Calcular carta</button>
-      <button class="btn-ghost" id="save" type="button">Guardar perfil</button>
-      <span class="err" id="err" role="alert"></span>
-    </div>
-    <div class="profiles" id="profiles" aria-label="Perfiles guardados"></div>
-  </form>
 
   <section class="result" id="result" aria-live="polite">
     <div class="modebar">
@@ -328,6 +294,40 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
       <p class="foot" id="foot"></p>
     </div>
   </section>
+  <form class="form-card" id="form" autocomplete="off" novalidate>
+    <h1>Tu carta natal</h1>
+    <p class="lead">Escribe tu fecha, hora y lugar de nacimiento. Calculamos la posición exacta de cada planeta en ese momento.</p>
+    <div class="grid">
+      <div class="f c4"><label for="nombre">Nombre</label><input type="text" id="nombre" placeholder="Opcional" maxlength="40"></div>
+      <div class="f c4"><label for="fecha">Fecha de nacimiento</label><input type="date" id="fecha" min="1800-01-01" max="2399-12-31" required></div>
+      <div class="f c4"><label for="hora">Hora</label><input type="time" id="hora" required>
+        <label class="check"><input type="checkbox" id="sinHora"> No sé la hora exacta</label></div>
+      <div class="f place"><label for="lugar">Lugar de nacimiento</label>
+        <input type="text" id="lugar" placeholder="Escribe tu ciudad o pueblo" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" required>
+        <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+        <span class="hint" id="lugarHint">Cargando ciudades…</span>
+        <button type="button" class="linkbtn" id="coordToggle" aria-expanded="false" aria-controls="coordBox">¿No aparece tu pueblo? Escribe sus coordenadas</button></div>
+      <div class="f coordbox" id="coordBox" hidden>
+        <div class="grid">
+          <div class="f c4"><label for="cLat">Latitud</label><input type="text" id="cLat" placeholder="p. ej. 40.4168 o 40°25′N" inputmode="text"></div>
+          <div class="f c4"><label for="cLon">Longitud</label><input type="text" id="cLon" placeholder="p. ej. -3.7038 o 3°42′O" inputmode="text"></div>
+          <div class="f c4"><label for="cNom">Nombre del lugar</label><input type="text" id="cNom" placeholder="Opcional" maxlength="40"></div>
+        </div>
+        <span class="hint" id="coordHint">Norte y Este en positivo; Sur y Oeste en negativo (o con S/O/W). Las encuentras en Google Maps: mantén pulsado el lugar.</span>
+      </div>
+    </div>
+    <details class="adv"><summary>Ajustes avanzados</summary>
+      <div class="grid" style="margin-top:10px">
+        <div class="f c5"><label for="offset">Diferencia horaria con UTC (solo si quieres corregirla)</label><input type="text" id="offset" placeholder="Automática, p. ej. +01:00" inputmode="text"></div>
+      </div>
+    </details>
+    <div class="actions">
+      <button class="btn" id="calc" type="submit" disabled>Calcular carta</button>
+      <button class="btn-ghost" id="save" type="button">Guardar perfil</button>
+      <span class="err" id="err" role="alert"></span>
+    </div>
+    <div class="profiles" id="profiles" aria-label="Perfiles guardados"></div>
+  </form>
 </div>
 
 <div class="sheet-bg" id="sheetBg" hidden></div>
@@ -860,7 +860,7 @@ function llenarForm(p){$('nombre').value=p.ejemplo?'':p.nombre;$('fecha').value=
   else{sel=p.ejemplo?null:p.lugar;$('lugar').value=p.ejemplo?'':lugarLabel(p.lugar)}$('offset').value=p.offsetManual!=null?fmtOff(p.offsetManual).slice(3).replace('−','-'):''}
 $('form').addEventListener('submit',e=>{e.preventDefault();const p=leerForm();if(typeof p==='string'){$('err').textContent=p;return}$('err').textContent='';
   nuevaNatal(calcular(p));$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-$('toNew').onclick=()=>{$('form').reset();if(!$('coordBox').hidden)modoCoords(false);sel=null;$('hora').disabled=false;$('nombre').focus();window.scrollTo({top:0})};
+$('toNew').onclick=()=>{$('form').reset();if(!$('coordBox').hidden)modoCoords(false);sel=null;$('hora').disabled=false;$('form').scrollIntoView({behavior:'smooth'});$('nombre').focus({preventScroll:true})};
 
 /* ===== Perfiles (en este dispositivo) ===== */
 const limite=()=>PLANES.limite[PLANES.actual];
