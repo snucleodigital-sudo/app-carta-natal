@@ -597,6 +597,7 @@ const RUTA={
   retAsc:s=>`/retorno-solar/ascendente-en-${slug(s)}`,
   retAscNatal:h=>`/retorno-solar/ascendente-en-casa-natal-${h}`,
   retSobre:(h,n)=>`/retorno-solar/casa-${h}-en-casa-natal-${n}`,
+  retEncuentro:(a,asp,b)=>`/retorno-solar/${slug(a)}-${slug(asp)}-${slug(b)}`,
   pieza:x=>`/${slug(x)}`
 };
 const ROMANO=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
@@ -610,17 +611,21 @@ function esSuGrado(linea,grado){if(grado==null)return false;const i=linea.indexO
   const cab=linea.slice(0,i);if(!/^\d+°/.test(cab))return false;const orbe=/orbe de 1°/.test(linea);const g=Math.floor(grado);
   return cab.split(/\s+o\s+/).some(t=>{const m=t.match(/^(\d+)°(?:\s*[–-]\s*(\d+)°)?$/);if(!m)return false;const a=+m[1];
     if(m[2]!=null)return g>=a&&g<=+m[2];return orbe?Math.abs(grado-a)<=1:g===a})}
+// Secciones del formato "retorno solar" (5 partes): siempre en negrita
+const SECCIONES_RET=/^(Qué marca en tu año|Cómo se puede sentir|Lo que favorece|Lo que conviene cuidar|Para practicar y verlo en tu carta):/;
+// Textos Pro que empiezan directamente por una sección (sin título ni frase): la frase va en la versión gratuita
+const sinFrase=txt=>SECCIONES_RET.test(txt.trim());
 function nodoPro(txt,principal,grado){const f=document.createDocumentFragment();let lineas=txt.split('\n').map(x=>x.trim()).filter(Boolean);
   if(lineas[0]&&lineas[0].includes(' · '))lineas=lineas.slice(1); // la primera línea repite el título
   let ul=null,primero=principal;
-  const conEtiqueta=(el,t,max)=>{const i=t.indexOf(':');if(i>0&&i<=max){const b=document.createElement('b');b.textContent=t.slice(0,i+1);el.append(b,t.slice(i+1))}else el.textContent=t};
+  const conEtiqueta=(el,t,max)=>{const i=t.indexOf(':');if(i>0&&(i<=max||SECCIONES_RET.test(t))){const b=document.createElement('b');b.textContent=t.slice(0,i+1);el.append(b,t.slice(i+1))}else el.textContent=t};
   for(const l of lineas){
     if(/^[•·\-]\s*/.test(l)){if(!ul){ul=document.createElement('ul');ul.className='vin';f.appendChild(ul)}const li=document.createElement('li');const lt=l.replace(/^[•·\-]\s*/,'');conEtiqueta(li,lt,48);
       if(esSuGrado(lt,grado)){li.classList.add('tuyo');const tg=document.createElement('span');tg.className='tutag';tg.textContent='Tu grado';li.prepend(tg)}ul.appendChild(li);continue}
     ul=null;
     if(/^palabras clave:/i.test(l)){const p=document.createElement('p');p.className='kw';conEtiqueta(p,l,20);f.appendChild(p);continue}
     if(l.length<=70&&!/[.?!…:;,]$/.test(l)){const h=document.createElement('h4');h.textContent=l;f.appendChild(h);continue}
-    const p=document.createElement('p');if(primero){p.className='frase';primero=false;p.textContent=l}else conEtiqueta(p,l,22);f.appendChild(p)}
+    const p=document.createElement('p');if(primero&&!SECCIONES_RET.test(l)){p.className='frase';primero=false;p.textContent=l}else conEtiqueta(p,l,22);f.appendChild(p)}
   return f}
 function nodoTexto(txt,principal){const f=document.createDocumentFragment();const {texto,kw}=partes(txt);
   texto.forEach((t,i)=>{const p=document.createElement('p');if(principal&&i===0)p.className='frase';p.textContent=t;f.appendChild(p)});
@@ -642,6 +647,8 @@ function leerMas(c,pl){
   if(ret){
     if(esAC){if(c.ascCasaNatal)add('En tu carta natal',RUTA.retAscNatal(c.ascCasaNatal),`Ascendente del retorno en tu casa natal ${c.ascCasaNatal}`)}
     else if(c.natal.casas&&casa){const n=houseOf(c.casas[casa],c.natal.casas);add('En tu carta natal',RUTA.retSobre(casa,n),`Casa ${casa} del retorno sobre tu casa natal ${n}`)}
+    for(const x of c.aspectos.filter(x=>x.a.id===pl.id||x.b.id===pl.id).sort((x,y)=>x.orbe-y.orbe))
+      add('Encuentros del año',RUTA.retEncuentro(x.a.n,x.nom,x.b.n),`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n} en el retorno`);
   }else if(cielo){
     if(!esAC){for(const d of dignidades(pl.id,sg))add('Dignidad y movimiento',RUTA.dignidad(pl.n,d),`${pl.n} en ${d}`);
       if(pl.vel<0&&pl.id!==11)add('Dignidad y movimiento',RUTA.retrogrado(pl.n),`${pl.n} retrógrado`)}
@@ -661,7 +668,8 @@ function leerMas(c,pl){
   $('shPiezas').replaceChildren(...pz.map(([k,v,g])=>{const s=document.createElement('span');s.className='pieza';s.innerHTML=`${k}${g?' <span class="g" aria-hidden="true"></span>':''} <b></b>`;if(g)s.querySelector('.g').textContent=g;s.querySelector('b').textContent=v;return s}));
   const body=$('shBody');body.replaceChildren();const t=tema(principal.ruta);const tp=textoPro(principal.ruta);
   body.classList.toggle('lectura',!!tp);
-  if(tp)body.appendChild(nodoPro(tp,true,grado));
+  if(tp&&sinFrase(tp)&&t&&t.g){body.appendChild(nodoTexto(t.g,true));body.appendChild(nodoPro(tp,false,grado))}
+  else if(tp)body.appendChild(nodoPro(tp,true,grado));
   else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
   else if(!(t&&t.s)){const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
   if(esPro()&&!tp&&t&&t.g){const p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='La versión extendida de este tema aún se está escribiendo.';body.appendChild(p)}
@@ -679,7 +687,7 @@ function leerMas(c,pl){
     const tmp=textoPro(m.ruta);
     const sm=su.lastChild;if(tmp||(tm&&tm.g)){sm.textContent='Leer';sm.className='ok'}else sm.textContent=tm&&tm.p&&!esPro()?'Pro':'Próximamente';
     const tx=document.createElement('div');tx.className='txt';
-    if(tmp){tx.classList.add('lectura');tx.appendChild(nodoPro(tmp,false,grado))}else if(tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));else{const p=document.createElement('p');p.className='hint';p.textContent=tm&&tm.p?'Disponible en la versión Pro.':'Aún no está escrito.';tx.appendChild(p)}
+    if(tmp){tx.classList.add('lectura');if(sinFrase(tmp)&&tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));tx.appendChild(nodoPro(tmp,false,grado))}else if(tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));else{const p=document.createElement('p');p.className='hint';p.textContent=tm&&tm.p?'Disponible en la versión Pro.':'Aún no está escrito.';tx.appendChild(p)}
     if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+m.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';a.className='hint';tx.appendChild(a)}
     d.append(su,tx);box.appendChild(d)}
   box.hidden=!mas.length;
