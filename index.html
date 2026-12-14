@@ -290,6 +290,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
         <h3 class="sec">Tabla de aspectos</h3><div class="gridwrap"><table id="agrid" class="agrid"></table></div>
         <p class="hint">Toca o pasa el cursor por un símbolo para ver el orbe. Verde: armónico · Terracota: tenso · Dorado: conjunción.</p>
         <h3 class="sec">Ángulos y casas</h3><div id="casas" class="casas"></div>
+        <div id="integra" hidden><h3 class="sec">¿Cómo integramos todo esto?</h3><div id="integraBody" class="lectura"></div></div>
       </div>
       <p class="foot" id="foot"></p>
     </div>
@@ -569,7 +570,15 @@ function pintarEnergias(c){
   if(c.casas)$('casas').querySelectorAll('.leer').forEach(d=>{const ab=()=>leerMas(c,d.dataset.k==='AC'?{id:'AC',n:'Ascendente',lon:c.asc}:{id:'MC',n:'Medio Cielo',lon:c.mc});
     d.onclick=ab;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ab()}}});
   else $('casas').innerHTML='<p class="hint">Las casas y los ángulos necesitan la hora de nacimiento.</p>';
+  pintarIntegra(c);
 }
+// Cierre del retorno solar: una síntesis del año. El texto llegará de la enciclopedia (texto guía o asistente IA, por decidir)
+function pintarIntegra(c){const box=$('integra');box.hidden=c.tipo!=='retorno';if(box.hidden)return;
+  const body=$('integraBody');body.replaceChildren();const ruta=RUTA.retIntegra;const t=tema(ruta);const tp=textoPro(ruta);
+  if(tp)body.appendChild(nodoPro(tp,true,null));else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
+  else{const pc=document.createElement('div');pc.className='procard';
+    pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b>Tu año en una sola lectura</b><p>Aquí se unirán el Ascendente del retorno, las casas que se activan y los aspectos principales en una síntesis de tu año. En preparación.</p></div>';
+    body.appendChild(pc)}}
 function tab(on){for(const [b,pn] of [['tab-rs','pan-rs'],['tab-pl','pan-pl'],['tab-en','pan-en']]){const sel=b===on;$(b).setAttribute('aria-selected',sel);$(pn).hidden=!sel}}
 $('tab-rs').onclick=()=>tab('tab-rs');$('tab-pl').onclick=()=>tab('tab-pl');$('tab-en').onclick=()=>tab('tab-en');
 
@@ -598,6 +607,7 @@ const RUTA={
   retAscNatal:h=>`/retorno-solar/ascendente-en-casa-natal-${h}`,
   retSobre:(h,n)=>`/retorno-solar/casa-${h}-en-casa-natal-${n}`,
   retEncuentro:(a,asp,b)=>`/retorno-solar/${slug(a)}-${slug(asp)}-${slug(b)}`,
+  retIntegra:'/retorno-solar/como-integramos-todo-esto',
   pieza:x=>`/${slug(x)}`
 };
 const ROMANO=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
