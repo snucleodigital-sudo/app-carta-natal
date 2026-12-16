@@ -527,7 +527,7 @@ function pintar(c){
     const r=document.createElement('div');r.className='prow';r.tabIndex=0;r.setAttribute('role','button');r.setAttribute('aria-expanded','false');
     r.innerHTML=`<span class="g" aria-hidden="true">${pl.g}</span><div><div class="n">${pl.n}${rx?'<span class="rx" title="Retrógrado">R</span>':''}<span class="chev" aria-hidden="true">▸</span></div><div class="sub">${SIGNOS[sg]} ${degStr(pl.lon)}${pl.casa?' · Casa '+pl.casa:''}${pl.casaNatal?' · en tu casa natal '+pl.casaNatal:''}${dg?' · <span class="dig">'+dg+'</span>':''}</div></div>`;
     const b=document.createElement('button');b.type='button';b.className='more';b.textContent='Leer';b.setAttribute('aria-label',`Leer sobre ${pl.n} en ${SIGNOS[sg]}`);
-    b.onclick=e=>{e.stopPropagation();leerMas(c,pl)};r.appendChild(b);
+    b.onclick=e=>{e.stopPropagation();leerMas(c,pl)};if(c.tipo!=='cielo'||rutaCielo(c,pl))r.appendChild(b);
     const det=document.createElement('div');det.className='pdet';det.hidden=true;
     const asp=c.aspectos.filter(x=>x.a.id===pl.id||x.b.id===pl.id).sort((x,y)=>x.orbe-y.orbe);
     const vel=Math.abs(pl.vel);
@@ -539,7 +539,9 @@ function pintar(c){
     r.onclick=tog;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}};
     nodos.push(r,det)}
   $('plist').replaceChildren(...nodos);
-  pintarEnergias(c);pintarResumen(c);
+  if(c.tipo==='cielo')$('triad').querySelectorAll('.tri').forEach((d,i)=>{const pl=i===1?c.planetas[1]:i===0?c.planetas[0]:null;if(d.tagName==='BUTTON'&&!(pl&&rutaCielo(c,pl))){d.disabled=true;d.style.cursor='default'}});
+  $('tab-rs').textContent=c.tipo==='cielo'?'Clima de hoy':'Resumen';
+  pintarEnergias(c);if(c.tipo==='cielo')pintarClima(c);else pintarResumen(c);
   if(c.tipo==='cielo'){$('foot').textContent=`El cielo en ese momento: la posición de los planetas es la misma en todo el mundo; el Ascendente y las casas dependen del lugar${c.lugar?` (${c.lugar.name})`:''}. Zodiaco tropical · Casas: ${c.sistema?{P:'Placidus',O:'Porfirio',W:'signos enteros'}[c.sistema]:'sin lugar'} · Zona horaria: ${c.lugar?c.lugar.tz:'la de tu dispositivo'}. Calculado con Swiss Ephemeris ${swe.version()} en tu dispositivo.`;return}
   const tzTxt=c.tipo==='retorno'?`${c.lugar.tz}, ${fmtOff(c.off)}`:c.t.kind==='lmt'?`hora media local del lugar (${fmtOff(c.t.off)}), porque en esa fecha aún no había hora oficial`:c.t.kind==='manual'?`diferencia indicada a mano (${fmtOff(c.t.off)})`:`${p.lugar.tz}, ${fmtOff(c.t.off)} en esa fecha`;
   const casasTxt=c.sistema?{P:'Placidus',O:'Porfirio (Placidus no funciona a esta latitud)',W:'signos enteros'}[c.sistema]:'sin casas (falta la hora)';
@@ -656,6 +658,7 @@ function nodoTexto(txt,principal){const f=document.createDocumentFragment();cons
   return f}
 
 function leerMas(c,pl){
+  if(c.tipo==='cielo'){const r=rutaCielo(c,pl);if(r)leerTema(r.ruta,r.titulo,'Clima colectivo');return}
   const ret=c.tipo==='retorno',cielo=c.tipo==='cielo';const sg=signOf(pl.lon);const signo=SIGNOS[sg];const esAC=typeof pl.id==='string'; // Ascendente o Medio Cielo
   const casa=esAC||cielo?null:pl.casa; // en el cielo del momento solo se lee la energía (planeta en signo); el clima del día vendrá con Pro
   // 1. El tema principal: la escena (Personaje + Energía + Escenario)
@@ -717,6 +720,73 @@ function leerMas(c,pl){
   $('shFoot').replaceChildren();
   if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+principal.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';$('shFoot').appendChild(a)}
   $('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
+}
+
+/* ===== Clima de hoy (cielo colectivo) =====
+   Solo datos calculados. Cada fila abre su tema de la pestaña "Clima colectivo" del Excel (/clima/...).
+   El clima es el ambiente para todos, no una lectura personal. */
+const FASES=['Luna nueva','Luna creciente','Cuarto creciente','Luna gibosa creciente','Luna llena','Luna diseminante','Cuarto menguante','Luna balsámica'];
+const ASP_CIELO=[[0,'Conjunción'],[60,'Sextil'],[90,'Cuadratura'],[120,'Trígono'],[150,'Quincuncio'],[180,'Oposición']];
+const CIELO_IDS=[0,2,3,4,5,6,7,8,9,15]; // sin Luna ni Nodo para aspectos del cielo
+function rutaCielo(c,pl){if(pl.id===1)return {ruta:`/clima/luna-en-${slug(SIGNOS[signOf(pl.lon)])}`,titulo:`Luna en ${SIGNOS[signOf(pl.lon)]}`};
+  if(pl.vel<0&&pl.id!==11&&typeof pl.id==='number')return {ruta:`/clima/${slug(pl.n)}-retrogrado`,titulo:`${pl.n} retrógrado en el cielo`};return null}
+const lonEn=(jd,id)=>swe.calc_ut(jd,id,swe.SEFLG_SWIEPH|swe.SEFLG_SPEED);
+const nrm=x=>((x%360)+360)%360;
+const elong=jd=>nrm(lonEn(jd,1)[0]-lonEn(jd,0)[0]);
+// busca el primer instante (paso h horas, hasta max días) en que f cambia de signo, y lo afina
+function buscar0(f,jd0,pasoH,maxD){let a=jd0,fa=f(a);for(let t=jd0+pasoH/24;t<=jd0+maxD;t+=pasoH/24){const ft=f(t);if(fa*ft<0&&Math.abs(fa-ft)<180){let lo=a,hi=t,flo=fa;for(let k=0;k<30;k++){const m=(lo+hi)/2,fm=f(m);if(flo*fm<=0)hi=m;else{lo=m;flo=fm}}return hi}a=t;fa=ft}return null}
+const dif=(x,y)=>{let d=nrm(x-y);return d>180?d-360:d}; // diferencia firmada en (-180,180]
+function cuandoTxt(c,jd){const ms=jdToMs(jd);const off=c.lugar?offsetSec(c.lugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;const L=new Date(ms+off*1000);
+  return L.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})+', '+String(L.getUTCHours()).padStart(2,'0')+':'+String(L.getUTCMinutes()).padStart(2,'0')}
+function pintarClima(c){
+  const box=$('resumen');box.replaceChildren();const jd=c.jd;
+  const sec=t=>{const h=document.createElement('div');h.className='rslbl';h.textContent=t;box.appendChild(h)};
+  const fila=(k,v,det,ruta,titulo)=>{const r=document.createElement('button');r.type='button';r.className='rsrow';r.onclick=()=>leerTema(ruta,titulo||v,'Clima colectivo');
+    r.innerHTML='<span class="rk"></span><span class="rv"></span><span class="rgo" aria-hidden="true">›</span>';r.querySelector('.rk').textContent=k;
+    const v1=r.querySelector('.rv');v1.textContent=v;if(det){const sm=document.createElement('small');sm.textContent=det;v1.appendChild(sm)}box.appendChild(r)};
+  const nada=t=>{const p=document.createElement('p');p.className='hint';p.style.margin='10px 2px';p.textContent=t;box.appendChild(p)};
+  // 1. La Luna de hoy
+  sec('La Luna de hoy');
+  const luna=c.planetas[1],sgL=signOf(luna.lon);
+  const finSigno=buscar0(t=>dif(lonEn(t,1)[0],(sgL+1)*30),jd,2,4);
+  fila('Luna en',SIGNOS[sgL],finSigno?`Pasa a ${SIGNOS[(sgL+1)%12]} el ${cuandoTxt(c,finSigno)}`:'',`/clima/luna-en-${slug(SIGNOS[sgL])}`,`Luna en ${SIGNOS[sgL]}`);
+  const e=elong(jd),fase=FASES[Math.floor(e/45)%8],ilum=Math.round((1-Math.cos(e*Math.PI/180))/2*100);
+  fila('Fase',fase,`${ilum}% iluminada`,`/clima/${slug(fase)}`);
+  // Luna vacía de curso: sin aspectos mayores exactos con los planetas hasta cambiar de signo
+  if(finSigno){let ultimo=null;
+    for(const id of [0,2,3,4,5,6,7,8,9])for(const [ang] of ASP_CIELO.filter(a=>a[0]!==150)){for(const A of ang===0||ang===180?[ang]:[ang,-ang]){
+      const t=buscar0(x=>dif(lonEn(x,1)[0]-lonEn(x,id)[0],A),jd,1,finSigno-jd);if(t&&t<finSigno&&(!ultimo||t>ultimo))ultimo=t}}
+    if(!ultimo)fila('Luna vacía de curso','Ahora mismo',`Hasta el ${cuandoTxt(c,finSigno)}, cuando entra en ${SIGNOS[(sgL+1)%12]}`,'/clima/luna-vacia-de-curso','Luna vacía de curso');
+    else fila('Luna vacía de curso','Más tarde',`Desde el ${cuandoTxt(c,ultimo)} hasta el ${cuandoTxt(c,finSigno)}`,'/clima/luna-vacia-de-curso','Luna vacía de curso')}
+  // 2. Próxima lunación (y eclipse si cae cerca de los nodos)
+  const nodo=lonEn(jd,11)[0];
+  const lun=[0,180].map(A=>({A,t:buscar0(x=>dif(elong(x),A),jd,6,31)})).filter(x=>x.t).sort((a,b)=>a.t-b.t)[0];
+  if(lun){const lonL=lonEn(lun.t,1)[0],sg=SIGNOS[signOf(lonL)],tipo=lun.A===0?'Luna nueva':'Luna llena';
+    const dn=Math.min(Math.abs(dif(lonL,nodo)),Math.abs(dif(lonL,nodo+180)));const ecl=lun.A===0?dn<=17:dn<=11;
+    sec('Próxima lunación');
+    if(ecl)fila(lun.A===0?'Eclipse solar':'Eclipse lunar',`en ${sg}`,cuandoTxt(c,lun.t),`/clima/eclipse-${lun.A===0?'solar':'lunar'}-en-${slug(sg)}`,`Eclipse ${lun.A===0?'solar':'lunar'} en ${sg}`);
+    else fila(tipo,`en ${sg}`,cuandoTxt(c,lun.t),`/clima/${slug(tipo)}-en-${slug(sg)}`,`${tipo} en ${sg}`)}
+  const dSol=Math.min(Math.abs(dif(c.planetas[0].lon,nodo)),Math.abs(dif(c.planetas[0].lon,nodo+180)));
+  if(dSol<=18)fila('Temporada','de eclipses','El Sol está cerca de los nodos lunares','/clima/temporada-de-eclipses','Temporada de eclipses');
+  // 3. Destacados: aspectos casi exactos, ingresos y estaciones (±2 días)
+  sec('Destacados');let hay=0;
+  const P=c.planetas.filter(p=>CIELO_IDS.includes(p.id));
+  const asp=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.abs(dif(P[i].lon,P[j].lon));
+    for(const [ang,nom] of ASP_CIELO){const o=Math.abs(d-ang);if(o<=1)asp.push({a:P[i],b:P[j],nom,o})}}
+  asp.sort((x,y)=>x.o-y.o).forEach(x=>{hay++;fila('Encuentro',`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`,`orbe ${degStr(x.o)}`,`/clima/${slug(x.a.n)}-${slug(x.nom)}-${slug(x.b.n)}`,`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n} en el cielo`)});
+  for(const p of c.planetas.filter(p=>p.id!==1)){
+    const sgDe=x=>signOf(lonEn(x,p.id)[0]);
+    const corte=(x0,x1)=>{const s0=sgDe(x0);for(let k=0;k<30;k++){const m=(x0+x1)/2;if(sgDe(m)===s0)x0=m;else x1=m}return x1};
+    for(const [x0,x1,k] of [[jd-2,jd,'Ingreso reciente'],[jd,jd+2,'Ingreso']])if(sgDe(x0)!==sgDe(x1)){const t=corte(x0,x1);const sgN=SIGNOS[sgDe(t+1e-4)];hay++;
+      fila(k,`${p.n} entra en ${sgN}`,cuandoTxt(c,t),`/clima/${slug(p.n)}-entra-en-${slug(sgN)}`)}
+    if(p.id>=2&&p.id!==11){const st=buscar0(x=>lonEn(x,p.id)[3],jd-2,6,4);
+      if(st){const aRetro=lonEn(st+0.5,p.id)[3]<0;hay++;fila('Estación',`${p.n} ${aRetro?'pasa a retrógrado':'retoma directo'}`,cuandoTxt(c,st),`/clima/${slug(p.n)}-estacion-${aRetro?'retrograda':'directa'}`,`${p.n} se detiene y ${aRetro?'pasa a retrógrado':'retoma directo'}`)}}}
+  if(!hay)nada('Hoy no hay aspectos exactos, cambios de signo ni estaciones entre los planetas.');
+  // 4. Retrógrados
+  const rx=c.planetas.filter(p=>p.vel<0&&p.id!==11);
+  sec('Retrógrados');if(rx.length)rx.forEach(p=>fila('Retrógrado',p.n,`en ${SIGNOS[signOf(p.lon)]} ${degStr(p.lon)}`,`/clima/${slug(p.n)}-retrogrado`,`${p.n} retrógrado en el cielo`));
+  else nada('Ningún planeta está retrógrado.');
+  const n=document.createElement('p');n.className='hint';n.textContent='El clima es el ambiente del día para todos, no una lectura personal. Toca una fila para leer su tema en la enciclopedia.';box.appendChild(n);
 }
 
 /* ===== Resumen general (solo datos calculados; los textos vienen de la enciclopedia) ===== */
