@@ -575,10 +575,23 @@ function pintarEnergias(c){
 // Cierre del retorno solar: una síntesis del año. El texto llegará de la enciclopedia (texto guía o asistente IA, por decidir)
 function pintarIntegra(c){const box=$('integra');box.hidden=c.tipo!=='retorno';if(box.hidden)return;
   const body=$('integraBody');body.replaceChildren();const ruta=RUTA.retIntegra;const t=tema(ruta);const tp=textoPro(ruta);
+  // 1. Texto guía de la autora (igual para todos)
   if(tp)body.appendChild(nodoPro(tp,true,null));else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
-  else{const pc=document.createElement('div');pc.className='procard';
-    pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b>Tu año en una sola lectura</b><p>Aquí se unirán el Ascendente del retorno, las casas que se activan y los aspectos principales en una síntesis de tu año. En preparación.</p></div>';
-    body.appendChild(pc)}}
+  // 2. Lo principal de este año, armado con las frases cortas de la enciclopedia (sin IA)
+  const items=[];const sg=l=>SIGNOS[signOf(l)];
+  if(c.asc!=null)items.push(['El tono del año',RUTA.retAsc(sg(c.asc)),`Ascendente del retorno en ${sg(c.asc)}`,{id:'AC',n:'Ascendente',g:'AC',lon:c.asc}]);
+  const sol=c.planetas[0];if(sol.casa)items.push(['Dónde pones tu energía',RUTA.retCasa(sol.n,sol.casa),`Sol en casa ${sol.casa} del retorno`,sol]);
+  // Encuentros más fuertes: los que tocan al Sol, la Luna, Mercurio, Venus, Marte o el Ascendente, con el orbe más cerrado (máx. 3)
+  const PERS=[0,1,2,3,4,'AC'];
+  c.aspectos.filter(x=>PERS.includes(x.a.id)||PERS.includes(x.b.id)).sort((x,y)=>x.orbe-y.orbe).slice(0,3)
+    .forEach(x=>items.push(['Encuentro clave',RUTA.retEncuentro(x.a.n,x.nom,x.b.n),`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`,typeof x.a.id==='number'?c.planetas.find(p=>p.id===x.a.id):x.b.id!=null&&typeof x.b.id==='number'?c.planetas.find(p=>p.id===x.b.id):null]));
+  const lbl=document.createElement('div');lbl.className='rslbl';lbl.textContent='Lo principal de tu año';body.appendChild(lbl);
+  for(const [k,r,titulo,pl] of items){const tm=tema(r);const frase=tm&&tm.g?partes(tm.g).texto[0]:'';
+    const row=document.createElement(pl?'button':'div');row.className='rsrow';if(pl){row.type='button';row.onclick=()=>leerMas(c,pl)}
+    row.innerHTML='<span class="rk"></span><span class="rv"></span>'+(pl?'<span class="rgo" aria-hidden="true">›</span>':'');
+    row.querySelector('.rk').textContent=k;const rv=row.querySelector('.rv');const b=document.createElement('b');b.textContent=(tm&&tm.t)||titulo;rv.appendChild(b);
+    const sm=document.createElement('small');sm.style.display='block';sm.style.color='var(--muted)';sm.textContent=frase||'Aún no está escrito.';rv.appendChild(sm);body.appendChild(row)}
+  if(!(tp||(t&&t.g))){const p=document.createElement('p');p.className='hint';p.textContent='Pronto: una guía para unir estas piezas y, en la versión Pro, una síntesis personal de tu año.';body.appendChild(p)}}
 function tab(on){for(const [b,pn] of [['tab-rs','pan-rs'],['tab-pl','pan-pl'],['tab-en','pan-en']]){const sel=b===on;$(b).setAttribute('aria-selected',sel);$(pn).hidden=!sel}}
 $('tab-rs').onclick=()=>tab('tab-rs');$('tab-pl').onclick=()=>tab('tab-pl');$('tab-en').onclick=()=>tab('tab-en');
 
