@@ -634,8 +634,8 @@ function esSuGrado(linea,grado){if(grado==null)return false;const i=linea.indexO
   const cab=linea.slice(0,i);if(!/^\d+°/.test(cab))return false;const orbe=/orbe de 1°/.test(linea);const g=Math.floor(grado);
   return cab.split(/\s+o\s+/).some(t=>{const m=t.match(/^(\d+)°(?:\s*[–-]\s*(\d+)°)?$/);if(!m)return false;const a=+m[1];
     if(m[2]!=null)return g>=a&&g<=+m[2];return orbe?Math.abs(grado-a)<=1:g===a})}
-// Secciones del formato "retorno solar" (5 partes): siempre en negrita
-const SECCIONES_RET=/^(Qué marca en tu año|Cómo se puede sentir|Lo que favorece|Lo que conviene cuidar|Para practicar y verlo en tu carta):/;
+// Títulos de sección de los textos Pro por partes (retorno, encuentros, escenarios, dignidades, clima): siempre en negrita
+const SECCIONES_RET=/^(Qué marca en tu año|Cómo se puede sentir|Lo que favorece|Lo que conviene cuidar|Para practicar y verlo en tu carta|Para practicar y verlo en ti|El escenario|El encuentro|Cómo se nota en ti|Su luz|Su reto|Qué significa|En qué signos|Para verlo en tu carta|Para equilibrarlo|Qué pasa en el cielo|Cómo se vive en tu carta natal|El clima):/;
 // Textos Pro que empiezan directamente por una sección (sin título ni frase): la frase va en la versión gratuita
 const sinFrase=txt=>SECCIONES_RET.test(txt.trim());
 function nodoPro(txt,principal,grado){const f=document.createDocumentFragment();let lineas=txt.split('\n').map(x=>x.trim()).filter(Boolean);
