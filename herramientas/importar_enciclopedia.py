@@ -25,7 +25,7 @@ import openpyxl
 
 ESTADOS = {"pendiente", "existe", "parcial", "no aplica", ""}
 PESTANAS = ["Piezas", "Escenas", "Personaje en energía", "Personaje en escenario",
-            "Encuentros (aspectos)", "Dignidades y energías", "Retorno solar"]
+            "Encuentros (aspectos)", "Dignidades y energías", "Retorno solar", "Clima colectivo"]
 
 
 def es_texto(v):
