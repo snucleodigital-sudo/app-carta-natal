@@ -56,6 +56,16 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 label{font-size:12px;font-weight:500;color:var(--muted)}
 input[type=text],input[type=date]{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
 input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{background:var(--noche);color:var(--crema);border:0;border-radius:999px;padding:11px 20px;font-weight:500;cursor:pointer;min-height:44px}
+:root[data-theme="dark"] .btn{background:var(--dorado);color:var(--noche)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{background:var(--dorado);color:var(--noche)}}
+.err{color:var(--terracota);font-size:13px}
+.profiles{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 12px;background:var(--bg);font-size:13px;cursor:pointer;min-height:36px}
+.chip.on{border-color:var(--accent)}
+.chip .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 4px;font-size:15px;line-height:1}
+.quota{font-size:12px;color:var(--muted)}
 .check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:14px}
 
 /* Resultados */
@@ -64,6 +74,7 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 .num{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;overflow:hidden}
 .num::after{content:"";position:absolute;right:-26px;top:-26px;width:84px;height:84px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--dorado) 55%,transparent)}
 .num .t{font-size:12.5px;color:var(--muted);font-weight:500}
+.num .t small{font-size:11.5px;font-weight:400}
 .num .v{font:400 44px/1 var(--f-display);margin:8px 0 6px;color:var(--fg)}
 .num .v.maestro{color:var(--accent)}
 .num .c{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -112,6 +123,11 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
       <div class="f"><label for="fecha">Fecha de nacimiento</label><input type="date" id="fecha" min="1800-01-01" max="2399-12-31"></div>
     </div>
     <label class="check"><input type="checkbox" id="maestros" checked> Mantener números maestros (11, 22, 33)</label>
+    <div class="actions">
+      <button class="btn" id="save" type="button">Guardar perfil</button>
+      <span class="err" id="err" role="alert"></span>
+    </div>
+    <div class="profiles" id="profiles" aria-label="Perfiles guardados"></div>
   </form>
 
   <div aria-live="polite">
@@ -195,8 +211,11 @@ function calcFecha(exp){
   const cvTxt = `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`;
   const hoy = new Date().getFullYear(), rh = reducir(hoy);
   const ap = reducir(fin(rd) + fin(rm) + fin(rh));
+  /* Año personal, segundo método: energía del año en curso + Camino de vida */
+  const ap2 = reducir(fin(rh) + fin(cv));
   let html = tarjeta('Camino de vida', cv, cvTxt) + tarjeta('Día de nacimiento', rd)
-           + tarjeta('Año personal ' + hoy, ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`);
+           + tarjeta(`Año personal ${hoy}<br><small>día + mes + año</small>`, ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`)
+           + tarjeta(`Año personal ${hoy}<br><small>año + camino de vida</small>`, ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`);
   if (exp) { const ma = reducir(fin(exp) + fin(cv)); html += tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`); }
   $('numsFecha').innerHTML = html;
 }
@@ -219,7 +238,51 @@ $('s-cal').onclick = () => elegir('cal');
 document.querySelector('.seg').addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { elegir(sis === 'pit' ? 'cal' : 'pit'); $(sis === 'pit' ? 's-pit' : 's-cal').focus(); }
 });
-['nombre', 'fecha', 'maestros'].forEach(id => $(id).addEventListener('input', todo));
+['nombre', 'fecha', 'maestros'].forEach(id => $(id).addEventListener('input', () => { todo(); marcar(); }));
+
+/* ===== Perfiles (en este dispositivo). Mismo plan que la carta: 'pro' = ilimitados; 'gratis' = 3 ===== */
+const PLANES = { actual:'pro', limite:{ gratis:3, pro:Infinity } };
+const limite = () => PLANES.limite[PLANES.actual];
+const CLAVE = 'nucleo.numPerfiles';
+function perfiles(){ try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; } }
+function guardar(ps){ try { localStorage.setItem(CLAVE, JSON.stringify(ps)); return true; } catch { return false; } }
+function marcar(){
+  const n = $('nombre').value.trim(), f = $('fecha').value;
+  document.querySelectorAll('#profiles .chip').forEach(c => c.classList.toggle('on', c.dataset.n === n && c.dataset.f === f));
+}
+function pintarPerfiles(){
+  const ps = perfiles(), box = $('profiles'); box.replaceChildren();
+  if (!ps.length) {
+    const s = document.createElement('span'); s.className = 'quota';
+    s.textContent = isFinite(limite()) ? `Guarda hasta ${limite()} perfiles gratis en este dispositivo.` : 'Guarda todos los perfiles que quieras en este dispositivo.';
+    box.appendChild(s); return;
+  }
+  ps.forEach(p => {
+    const c = document.createElement('span'); c.className = 'chip'; c.tabIndex = 0; c.setAttribute('role', 'button');
+    c.dataset.n = p.nombre; c.dataset.f = p.fecha || ''; c.textContent = p.nombre;
+    c.onclick = () => { $('nombre').value = p.nombre; $('fecha').value = p.fecha || ''; $('err').textContent = ''; todo(); marcar(); };
+    c.onkeydown = e => { if (e.key === 'Enter') c.click(); };
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
+    x.setAttribute('aria-label', `Quitar perfil ${p.nombre}`);
+    x.onclick = e => { e.stopPropagation(); guardar(perfiles().filter(q => q.id !== p.id)); pintarPerfiles(); };
+    c.appendChild(x); box.appendChild(c);
+  });
+  const q = document.createElement('span'); q.className = 'quota';
+  q.innerHTML = isFinite(limite()) ? `${ps.length} de ${limite()} perfiles · ilimitados con Pro` : `${ps.length} perfiles`;
+  box.appendChild(q); marcar();
+}
+$('save').onclick = () => {
+  const nombre = $('nombre').value.trim(), fecha = $('fecha').value;
+  if (!nombre) { $('err').textContent = 'Escribe un nombre para guardarlo.'; $('nombre').focus(); return; }
+  const ps = perfiles();
+  const igual = ps.find(p => p.nombre === nombre && (p.fecha || '') === fecha);
+  if (igual) { $('err').textContent = 'Este perfil ya está guardado.'; return; }
+  if (ps.length >= limite()) { $('err').textContent = `Has llegado a ${limite()} perfiles, el máximo de la versión gratuita. Con Pro podrás guardar todos los que quieras.`; return; }
+  ps.push({ id: Date.now().toString(36), nombre, fecha });
+  if (!guardar(ps)) { $('err').textContent = 'Este navegador no permite guardar datos.'; return; }
+  $('err').textContent = ''; pintarPerfiles();
+};
+pintarPerfiles();
 todo();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
