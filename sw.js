@@ -1,10 +1,11 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
   './index.html',
+  './numerologia.html',
   './manifest.webmanifest',
   './fonts/fuentes.css',
   './fonts/fraunces-latin-1.woff2',
@@ -44,10 +45,12 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // La página: primero internet (para ver cambios), si no hay, la copia guardada.
   if (req.mode === 'navigate') {
+    // Cada página se guarda con su propio nombre (index.html o numerologia.html).
+    const pagina = /\/numerologia\.html$/.test(new URL(req.url).pathname) ? './numerologia.html' : './index.html';
     e.respondWith(fetch(req).then(r => {
-      if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copia)); }
+      if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(pagina, copia)); }
       return r;
-    }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
+    }).catch(() => caches.match(pagina, { ignoreSearch: true })));
     return;
   }
   // Lo demás (motor, ciudades, fuentes, iconos): primero la copia guardada.

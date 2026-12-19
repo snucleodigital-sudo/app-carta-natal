@@ -52,7 +52,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 .brand svg{width:38px;height:38px;flex:none}
 .brand b{font:400 clamp(18px,4.6vw,21px)/1.05 var(--f-display);letter-spacing:-.01em;display:block}
 .brand small{display:block;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:5px}
-.btn-ghost{white-space:nowrap;background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px}
+.btn-ghost{white-space:nowrap;text-decoration:none;color:inherit;background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px}
 .btn-ghost:hover{border-color:var(--accent)}
 .top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #instalar{border-color:var(--dorado)}
@@ -243,6 +243,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
     </a>
     <div class="top-actions">
       <button class="btn-ghost" id="instalar" type="button" hidden>Instalar</button>
+      <a class="btn-ghost" href="numerologia.html">Numerología</a>
       <button class="btn-ghost" id="toNew" type="button">Nueva carta</button>
     </div>
   </header>
