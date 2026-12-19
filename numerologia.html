@@ -78,7 +78,7 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 .num .v{font:400 44px/1 var(--f-display);margin:8px 0 6px;color:var(--fg)}
 .num .v.maestro{color:var(--accent)}
 .num .c{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.vacio{color:var(--muted);font-size:13.5px;margin:0}
+.vacio{color:var(--muted);font-size:13.5px;margin:0;grid-column:1/-1}
 .desglose{display:flex;flex-wrap:wrap;gap:14px 22px}
 .pal{display:flex;flex-direction:column;gap:4px}
 .letras{display:flex;gap:2px}
@@ -121,6 +121,7 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
     <div class="grid">
       <div class="f"><label for="nombre">Nombre completo</label><input type="text" id="nombre" placeholder="Nombre y apellidos" maxlength="80" spellcheck="false"></div>
       <div class="f"><label for="fecha">Fecha de nacimiento</label><input type="date" id="fecha" min="1800-01-01" max="2399-12-31"></div>
+      <div class="f"><label for="apodo">Otro nombre (apodo o nombre elegido)</label><input type="text" id="apodo" placeholder="Opcional, para comparar" maxlength="80" spellcheck="false"></div>
     </div>
     <label class="check"><input type="checkbox" id="maestros" checked> Mantener números maestros (11, 22, 33)</label>
     <div class="actions">
@@ -131,11 +132,17 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
   </form>
 
   <div aria-live="polite">
-    <h2 class="sec">Nombre</h2>
+    <h2 class="sec">Nombre de nacimiento</h2>
     <div class="nums" id="numsNombre"></div>
     <h2 class="sec" id="desTit" hidden>Suma letra por letra</h2>
     <div class="desglose" id="desglose"></div>
     <p class="ley" id="ley" hidden><span></span>Vocales</p>
+    <div id="bloqueApodo" hidden>
+      <h2 class="sec" id="apodoTit">Otro nombre</h2>
+      <div class="nums" id="numsApodo"></div>
+      <h2 class="sec">Suma letra por letra</h2>
+      <div class="desglose" id="desgloseApodo"></div>
+    </div>
 
     <h2 class="sec">Fecha</h2>
     <div class="nums" id="numsFecha"></div>
@@ -182,23 +189,34 @@ function tarjeta(t, pasos, extra){
   return `<div class="num"><div class="t">${t}</div><div class="v${v > 9 ? ' maestro' : ''}">${v}</div><div class="c">${c || '&nbsp;'}</div></div>`;
 }
 
-function calcNombre(){
-  const ps = palabras($('nombre').value);
-  const letras = ps.flat();
-  if (!letras.length) {
-    $('numsNombre').innerHTML = '<p class="vacio">Escribe un nombre para ver sus números.</p>';
-    $('desglose').innerHTML = ''; $('desTit').hidden = $('ley').hidden = true;
-    return null;
-  }
+/* Calcula los números de un nombre y los pinta en sus cajas. Devuelve la Expresión (o null). */
+function numerosNombre(txt, idNums, idDes, comparar){
+  const ps = palabras(txt), letras = ps.flat();
+  if (!letras.length) return null;
   const tot = f => letras.filter(f).reduce((a, l) => a + l.val, 0);
-  const exp = reducir(tot(() => true)), alma = reducir(tot(l => l.voc)), pers = reducir(tot(l => !l.voc));
-  $('numsNombre').innerHTML = tarjeta('Expresión', exp) + tarjeta('Alma (vocales)', alma) + tarjeta('Personalidad (consonantes)', pers);
-  $('desglose').innerHTML = ps.map(w => {
+  const r = {exp: reducir(tot(() => true)), alma: reducir(tot(l => l.voc)), pers: reducir(tot(l => !l.voc))};
+  /* Si comparamos con el nombre de nacimiento, se indica su número debajo */
+  const pie = k => [r[k].length > 1 ? cadena(r[k]) : '', comparar ? `nacimiento ${fin(comparar[k])}` : ''].filter(Boolean).join(' · ');
+  $(idNums).innerHTML = tarjeta('Expresión', r.exp, pie('exp'))
+    + tarjeta('Alma (vocales)', r.alma, pie('alma'))
+    + tarjeta('Personalidad (consonantes)', r.pers, pie('pers'));
+  $(idDes).innerHTML = ps.map(w => {
     const s = w.reduce((a, l) => a + l.val, 0);
     return `<div class="pal"><div class="letras">${w.map(l => `<span class="l${l.voc ? ' voc' : ''}"><b>${l.ch}</b><i>${l.val}</i></span>`).join('')}</div><small>= ${cadena(reducir(s))}</small></div>`;
   }).join('');
-  $('desTit').hidden = $('ley').hidden = false;
-  return exp;
+  return r;
+}
+function calcNombre(){
+  const r = numerosNombre($('nombre').value, 'numsNombre', 'desglose');
+  if (!r) {
+    $('numsNombre').innerHTML = '<p class="vacio">Escribe un nombre para ver sus números.</p>';
+    $('desglose').innerHTML = '';
+  }
+  $('desTit').hidden = $('ley').hidden = !r;
+  const ra = numerosNombre($('apodo').value, 'numsApodo', 'desgloseApodo', r);
+  $('bloqueApodo').hidden = !ra;
+  if (ra) $('apodoTit').textContent = 'Otro nombre: ' + $('apodo').value.trim();
+  return r ? r.exp : null;
 }
 
 function calcFecha(exp){
@@ -238,7 +256,7 @@ $('s-cal').onclick = () => elegir('cal');
 document.querySelector('.seg').addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { elegir(sis === 'pit' ? 'cal' : 'pit'); $(sis === 'pit' ? 's-pit' : 's-cal').focus(); }
 });
-['nombre', 'fecha', 'maestros'].forEach(id => $(id).addEventListener('input', () => { todo(); marcar(); }));
+['nombre', 'fecha', 'apodo', 'maestros'].forEach(id => $(id).addEventListener('input', () => { todo(); marcar(); }));
 
 /* ===== Perfiles (en este dispositivo). Mismo plan que la carta: 'pro' = ilimitados; 'gratis' = 3 ===== */
 const PLANES = { actual:'pro', limite:{ gratis:3, pro:Infinity } };
@@ -260,7 +278,7 @@ function pintarPerfiles(){
   ps.forEach(p => {
     const c = document.createElement('span'); c.className = 'chip'; c.tabIndex = 0; c.setAttribute('role', 'button');
     c.dataset.n = p.nombre; c.dataset.f = p.fecha || ''; c.textContent = p.nombre;
-    c.onclick = () => { $('nombre').value = p.nombre; $('fecha').value = p.fecha || ''; $('err').textContent = ''; todo(); marcar(); };
+    c.onclick = () => { $('nombre').value = p.nombre; $('fecha').value = p.fecha || ''; $('apodo').value = p.apodo || ''; $('err').textContent = ''; todo(); marcar(); };
     c.onkeydown = e => { if (e.key === 'Enter') c.click(); };
     const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
     x.setAttribute('aria-label', `Quitar perfil ${p.nombre}`);
@@ -268,17 +286,21 @@ function pintarPerfiles(){
     c.appendChild(x); box.appendChild(c);
   });
   const q = document.createElement('span'); q.className = 'quota';
-  q.innerHTML = isFinite(limite()) ? `${ps.length} de ${limite()} perfiles · ilimitados con Pro` : `${ps.length} perfiles`;
+  q.innerHTML = isFinite(limite()) ? `${ps.length} de ${limite()} perfiles · ilimitados con Pro` : `${ps.length} ${ps.length === 1 ? 'perfil' : 'perfiles'}`;
   box.appendChild(q); marcar();
 }
 $('save').onclick = () => {
-  const nombre = $('nombre').value.trim(), fecha = $('fecha').value;
+  const nombre = $('nombre').value.trim(), fecha = $('fecha').value, apodo = $('apodo').value.trim();
   if (!nombre) { $('err').textContent = 'Escribe un nombre para guardarlo.'; $('nombre').focus(); return; }
   const ps = perfiles();
   const igual = ps.find(p => p.nombre === nombre && (p.fecha || '') === fecha);
-  if (igual) { $('err').textContent = 'Este perfil ya está guardado.'; return; }
+  if (igual) {
+    /* Mismo perfil: solo se actualiza el otro nombre */
+    if ((igual.apodo || '') === apodo) { $('err').textContent = 'Este perfil ya está guardado.'; return; }
+    igual.apodo = apodo; guardar(ps); $('err').textContent = 'Perfil actualizado.'; pintarPerfiles(); return;
+  }
   if (ps.length >= limite()) { $('err').textContent = `Has llegado a ${limite()} perfiles, el máximo de la versión gratuita. Con Pro podrás guardar todos los que quieras.`; return; }
-  ps.push({ id: Date.now().toString(36), nombre, fecha });
+  ps.push({ id: Date.now().toString(36), nombre, fecha, apodo });
   if (!guardar(ps)) { $('err').textContent = 'Este navegador no permite guardar datos.'; return; }
   $('err').textContent = ''; pintarPerfiles();
 };
