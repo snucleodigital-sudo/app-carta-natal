@@ -135,6 +135,10 @@ details.adv summary{cursor:pointer}
 .dias{display:flex;gap:6px;align-items:center}
 .dias .btn-ghost{min-height:44px;min-width:44px;font-size:14px;padding:0 14px}
 .dias .flecha{font-size:18px;padding:0 12px}
+#diaHoy{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.irfecha{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+.irfecha label{font-size:12px}
+.irfecha input[type=date]{width:auto;min-height:40px;padding:8px 10px}
 .dias .btn-ghost[aria-pressed=true]{border-color:var(--dorado);color:var(--accent)}
 .lblpro{display:flex;align-items:center;gap:6px}
 @media (max-width:430px){.seg button{padding:9px 12px;font-size:14px}}
@@ -259,7 +263,8 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
       </div>
       <div class="retctl" id="cieloctl">
         <div class="f"><label class="lblpro" id="diaLbl">Día <span class="pro" id="diaPro" hidden>Pro</span></label>
-          <div class="dias" role="group" aria-labelledby="diaLbl"><button type="button" class="btn-ghost flecha" id="diaMenos" aria-label="Día anterior">‹</button><button type="button" class="btn-ghost" id="diaHoy" aria-pressed="true">Ahora</button><button type="button" class="btn-ghost flecha" id="diaMas" aria-label="Día siguiente">›</button></div>
+          <div class="dias" role="group" aria-labelledby="diaLbl"><button type="button" class="btn-ghost flecha" id="diaMenos" aria-label="Día anterior">‹</button><button type="button" class="btn-ghost" id="diaHoy" aria-pressed="true" aria-live="polite">Ahora</button><button type="button" class="btn-ghost flecha" id="diaMas" aria-label="Día siguiente">›</button></div>
+          <div class="irfecha"><label for="diaFecha">Ir a una fecha</label><input type="date" id="diaFecha" min="1800-01-01" max="2399-12-31"><button type="button" class="linkbtn" id="diaVolver" hidden>Volver a hoy</button></div>
           <span class="hint" id="diaHint" hidden></span></div>
         <div class="f place"><label for="cieloLugar">Lugar (para el Ascendente y las casas)</label>
           <input type="text" id="cieloLugar" placeholder="Escribe una ciudad" role="combobox" aria-expanded="false" aria-controls="cieloSugg" aria-autocomplete="list">
@@ -951,14 +956,27 @@ function cartaCielo(){
   c.off=cieloLugar?offsetSec(cieloLugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;c.local=new Date(ms+c.off*1000);
   return c}
 function tituloCielo(d,L){if(d===0)return 'El cielo de hoy';if(d===-1)return 'El cielo de ayer';if(d===1)return 'El cielo de mañana';
-  return 'El cielo del '+L.toLocaleDateString('es',{day:'numeric',month:'long',timeZone:'UTC'})}
-function pintarDias(){$('diaHoy').textContent=cieloDias===0?'Ahora':'Hoy';$('diaHoy').setAttribute('aria-pressed',cieloDias===0);
+  return 'El cielo del '+L.toLocaleDateString('es',{day:'numeric',month:'long',timeZone:'UTC'})+(L.getUTCFullYear()!==new Date().getFullYear()?' de '+L.getUTCFullYear():'')}
+// Fecha local (en el lugar elegido) de un instante, como objeto Date con los campos UTC = hora local
+function localDe(ms){const off=cieloLugar?offsetSec(cieloLugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;return new Date(ms+off*1000)}
+const isoDe=L=>L.toISOString().slice(0,10);
+function pintarDias(){const ms=cieloBase+cieloDias*86400000,L=localDe(ms);
+  const fecha=L.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})+(L.getUTCFullYear()!==localDe(Date.now()).getUTCFullYear()?' '+L.getUTCFullYear():'');
+  $('diaHoy').textContent=cieloDias===0?'Ahora · '+fecha:cieloDias===-1?'Ayer · '+fecha:cieloDias===1?'Mañana · '+fecha:fecha;
+  $('diaHoy').setAttribute('aria-pressed',cieloDias===0);$('diaHoy').setAttribute('aria-label',cieloDias===0?'Hoy, elegir otra fecha':'Día mostrado: '+fecha+'. Elegir otra fecha');
+  $('diaFecha').value=isoDe(L);$('diaVolver').hidden=cieloDias===0;
   $('diaPro').hidden=false;$('diaHint').hidden=true}
+function irAFecha(iso){if(!iso)return;if(!puedeOtrosDias()){moverDia(0);return}
+  const [y,m,d]=iso.split('-').map(Number);if(!(y>=1800&&y<=2399))return;
+  const B=localDe(cieloBase);cieloDias=Math.round((Date.UTC(y,m-1,d)-Date.UTC(B.getUTCFullYear(),B.getUTCMonth(),B.getUTCDate()))/86400000);pintarDias();mostrar()}
+$('diaFecha').addEventListener('change',e=>irAFecha(e.target.value));
+$('diaVolver').onclick=()=>{cieloBase=Date.now();cieloDias=0;pintarDias();mostrar()};
 function moverDia(n){if(!puedeOtrosDias()){$('diaHint').hidden=false;$('diaHint').textContent='Ver el cielo de otros días es parte de la versión Pro.';return}
-  cieloDias+=n;pintarDias();mostrar()}
+  if(!n){$('diaHint').hidden=false;$('diaHint').textContent='Ver el cielo de otros días es parte de la versión Pro.';return}cieloDias+=n;pintarDias();mostrar()}
 $('diaMenos').onclick=()=>moverDia(-1);$('diaMas').onclick=()=>moverDia(1);
-$('diaHoy').onclick=()=>{cieloBase=Date.now();cieloDias=0;pintarDias();mostrar()};
-function ponerLugarCielo(l,guardar){cieloLugar=l;cieloLugarAuto=!guardar;$('cieloLugar').value=l?lugarLabel(l):'';if(guardar&&l)store.set('nucleo.lugarCielo',l);if(modo==='cielo')mostrar()}
+// El botón del centro abre el calendario para ir directo a una fecha
+$('diaHoy').onclick=()=>{const i=$('diaFecha');try{i.showPicker()}catch(e){i.focus()}};
+function ponerLugarCielo(l,guardar){cieloLugar=l;cieloLugarAuto=!guardar;$('cieloLugar').value=l?lugarLabel(l):'';if(guardar&&l)store.set('nucleo.lugarCielo',l);pintarDias();if(modo==='cielo')mostrar()}
 autocompletar('cieloLugar','cieloSugg',(l,typing)=>{if(!typing&&l)ponerLugarCielo(l,true)});
 $('cieloLugar').addEventListener('blur',()=>setTimeout(()=>{if(cieloLugar&&!$('cieloLugar').value.trim())$('cieloLugar').value=lugarLabel(cieloLugar)},150));
 // Sin pedir permisos al abrir: la primera vez se usa la ciudad más grande de la zona horaria del dispositivo.
@@ -970,7 +988,7 @@ $('miUbic').onclick=()=>{if(!navigator.geolocation){$('miUbic').textContent='Est
     if(n)ponerLugarCielo({...toLugar(n.c),lat:+pos.coords.latitude.toFixed(4),lon:+pos.coords.longitude.toFixed(4)},true)},
     ()=>{$('miUbic').textContent='No se pudo obtener. Escribe tu ciudad.'},{timeout:15000,maximumAge:600000})};
 // Al volver a la app (p. ej. desde segundo plano), "ahora" se actualiza.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modo==='cielo'&&cieloDias===0&&Date.now()-cieloBase>60000){cieloBase=Date.now();mostrar()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modo==='cielo'&&cieloDias===0&&Date.now()-cieloBase>60000){cieloBase=Date.now();pintarDias();mostrar()}});
 $('sinHora').addEventListener('change',e=>{$('hora').disabled=e.target.checked});
 
 /* ===== Formulario ===== */
