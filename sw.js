@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v19';
+const VERSION = 'v20';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -8,10 +8,15 @@ const ARCHIVOS = [
   './numerologia.html',
   './manifest.webmanifest',
   './fonts/fuentes.css',
-  './fonts/fraunces-latin-1.woff2',
-  './fonts/fraunces-latin-ext-0.woff2',
-  './fonts/inter-latin-3.woff2',
-  './fonts/inter-latin-ext-2.woff2',
+  './tema.css',
+  './fonts/instrumentserif-normal-latin.woff2',
+  './fonts/instrumentserif-normal-latin-ext.woff2',
+  './fonts/instrumentserif-italic-latin.woff2',
+  './fonts/instrumentserif-italic-latin-ext.woff2',
+  './fonts/nunitosans-normal-latin.woff2',
+  './fonts/nunitosans-normal-latin-ext.woff2',
+  './fonts/pinyonscript-normal-latin.woff2',
+  './fonts/pinyonscript-normal-latin-ext.woff2',
   './fonts/notosanssymbols-latin-6.woff2',
   './fonts/notosanssymbols-latin-ext-5.woff2',
   './fonts/notosanssymbols-symbols-4.woff2',

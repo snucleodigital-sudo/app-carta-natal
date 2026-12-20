@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora numerológica · Núcleo Astrológico</title>
 <meta name="description" content="Calculadora numerológica: sistema pitagórico o caldeo. Núcleo Astrológico.">
-<meta name="theme-color" content="#F5EFE6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B1326" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -99,6 +99,7 @@ details.ref{margin-top:24px}
 details.ref summary{cursor:pointer;font-size:13px;color:var(--muted)}
 details.ref .gridwrap{overflow-x:auto;margin-top:10px}
 </style>
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 <div class="wrap">
@@ -115,7 +116,7 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
   </header>
 
   <form class="card" id="form" autocomplete="off" onsubmit="return false">
-    <h1>Calculadora numerológica</h1>
+    <h1>Tus <span class="script">números</span></h1>
     <div class="seg" role="radiogroup" aria-label="Sistema">
       <button type="button" role="radio" id="s-pit" aria-checked="true">Pitagórico</button>
       <button type="button" role="radio" id="s-cal" aria-checked="false">Caldeo</button>

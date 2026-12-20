@@ -1,0 +1,180 @@
+/* ==========================================================================
+   TEMA VISUAL de la app (v20, diciembre 2026)
+   Noche cálida (azabache), tarjetas crema y dorado. Títulos en Instrument Serif
+   con una palabra en Pinyon Script; texto en Nunito Sans; paneles de degradado
+   con grano según el elemento (fuego, tierra, aire, agua).
+   Va DESPUÉS del <style> de index.html y numerologia.html y solo sobrescribe:
+   para volver al estilo anterior basta con quitar su <link>.
+   Guía de marca: https://claude.ai/artifact/5QFXWGSVahZk15PiHooKCA
+   Letras con licencia libre (OFL), alojadas en /fonts.
+   ========================================================================== */
+
+@font-face{font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/instrumentserif-italic-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face{font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/instrumentserif-italic-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/instrumentserif-normal-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face{font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/instrumentserif-normal-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family: 'Nunito Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/nunitosans-normal-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face{font-family: 'Nunito Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(fonts/nunitosans-normal-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family: 'Pinyon Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/pinyonscript-normal-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face{font-family: 'Pinyon Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/pinyonscript-normal-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+
+/* ---------- Colores y letras (iguales en tema claro y oscuro del sistema) ---------- */
+:root, :root[data-theme], :root:not([data-theme="light"]){
+  --noche:#120A09; --crema:#F9F7EF; --dorado:#F2C97E; --terracota:#E38B6C; --salvia:#93B5A6;
+  --bg:#120A09; --surface:#1C1310; --fg:#F6F1E7; --muted:#BDB0A0; --line:#3A2B25; --accent:#F2C97E;
+  --field:#1A110F; --wheel-bg:#120A09; --ascua:#5A2E1A;
+  --f-display:"Instrument Serif", Georgia, serif;
+  --f-text:"Nunito Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-script:"Pinyon Script", "Instrument Serif", cursive;
+  --r:6px; color-scheme:dark;
+  --grano:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --g-fuego:radial-gradient(120% 120% at 85% 0%,#ff9a6a 0%,#c9403a 45%,#6d1f1f 100%);
+  --g-tierra:radial-gradient(120% 120% at 85% 0%,#e9cf9e 0%,#4f7a66 40%,#163a35 100%);
+  --g-aire:radial-gradient(120% 120% at 85% 0%,#f3e1b0 0%,#8d9fd0 42%,#4f5ea6 100%);
+  --g-agua:radial-gradient(120% 120% at 85% 0%,#d3a8ee 0%,#7f6fd6 45%,#3d3ea6 100%);
+  --g-ascua:radial-gradient(120% 120% at 85% 0%,#f0c27c 0%,#b5603e 45%,#3b1a14 100%);
+}
+body{font-size:16px;line-height:1.6;background:radial-gradient(120% 60% at 50% -10%, #3a1f14 0%, transparent 60%) no-repeat, var(--bg)}
+
+/* ---------- Títulos: serif alta en mayúsculas + una palabra caligráfica ---------- */
+h1,h2{text-transform:uppercase;letter-spacing:-.01em;line-height:.95;font-weight:400}
+.script{font-family:var(--f-script);text-transform:none;font-size:1.05em;letter-spacing:0;color:var(--accent);
+  margin:0 .08em;display:inline-block;transform:translateY(.06em)}
+.whead h2 .script{display:block;margin:.05em 0 0}
+
+/* ---------- Cabecera ---------- */
+.brand svg{display:none}
+.brand b{font:400 28px/1 var(--f-display);letter-spacing:-.02em}
+.brand small{color:var(--accent);letter-spacing:.28em}
+.top-actions{flex-direction:column;align-items:flex-end}
+@media (min-width:600px){.top-actions{flex-direction:row}}
+.btn-ghost{border-radius:2px;border-color:#4a382f;text-transform:uppercase;font-size:10.5px;letter-spacing:.1em;font-weight:700;padding:8px 12px}
+.btn-ghost:hover{border-color:var(--dorado)}
+
+/* ---------- Botones y selectores: rectángulo dorado, como un sello ---------- */
+.btn,:root[data-theme] .btn{background:var(--dorado);color:#120A09;border-radius:2px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;font-size:13px}
+.seg{border-radius:3px;background:transparent;border-color:var(--line)}
+.seg button{border-radius:2px;text-transform:uppercase;white-space:nowrap;font-size:11px;letter-spacing:.06em;font-weight:700;padding:9px 11px}
+@media (min-width:600px){.seg button{font-size:12px;letter-spacing:.1em;padding:9px 16px}}
+.seg button[aria-selected=true],.seg button[aria-checked=true],
+:root[data-theme] .seg button[aria-selected=true],:root[data-theme] .seg button[aria-checked=true]{background:var(--dorado);color:#120A09}
+.dias .btn-ghost[aria-pressed=true]{background:var(--dorado);color:#120A09;border-color:var(--dorado)}
+.pro{border-radius:2px;border-color:var(--dorado)}
+.chip{border-radius:2px}
+input[type=text],input[type=date],input[type=time],input[type=number]{border-radius:3px}
+.sugg{border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.sugg li[aria-selected=true],.sugg li:hover{background:rgba(242,201,126,.16)}
+
+/* ---------- Tarjetas crema sobre la noche (formularios, tríada, lectura) ---------- */
+.form-card,.card,.tri,.sheet{--fg:#2A201C;--muted:#6E6158;--line:#E3DCCD;--field:#FFFFFF;--accent:#8C5A2C;--surface:#F9F7EF;--bg:#F1ECE0;
+  background:#F9F7EF;color:#2A201C;border:0;border-radius:6px}
+.form-card .seg button[aria-selected=true],.card .seg button[aria-selected=true],.card .seg button[aria-checked=true],
+:root[data-theme] .card .seg button[aria-checked=true],:root[data-theme] .form-card .seg button[aria-selected=true]{background:#120A09;color:#F9F7EF}
+.form-card .btn,.card .btn,:root[data-theme] .form-card .btn,:root[data-theme] .card .btn{background:#120A09;color:#F9F7EF}
+.form-card .btn-ghost,.card .btn-ghost{border-color:#CFC6B5}
+.err{color:#E38B6C}
+.form-card .err,.card .err{color:#9A4E30}
+.coordbox{background:#F1ECE0}
+
+/* ---------- Rueda: resplandor cálido con grano, como luz de vela ---------- */
+.wheel-card{border-radius:6px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(90% 70% at 30% 20%, var(--ascua) 0%, #2a1410 45%, #120A09 80%)}
+.wheel-card::after{content:"";position:absolute;inset:0;background-image:var(--grano);opacity:.16;mix-blend-mode:overlay;pointer-events:none;z-index:-1}
+.whead h2{font-size:clamp(40px,11vw,52px);color:#F6F1E7}
+.whead .meta{color:#CDBFAE}
+.badge{background:var(--dorado);color:#120A09;border-radius:2px}
+
+/* ---------- Tríada: tarjeta crema con un panel de color según el elemento ---------- */
+.tri{padding:10px 10px 14px}
+.tri .g{display:grid;place-items:center;height:62px;border-radius:4px;color:#fff;font-size:30px;margin-bottom:4px;
+  background:var(--grad,var(--g-ascua));position:relative;overflow:hidden;isolation:isolate}
+.tri .g::after{content:"";position:absolute;inset:0;background-image:var(--grano);opacity:.22;mix-blend-mode:overlay;z-index:-1}
+.fuego{--grad:var(--g-fuego)} .tierra{--grad:var(--g-tierra)} .aire{--grad:var(--g-aire)} .agua{--grad:var(--g-agua)}
+.tri .s{font-size:24px}
+.tri:hover{outline:1px solid var(--dorado)}
+
+/* ---------- Pestañas, listas y subtítulos ---------- */
+.tabs button{text-transform:uppercase;font-size:12px;letter-spacing:.12em;font-weight:700}
+.tabs button[aria-selected=true]{border-bottom-color:var(--dorado);color:var(--fg)}
+.rslbl,.dgroup .lbl,.completa .lbl,h3.sec,h2.sec{font:400 22px/1.1 var(--f-display);letter-spacing:0;text-transform:none;color:var(--accent);margin-top:28px}
+.rsrow .rv{font-size:22px}
+.rsrow .rgo{color:var(--dorado)}
+.more{border-radius:2px}
+
+/* ---------- Lectura: panel crema, cómodo para leer ---------- */
+.sheet{border-radius:10px 10px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.6)}
+.sheet-bg{background:rgba(10,5,4,.7)}
+.sheet h3{font-size:clamp(30px,8vw,38px);line-height:1;text-transform:uppercase}
+.sheet .banda{display:none}
+.sheet[data-elem] .banda{display:block;height:84px;border-radius:4px;position:relative;overflow:hidden;isolation:isolate;background:var(--grad)}
+.sheet[data-elem] .banda::after{content:"";position:absolute;inset:0;background-image:var(--grano);opacity:.25;mix-blend-mode:overlay;z-index:-1}
+.sheet[data-elem="fuego"]{--grad:var(--g-fuego)} .sheet[data-elem="tierra"]{--grad:var(--g-tierra)}
+.sheet[data-elem="aire"]{--grad:var(--g-aire)} .sheet[data-elem="agua"]{--grad:var(--g-agua)}
+.lectura h4{font:400 22px/1.2 var(--f-display);color:#9A4E30}
+.lectura p{font-size:16px;line-height:1.7}
+.frase,.lectura p.frase{font:italic 400 23px/1.35 var(--f-display)}
+.pieza{border-radius:2px}
+.procard{border-radius:4px;border-color:#C9A15E;background:#F3E7CF}
+.tutag{border-radius:2px;background:#120A09;color:#F2C97E}
+ul.vin li.tuyo{border-radius:4px;background:#F1E4C8}
+ul.vin li::marker{color:#8C5A2C}
+
+/* ---------- Numerología: números grandes sobre paneles de color ---------- */
+.nums{gap:10px}
+.nums .num{border:0;border-radius:6px;color:#fff;padding:16px 14px 14px;isolation:isolate;background:var(--g-ascua);
+  box-shadow:inset 0 -110px 70px -40px rgba(0,0,0,.35)}
+.nums .num:nth-child(4n+2){background:var(--g-tierra)}
+.nums .num:nth-child(4n+3){background:var(--g-agua)}
+.nums .num:nth-child(4n+4){background:var(--g-fuego)}
+.nums .num::before{content:"";position:absolute;inset:0;background-image:var(--grano);opacity:.22;mix-blend-mode:overlay;z-index:-1}
+.nums .num::after{border:1px solid rgba(255,255,255,.35)}
+.nums .num .t,.nums .num .c,.nums .num .t small{color:rgba(255,255,255,.94)}
+.nums .num .t{text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:700}
+.nums .num .v{font-size:64px;color:#fff;margin:14px 0 8px}
+.nums .num .v.maestro{color:#FFE4AE}
+.l.voc,.ley span{background:rgba(242,201,126,.22)}
+.tabla th{color:var(--dorado)}
+
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}

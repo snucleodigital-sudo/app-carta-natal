@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Núcleo Carta Natal</title>
 <meta name="description" content="Tu carta natal, bella y sencilla. Núcleo Astrológico.">
-<meta name="theme-color" content="#F5EFE6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B1326" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -229,6 +229,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
 .loading{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:no-preference){ .wheel-card svg .pl{transition:opacity .4s} }
 </style>
+<link rel="stylesheet" href="tema.css">
 </head>
 <body>
 <div class="wrap">
@@ -275,7 +276,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
     </div>
     <div class="wheel-card">
       <div class="whead"><div><span class="badge" id="badge" hidden>Ejemplo</span><h2 id="cName">—</h2></div><div class="meta" id="cMeta"></div></div>
-      <div id="wheel"><p class="loading" style="color:#B9BED0;padding:40px 8px">Preparando el cálculo…</p></div>
+      <div id="wheel"><p class="loading" style="color:#CDBFAE;padding:40px 8px">Preparando el cálculo…</p></div>
     </div>
     <div>
       <div class="triad" id="triad"></div>
@@ -297,7 +298,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
     </div>
   </section>
   <form class="form-card" id="form" autocomplete="off" novalidate>
-    <h1>Tu carta natal</h1>
+    <h1>Tu carta <span class="script">natal</span></h1>
     <p class="lead">Escribe tu fecha, hora y lugar de nacimiento. Calculamos la posición exacta de cada planeta en ese momento.</p>
     <div class="grid">
       <div class="f c4"><label for="nombre">Nombre</label><input type="text" id="nombre" placeholder="Opcional" maxlength="40"></div>
@@ -335,6 +336,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
 <div class="sheet-bg" id="sheetBg" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
   <div class="in">
+    <div class="banda" aria-hidden="true"></div>
     <div class="shhead"><div><div class="eyebrow" id="shTipo"></div><h3 id="shTitle"></h3></div><button class="btn-ghost" id="shClose" type="button">Cerrar</button></div>
     <div class="piezas" id="shPiezas"></div>
     <div id="shBody" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -358,6 +360,12 @@ const PLANETAS = [
   {id:5,n:'Júpiter',g:'♃'},{id:6,n:'Saturno',g:'♄'},{id:7,n:'Urano',g:'♅'},{id:8,n:'Neptuno',g:'♆'},{id:9,n:'Plutón',g:'♇'},
   {id:11,n:'Nodo Norte',g:'☊'},{id:15,n:'Quirón',g:'⚷'}].map(p=>({...p,g:p.g+'\uFE0E'}));
 const ELEM=['Fuego','Tierra','Aire','Agua'], MODAL=['Cardinal','Fijo','Mutable'];
+// Estilo: clase de color por elemento (tema.css) y título del cielo con una palabra caligráfica
+const ELEM_CLASE=['fuego','tierra','aire','agua'];
+function ponerTituloCielo(h,txt){const m=/^El cielo (de hoy|de ayer|de mañana)$/.exec(txt);
+  if(!m){h.textContent=txt;return}h.textContent='El cielo ';const sp=document.createElement('span');sp.className='script';sp.textContent=m[1];h.appendChild(sp)}
+function elementoDeTitulo(txt){for(let i=0;i<12;i++)if(new RegExp('(^|[^\\p{L}])'+SIGNOS[i]+'($|[^\\p{L}])','u').test(txt||''))return ELEM_CLASE[i%4];return ''}
+function marcarElementoHoja(){const e=elementoDeTitulo($('shTitle').textContent);if(e)$('sheet').dataset.elem=e;else delete $('sheet').dataset.elem}
 // Dignidades: [domicilio, exaltación, exilio, caída] (índices de signo)
 const DIG={0:[[4],[0],[10],[6]],1:[[3],[1],[9],[7]],2:[[2,5],[5],[8,11],[11]],3:[[1,6],[11],[7,0],[5]],4:[[0,7],[9],[6,1],[3]],
   5:[[8,11],[3],[2,5],[9]],6:[[9,10],[6],[3,4],[0]],7:[[10],[],[4],[]],8:[[11],[],[5],[]],9:[[7],[],[1],[]]};
@@ -365,7 +373,7 @@ function dignidades(id,sg){const d=DIG[id];if(!d)return [];return ['domicilio','
 function dignidad(id,sg){const t=dignidades(id,sg);return t.length?'En '+t.join(' y '):''}
 // Aspectos: ángulo, orbe, nombre, símbolo, tipo
 const ASPECTOS=[[0,8,'Conjunción','☌','c'],[180,8,'Oposición','☍','t'],[120,7,'Trígono','△','a'],[90,7,'Cuadratura','□','t'],[60,5,'Sextil','⚹','a'],[150,3,'Quincuncio','⚻','t']];
-const ASP_COL={c:'#B8975A',a:'#8FA396',t:'#B5654A'};
+const ASP_COL={c:'#E2BC77',a:'#93B5A6',t:'#E38B6C'};
 // El cielo (carta del momento): ver otros días (ayer, mañana…) es función Pro. true = también en la versión gratuita.
 const CLIMA = { otrosDiasGratis:false };
 
@@ -453,7 +461,7 @@ const NS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;parent&&parent.appendChild(e);return e}
 function dibujar(c){
   const S=676,C=S/2,R0=308,R1=266,R2=262,R3=150,R4=126;
-  const GOLD='#B8975A',CRE='#F5EFE6',DIM='rgba(245,239,230,.55)';
+  const GOLD='#E2BC77',CRE='#F6F1E7',DIM='rgba(245,239,230,.55)';
   const rot=c.asc??0; // el Ascendente siempre a la izquierda
   const P=(lon,r)=>{const a=Math.PI+(lon-rot)*Math.PI/180;return [C+r*Math.cos(a),C-r*Math.sin(a)]};
   const svg=el('svg',{viewBox:`0 0 ${S} ${S}`,role:'img','aria-label':'Rueda de la carta natal'});
@@ -472,8 +480,8 @@ function dibujar(c){
     for(let i=1;i<=12;i++){const ang=i===1||i===4||i===7||i===10;const [x1,y1]=P(c.casas[i],R4+4),[x2,y2]=P(c.casas[i],R1);
       el('line',{x1,y1,x2,y2,stroke:ang?GOLD:CRE,'stroke-opacity':ang?1:.22,'stroke-width':ang?1.4:.8},svg);
       const nx=c.casas[i%12+1];const mid=c.casas[i]+(((nx-c.casas[i])+360)%360)/2;const [hx,hy]=P(mid,R3-12);
-      el('text',{x:hx,y:hy,'text-anchor':'middle','dominant-baseline':'central',fill:DIM,'font-size':11,'font-family':'Inter, sans-serif'},svg,String(i))}
-    for(const [lon,lab] of [[c.asc,'AC'],[c.mc,'MC']]){const [x,y]=P(lon,R0+16);el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central',fill:GOLD,'font-size':12,'font-weight':600,'letter-spacing':1,'font-family':'Inter, sans-serif'},svg,lab)}
+      el('text',{x:hx,y:hy,'text-anchor':'middle','dominant-baseline':'central',fill:DIM,'font-size':11,'font-family':'"Nunito Sans", sans-serif'},svg,String(i))}
+    for(const [lon,lab] of [[c.asc,'AC'],[c.mc,'MC']]){const [x,y]=P(lon,R0+16);el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central',fill:GOLD,'font-size':12,'font-weight':600,'letter-spacing':1,'font-family':'"Nunito Sans", sans-serif'},svg,lab)}
   }
   // aspectos (solo mayores, finos)
   for(const a of c.aspectos){if(a.ang===0||typeof a.a.id==='string'||typeof a.b.id==='string'||a.a.id>9||a.b.id>9)continue;
@@ -486,7 +494,7 @@ function dibujar(c){
     const [m1x,m1y]=P(p.lon,R1),[m2x,m2y]=P(p.lon,R1-7);el('line',{x1:m1x,y1:m1y,x2:m2x,y2:m2y,stroke:CRE,'stroke-width':1.4},g);
     const [l1x,l1y]=P(p.lon,R1-8),[l2x,l2y]=P(it.a,R2-58+44);el('line',{x1:l1x,y1:l1y,x2:l2x,y2:l2y,stroke:CRE,'stroke-opacity':.25,'stroke-width':.7},g);
     el('text',{x:tx,y:ty,'text-anchor':'middle','dominant-baseline':'central',fill:big?GOLD:CRE,'font-size':big?30:25,'font-family':'Noto Sans Symbols, Segoe UI Symbol, sans-serif'},g,p.g);
-    const [dx,dy]=P(it.a,R2-72);el('text',{x:dx,y:dy,'text-anchor':'middle','dominant-baseline':'central',fill:DIM,'font-size':12,'font-family':'Inter, sans-serif'},g,String(Math.floor(((p.lon%30)+30)%30))+'°')}
+    const [dx,dy]=P(it.a,R2-72);el('text',{x:dx,y:dy,'text-anchor':'middle','dominant-baseline':'central',fill:DIM,'font-size':12,'font-family':'"Nunito Sans", sans-serif'},g,String(Math.floor(((p.lon%30)+30)%30))+'°')}
   el('circle',{cx:C,cy:C,r:9,fill:GOLD},svg);
   return svg;
 }
@@ -499,7 +507,7 @@ function pintar(c){
   $('result').classList.toggle('cielo',c.tipo==='cielo');
   let lineas;
   if(c.tipo==='cielo'){
-    $('cName').textContent=tituloCielo(c.dias,c.local);
+    ponerTituloCielo($('cName'),tituloCielo(c.dias,c.local));
     const L=c.local;const f=L.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});const ds=L.toLocaleDateString('es',{weekday:'long',timeZone:'UTC'});
     const h=`${String(L.getUTCHours()).padStart(2,'0')}:${String(L.getUTCMinutes()).padStart(2,'0')}`;
     lineas=[f,`${ds.charAt(0).toUpperCase()+ds.slice(1)} · ${h} (${fmtOff(c.off)})`,c.lugar?`${c.lugar.name}, ${regionName(c.lugar.cc)}`:'Sin lugar elegido'];
@@ -518,7 +526,7 @@ function pintar(c){
   const sol=c.planetas[0],luna=c.planetas[1];
   const tri=[{k:'Sol',g:sol.g,lon:sol.lon,slugP:'sol'},{k:'Luna',g:luna.g,lon:luna.lon,slugP:'luna'}];
   if(c.asc!=null)tri.push({k:'Ascendente',g:'AC',lon:c.asc,slugP:'ascendente'});
-  $('triad').replaceChildren(...tri.map(t=>{const d=document.createElement('button');d.type='button';d.className='tri';
+  $('triad').replaceChildren(...tri.map(t=>{const d=document.createElement('button');d.type='button';d.className='tri '+ELEM_CLASE[signOf(t.lon)%4];
     d.onclick=()=>leerMas(c,t.k==='Ascendente'?{id:'AC',n:'Ascendente',g:'AC',lon:c.asc}:c.planetas[t.k==='Sol'?0:1]);d.setAttribute('aria-label',`Leer sobre ${t.k} en ${SIGNOS[signOf(t.lon)]}`);
     d.innerHTML=`<span class="g" aria-hidden="true">${t.g==='AC'?'<span style="font:600 17px var(--f-text);letter-spacing:.06em">AC</span>':t.g}</span><span class="k">${t.k}</span><span class="s">${SIGNOS[signOf(t.lon)]}</span><span class="d">${degStr(t.lon)}</span>`;return d}));
   if(c.tipo==='retorno'&&c.ascCasaNatal){const d=$('triad').lastChild.querySelector('.d');d.textContent+=` · en tu casa natal ${c.ascCasaNatal}`}
@@ -555,9 +563,9 @@ function pintarEnergias(c){
   const grupo=(titulo,nombres,fn,cols)=>{const tot=nombres.map(()=>({n:0,who:[]}));pts.forEach(p=>{const k=fn(signOf(p.lon));tot[k].n+=p.w;tot[k].who.push(p.g)});
     const max=Math.max(...tot.map(t=>t.n),1);
     return `<div class="dgroup"><div class="lbl">${titulo}</div>`+nombres.map((nm,i)=>`<div class="drow"><span>${nm}</span><span class="bar"><i style="width:${tot[i].n/max*100}%;background:${cols[i]}"></i></span><span class="num">${tot[i].n}</span><span class="who">${tot[i].who.join(' ')}</span></div>`).join('')+'</div>'};
-  $('dist').innerHTML=grupo('Elemento',ELEM,s=>s%4,['#B5654A','#B8975A','#8FA396','#4A6286'])+
-    grupo('Modalidad',MODAL,s=>s%3,['#B8975A','#101B33','#8FA396'].map(x=>x==='#101B33'?'var(--fg)':x))+
-    grupo('Polaridad',['Positiva (yang)','Negativa (yin)'],s=>s%2,['#B8975A','#8FA396'])+
+  $('dist').innerHTML=grupo('Elemento',ELEM,s=>s%4,['#D9443C','#4F7A66','#7F8FC4','#7F6FD6'])+
+    grupo('Modalidad',MODAL,s=>s%3,['#F2C97E','#101B33','#93B5A6'].map(x=>x==='#101B33'?'var(--fg)':x))+
+    grupo('Polaridad',['Positiva (yang)','Negativa (yin)'],s=>s%2,['#F2C97E','#93B5A6'])+
     '<p class="hint" style="margin:0">Cuentan los 10 planetas y el Ascendente; Sol, Luna y Ascendente valen doble.</p>';
   // Tabla triangular de aspectos
   const pp=c.puntos;const t=$('agrid');t.replaceChildren();
@@ -720,7 +728,7 @@ function leerMas(c,pl){
   box.hidden=!mas.length;
   $('shFoot').replaceChildren();
   if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+principal.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';$('shFoot').appendChild(a)}
-  $('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
+  marcarElementoHoja();$('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
 }
 
 /* ===== Clima de hoy (cielo colectivo) =====
@@ -856,7 +864,7 @@ function leerTema(ruta,titulo,tipo){
   if(tp)body.appendChild(nodoPro(tp,true,null));else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
   else{const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
   $('shMas').replaceChildren();$('shMas').hidden=true;$('shFoot').replaceChildren();
-  $('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
+  marcarElementoHoja();$('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
 }
 const cerrarLectura=()=>{$('sheet').hidden=true;$('sheetBg').hidden=true};
 $('shClose').onclick=cerrarLectura;$('sheetBg').onclick=cerrarLectura;
