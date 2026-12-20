@@ -232,6 +232,18 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
 .sheet .soon{font-size:13px;color:var(--muted)}
 .loading{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:no-preference){ .wheel-card svg .pl{transition:opacity .4s} }
+/* Ventana de cuenta y Pro */
+dialog.cuenta{width:min(420px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;padding:22px 22px 18px;background:var(--surface);color:var(--fg)}
+dialog.cuenta::backdrop{background:rgba(10,5,4,.7)}
+dialog.cuenta h2{margin:0 0 10px;font-family:var(--f-display);font-weight:400;font-size:28px}
+dialog.cuenta label{display:block;font-size:13px;margin:12px 0 4px}
+dialog.cuenta input{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--fg);font:inherit}
+dialog.cuenta .btn{margin-top:12px;width:100%}
+dialog.cuenta .btn-ghost{margin-top:10px}
+.cuenta-planes{display:grid;gap:8px}
+.cuenta-planes .btn,.cuenta-planes .btn-ghost{width:100%;min-height:44px;margin:0}
+.cuenta-cerrar{position:absolute;top:10px;right:10px;margin:0}
+.cuenta-cerrar .x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
 </style>
 <link rel="stylesheet" href="tema.css">
 </head>
@@ -250,6 +262,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
       <button class="btn-ghost" id="instalar" type="button" hidden>Instalar</button>
       <a class="btn-ghost" href="numerologia.html">Numerología</a>
       <button class="btn-ghost" id="toNew" type="button">Nueva carta</button>
+      <button class="btn-ghost" id="cuentaBtn" type="button" hidden>Entrar</button>
     </div>
   </header>
 
@@ -352,10 +365,11 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
 
 <script type="module">
 import SwissEph from './lib/swisseph/src/swisseph.js';
+import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta } from './cuenta.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4
-const PLANES = { actual:'pro', limite:{ gratis:3, pro:Infinity } }; // 'pro' = todo desbloqueado (perfiles ilimitados y textos extendidos). Para volver a la versión gratuita: 'gratis'
+const PLANES = { actual:planInicial(), limite:{ gratis:3, pro:Infinity } }; // El plan lo decide cuenta.js: sin cuentas activas, todos Pro; con cuentas, Pro solo con suscripción activa
 const SISTEMA_CASAS = 'P'; // Placidus
 
 const SIGNOS = ['Aries','Tauro','Géminis','Cáncer','Leo','Virgo','Libra','Escorpio','Sagitario','Capricornio','Acuario','Piscis'];
@@ -719,6 +733,7 @@ function leerMas(c,pl){
   pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b></b><p></p></div>';
   pc.querySelector('b').textContent=t&&t.s?'Tema exclusivo de la versión Pro':'Versión extendida';
   pc.querySelector('p').textContent=t&&t.p?'Ya está escrita. Podrás leerla completa con la versión Pro.':'En preparación para la versión Pro.';
+  if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.style.marginTop='8px';b.textContent='Hazte Pro';b.onclick=abrirCuenta;pc.lastChild.appendChild(b)}
   body.appendChild(pc)}
   const box=$('shMas');box.replaceChildren();let grupo=null;
   for(const m of mas){if(m.grupo!==grupo){grupo=m.grupo;const l=document.createElement('div');l.className='lbl';l.textContent=grupo;box.appendChild(l)}
@@ -1019,16 +1034,19 @@ function pintarPerfiles(){const ps=perfiles();const box=$('profiles');box.replac
   ps.forEach(p=>{const c=document.createElement('span');c.className='chip';c.tabIndex=0;c.setAttribute('role','button');c.textContent=p.nombre||p.fecha;
     c.onclick=()=>{llenarForm(p);nuevaNatal(calcular(p))};c.onkeydown=e=>{if(e.key==='Enter')c.click()};
     const x=document.createElement('button');x.type='button';x.className='x';x.textContent='×';x.setAttribute('aria-label',`Quitar perfil ${p.nombre||p.fecha}`);
-    x.onclick=e=>{e.stopPropagation();store.set('nucleo.perfiles',perfiles().filter(q=>q.id!==p.id));pintarPerfiles()};c.appendChild(x);box.appendChild(c)});
+    x.onclick=e=>{e.stopPropagation();store.set('nucleo.perfiles',perfiles().filter(q=>q.id!==p.id));borrarCarta(p.id);pintarPerfiles()};c.appendChild(x);box.appendChild(c)});
   const q=document.createElement('span');q.className='quota';q.innerHTML=isFinite(limite())?`${ps.length} de ${limite()} perfiles · ilimitados con <span class="pro">Pro</span>`:`${ps.length} perfiles`;box.appendChild(q)}
 $('save').onclick=()=>{const p=leerForm();if(typeof p==='string'){$('err').textContent=p;return}
   const ps=perfiles();if(ps.length>=limite()){$('err').textContent=`Has llegado a ${limite()} perfiles, el máximo de la versión gratuita. Con Pro podrás guardar todos los que quieras.`;return}
   if(!p.nombre){$('err').textContent='Ponle un nombre para guardarlo.';$('nombre').focus();return}
-  ps.push({...p,id:Date.now().toString(36)});if(!store.set('nucleo.perfiles',ps)){$('err').textContent='Este navegador no permite guardar datos.';return}
-  $('err').textContent='';pintarPerfiles()};
+  const nueva={...p,id:Date.now().toString(36)};ps.push(nueva);if(!store.set('nucleo.perfiles',ps)){$('err').textContent='Este navegador no permite guardar datos.';return}
+  $('err').textContent='';pintarPerfiles();
+  subirCarta(nueva).then(m=>{if(m==='limite'){store.set('nucleo.perfiles',perfiles().filter(q=>q.id!==nueva.id));pintarPerfiles();$('err').textContent=`Has llegado a ${limite()} perfiles, el máximo de la versión gratuita.`}else if(m)$('err').textContent=m})};
 
 /* ===== Arranque ===== */
 pintarPerfiles();
+// Cuentas: si cambia el plan (se hizo Pro, cerró sesión…) se recarga; si llegan cartas de la nube, se repintan.
+iniciarCuentas(qué=>{if(qué==='plan')location.reload();else pintarPerfiles()});
 if(cieloLugar)$('cieloLugar').value=lugarLabel(cieloLugar);
 pintarDias();
 ready.then(()=>{$('calc').disabled=false;setModo('cielo');
