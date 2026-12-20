@@ -89,6 +89,31 @@ details.adv summary{cursor:pointer}
 
 /* Perfiles */
 .profiles{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+/* Menú «Mis cartas» */
+.mc-wrap{position:relative}
+@media (max-width:599px){header.top{flex-wrap:wrap}
+  header.top .top-actions{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;width:100%;gap:6px}
+  header.top .top-actions .btn-ghost{padding:8px 10px}
+  .menu-cartas{left:0;right:auto;transform-origin:top left}}
+.mc-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--dorado);color:#120A09;font-size:10px;line-height:18px;text-align:center;margin-left:4px}
+.mc-n:empty{display:none}
+.menu-cartas{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(320px,calc(100vw - 32px));max-height:min(70vh,460px);overflow:auto;
+  background:#F9F7EF;color:#2A201C;border:1px solid var(--dorado);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.55);padding:12px;text-align:left;
+  transform-origin:top right;animation:mcIn .16s ease-out}
+@keyframes mcIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.menu-cartas{animation:none}}
+.mc-tit{margin:2px 4px 8px;font-family:var(--f-display);font-size:22px}
+.mc-lista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mc-item{display:flex;align-items:center;gap:6px;border-radius:8px}
+.mc-item:hover,.mc-item:focus-within{background:#EFE8D9}
+.mc-abrir{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;background:none;border:0;padding:6px 8px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mc-abrir b{font-weight:600;font-size:15px}
+.mc-abrir small{color:#6E6158;font-size:12px}
+.mc-item.on .mc-abrir b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dorado);margin-right:6px;vertical-align:2px}
+.mc-quitar{border:0;background:none;color:#6E6158;cursor:pointer;min-width:44px;min-height:44px;font-size:18px;border-radius:8px}
+.mc-quitar:hover{color:#8C3B22}
+.mc-vacio{margin:4px;color:#6E6158;font-size:14px}
+.mc-pie{margin:10px 4px 2px;font-size:12px;color:#6E6158}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 12px;background:var(--surface);font-size:13px;cursor:pointer}
 .chip.on{border-color:var(--accent)}
 .chip .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 4px;font-size:15px;line-height:1}
@@ -241,6 +266,18 @@ dialog.cuenta input{width:100%;box-sizing:border-box;min-height:44px;padding:10p
 dialog.cuenta .btn{margin-top:12px;width:100%}
 dialog.cuenta .btn-ghost{margin-top:10px}
 .cuenta-planes{display:grid;gap:8px}
+.saludo{margin:0 0 2px;font-family:var(--f-script,var(--f-display));font-size:clamp(22px,6vw,30px);color:var(--dorado);line-height:1.1}
+.cuenta-yo{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
+.cuenta-foto{width:64px;height:64px;border-radius:50%;flex:none;background:var(--bg) center/cover no-repeat;border:1px solid var(--dorado);display:grid;place-items:center;font-family:var(--f-display);font-size:26px;color:var(--accent);overflow:hidden;cursor:pointer;padding:0}
+.cuenta-foto img{width:100%;height:100%;object-fit:cover}
+.cuenta-btnfoto{position:relative}
+.cuenta-btnfoto img{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin:-4px 6px -4px -4px}
+/* Candado: marca lo que es de la versión Pro */
+.bloq{position:relative}
+.bloq::after{content:"";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--dorado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23120A09' d='M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.5 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/10px no-repeat;pointer-events:none}
+.candado{display:inline-block;flex:none;width:14px;height:14px;border-radius:50%;background:var(--dorado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23120A09' d='M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.5 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/9px no-repeat;vertical-align:-2px;margin-right:6px}
+.aviso-pro{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.aviso-pro .btn-ghost{padding:6px 12px}
 .cuenta-planes .btn,.cuenta-planes .btn-ghost{width:100%;min-height:44px;margin:0}
 .cuenta-cerrar{position:absolute;top:10px;right:10px;margin:0}
 .cuenta-cerrar .x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
@@ -251,15 +288,22 @@ dialog.cuenta .btn-ghost{margin-top:10px}
 <div class="wrap">
   <header class="top">
     <a class="brand" href="#" aria-label="Núcleo Astrológico">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="49" fill="#F5EFE6" stroke="#101B33" stroke-opacity=".12"/>
-        <circle cx="50" cy="50" r="31" fill="none" stroke="#101B33" stroke-width="7" stroke-dasharray="15.2 4.28" transform="rotate(-82 50 50)"/>
-        <circle cx="50" cy="50" r="10" fill="#B8975A"/>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="none" stroke="#F2C97E" stroke-width="2.5"/>
+        <circle cx="60" cy="60" r="40" fill="none" stroke="#F2C97E" stroke-width="2" stroke-dasharray="3 5"/>
+        <path d="M60 20 C62.5 48 72 57.5 100 60 C72 62.5 62.5 72 60 100 C57.5 72 48 62.5 20 60 C48 57.5 57.5 48 60 20 Z" fill="#F2C97E"/>
+        <circle cx="60" cy="60" r="5" fill="#120A09"/>
       </svg>
       <span><b>Núcleo Astrológico</b><small>Carta natal<span class="pro" id="proBadge" hidden>Pro</span></small></span>
     </a>
     <div class="top-actions">
       <button class="btn-ghost" id="instalar" type="button" hidden>Instalar</button>
+      <div class="mc-wrap"><button class="btn-ghost" id="misCartas" type="button" aria-expanded="false" aria-controls="menuCartas">Mis cartas <span class="mc-n" id="mcN"></span></button>
+        <div class="menu-cartas" id="menuCartas" hidden>
+          <p class="mc-tit">Mis cartas</p>
+          <ul class="mc-lista" id="mcLista"></ul>
+          <p class="mc-pie" id="mcPie"></p>
+        </div></div>
       <a class="btn-ghost" href="numerologia.html">Numerología</a>
       <button class="btn-ghost" id="toNew" type="button">Nueva carta</button>
       <button class="btn-ghost" id="cuentaBtn" type="button" hidden>Entrar</button>
@@ -293,7 +337,7 @@ dialog.cuenta .btn-ghost{margin-top:10px}
       </div>
     </div>
     <div class="wheel-card">
-      <div class="whead"><div><span class="badge" id="badge" hidden>Ejemplo</span><h2 id="cName">—</h2></div><div class="meta" id="cMeta"></div></div>
+      <div class="whead"><div><span class="badge" id="badge" hidden>Ejemplo</span><p class="saludo" id="saludo" hidden></p><h2 id="cName">—</h2></div><div class="meta" id="cMeta"></div></div>
       <div id="wheel"><p class="loading" style="color:#CDBFAE;padding:40px 8px">Preparando el cálculo…</p></div>
     </div>
     <div>
@@ -365,7 +409,7 @@ dialog.cuenta .btn-ghost{margin-top:10px}
 
 <script type="module">
 import SwissEph from './lib/swisseph/src/swisseph.js';
-import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta } from './cuenta.js';
+import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona } from './cuenta.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4
@@ -524,6 +568,7 @@ function pintar(c){
   actual=c;const N=c.tipo==='retorno'?c.natal:c;const p=N.p;
   $('badge').hidden=!(p.ejemplo||(c.tipo==='cielo'&&c.dias===0));$('badge').textContent=c.tipo==='cielo'?'Ahora':'Ejemplo';
   $('result').classList.toggle('cielo',c.tipo==='cielo');
+  {const n=c.tipo==='cielo'?nombrePersona():'';$('saludo').hidden=!n;$('saludo').textContent=n?`Hola, ${n}`:''}
   let lineas;
   if(c.tipo==='cielo'){
     ponerTituloCielo($('cName'),tituloCielo(c.dias,c.local));
@@ -731,6 +776,7 @@ function leerMas(c,pl){
     pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b>Clima astrológico</b><p>La lectura del cielo de cada día (hoy, ayer, mañana) está en preparación para la versión Pro.</p></div>';body.appendChild(pc)}
   else if(!esPro()){const pc=document.createElement('div');pc.className='procard';
   pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b></b><p></p></div>';
+  {const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');pc.querySelector('b').before(c)}
   pc.querySelector('b').textContent=t&&t.s?'Tema exclusivo de la versión Pro':'Versión extendida';
   pc.querySelector('p').textContent=t&&t.p?'Ya está escrita. Podrás leerla completa con la versión Pro.':'En preparación para la versión Pro.';
   if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.style.marginTop='8px';b.textContent='Hazte Pro';b.onclick=abrirCuenta;pc.lastChild.appendChild(b)}
@@ -740,7 +786,7 @@ function leerMas(c,pl){
     const tm=tema(m.ruta);const d=document.createElement('details');const su=document.createElement('summary');
     su.innerHTML='<span></span><small></small>';su.firstChild.textContent=(tm&&tm.t)||m.titulo;
     const tmp=textoPro(m.ruta);
-    const sm=su.lastChild;if(tmp||(tm&&tm.g)){sm.textContent='Leer';sm.className='ok'}else sm.textContent=tm&&tm.p&&!esPro()?'Pro':'Próximamente';
+    const sm=su.lastChild;if(tmp||(tm&&tm.g)){sm.textContent='Leer';sm.className='ok'}else if(tm&&tm.p&&!esPro()){sm.replaceChildren();const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');sm.append(c,'Pro')}else sm.textContent='Próximamente';
     const tx=document.createElement('div');tx.className='txt';
     if(tmp){tx.classList.add('lectura');if(sinFrase(tmp)&&tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));tx.appendChild(nodoPro(tmp,false,grado))}else if(tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));else{const p=document.createElement('p');p.className='hint';p.textContent=tm&&tm.p?'Disponible en la versión Pro.':'Aún no está escrito.';tx.appendChild(p)}
     if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+m.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';a.className='hint';tx.appendChild(a)}
@@ -982,14 +1028,20 @@ function pintarDias(){const ms=cieloBase+cieloDias*86400000,L=localDe(ms);
   $('diaHoy').textContent=cieloDias===0?'Ahora · '+fecha:cieloDias===-1?'Ayer · '+fecha:cieloDias===1?'Mañana · '+fecha:fecha;
   $('diaHoy').setAttribute('aria-pressed',cieloDias===0);$('diaHoy').setAttribute('aria-label',cieloDias===0?'Hoy, elegir otra fecha':'Día mostrado: '+fecha+'. Elegir otra fecha');
   $('diaFecha').value=isoDe(L);$('diaVolver').hidden=cieloDias===0;
-  $('diaPro').hidden=false;$('diaHint').hidden=true}
+  $('diaPro').hidden=false;$('diaHint').hidden=true;
+  // Sin Pro: candado en las flechas y en «Ir a una fecha»
+  const bloq=!puedeOtrosDias();['diaMenos','diaMas'].forEach(id=>{$(id).classList.toggle('bloq',bloq);$(id).setAttribute('aria-label',(id==='diaMenos'?'Día anterior':'Día siguiente')+(bloq?' (versión Pro)':''))});
+  const lf=document.querySelector('label[for=diaFecha]');lf.replaceChildren();if(bloq){const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');lf.appendChild(c)}
+  lf.appendChild(document.createTextNode(bloq?'Ir a una fecha (Pro)':'Ir a una fecha'))}
 function irAFecha(iso){if(!iso)return;if(!puedeOtrosDias()){moverDia(0);return}
   const [y,m,d]=iso.split('-').map(Number);if(!(y>=1800&&y<=2399))return;
   const B=localDe(cieloBase);cieloDias=Math.round((Date.UTC(y,m-1,d)-Date.UTC(B.getUTCFullYear(),B.getUTCMonth(),B.getUTCDate()))/86400000);pintarDias();mostrar()}
 $('diaFecha').addEventListener('change',e=>irAFecha(e.target.value));
 $('diaVolver').onclick=()=>{cieloBase=Date.now();cieloDias=0;pintarDias();mostrar()};
-function moverDia(n){if(!puedeOtrosDias()){$('diaHint').hidden=false;$('diaHint').textContent='Ver el cielo de otros días es parte de la versión Pro.';return}
-  if(!n){$('diaHint').hidden=false;$('diaHint').textContent='Ver el cielo de otros días es parte de la versión Pro.';return}cieloDias+=n;pintarDias();mostrar()}
+function avisoPro(el,txt){el.replaceChildren();el.classList.add('aviso-pro');const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');
+  el.append(c,document.createTextNode(txt));if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.textContent='Hazte Pro';b.onclick=abrirCuenta;el.appendChild(b)}el.hidden=false}
+function moverDia(n){if(!puedeOtrosDias()||!n){avisoPro($('diaHint'),'Ver el cielo de otros días es parte de la versión Pro.');if(!puedeOtrosDias())$('diaFecha').value=isoDe(localDe(cieloBase));return}
+  cieloDias+=n;pintarDias();mostrar()}
 $('diaMenos').onclick=()=>moverDia(-1);$('diaMas').onclick=()=>moverDia(1);
 // El botón del centro abre el calendario para ir directo a una fecha
 $('diaHoy').onclick=()=>{const i=$('diaFecha');try{i.showPicker()}catch(e){i.focus()}};
@@ -1029,13 +1081,31 @@ $('toNew').onclick=()=>{$('form').reset();if(!$('coordBox').hidden)modoCoords(fa
 /* ===== Perfiles (en este dispositivo) ===== */
 const limite=()=>PLANES.limite[PLANES.actual];
 function perfiles(){return store.get('nucleo.perfiles',[])}
+let perfilActivo=null;
+function fechaCorta(f){try{const [y,m,d]=f.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}catch(e){return f}}
 function pintarPerfiles(){const ps=perfiles();const box=$('profiles');box.replaceChildren();
-  if(!ps.length){const s=document.createElement('span');s.className='quota';s.textContent=isFinite(limite())?`Guarda hasta ${limite()} perfiles gratis en este dispositivo.`:'Guarda todos los perfiles que quieras en este dispositivo.';box.appendChild(s);return}
-  ps.forEach(p=>{const c=document.createElement('span');c.className='chip';c.tabIndex=0;c.setAttribute('role','button');c.textContent=p.nombre||p.fecha;
-    c.onclick=()=>{llenarForm(p);nuevaNatal(calcular(p))};c.onkeydown=e=>{if(e.key==='Enter')c.click()};
-    const x=document.createElement('button');x.type='button';x.className='x';x.textContent='×';x.setAttribute('aria-label',`Quitar perfil ${p.nombre||p.fecha}`);
-    x.onclick=e=>{e.stopPropagation();store.set('nucleo.perfiles',perfiles().filter(q=>q.id!==p.id));borrarCarta(p.id);pintarPerfiles()};c.appendChild(x);box.appendChild(c)});
-  const q=document.createElement('span');q.className='quota';q.innerHTML=isFinite(limite())?`${ps.length} de ${limite()} perfiles · ilimitados con <span class="pro">Pro</span>`:`${ps.length} perfiles`;box.appendChild(q)}
+  $('mcN').textContent=ps.length?String(ps.length):'';
+  // Debajo del formulario solo queda el aviso; las cartas se eligen en el menú «Mis cartas»
+  const q=document.createElement('span');q.className='quota';
+  if(!ps.length)q.textContent=isFinite(limite())?`Guarda hasta ${limite()} cartas gratis. Las encontrarás arriba, en «Mis cartas».`:'Guarda todas las cartas que quieras. Las encontrarás arriba, en «Mis cartas».';
+  else q.innerHTML=isFinite(limite())?`${ps.length} de ${limite()} cartas guardadas · ilimitadas con <span class="pro">Pro</span>`:`${ps.length} cartas guardadas en «Mis cartas»`;
+  box.appendChild(q);
+  const ul=$('mcLista');ul.replaceChildren();
+  if(!ps.length){const li=document.createElement('li');li.className='mc-vacio';li.textContent='Aún no tienes cartas guardadas. Calcula una y toca «Guardar perfil».';ul.appendChild(li)}
+  ps.forEach(p=>{const li=document.createElement('li');li.className='mc-item'+(p.id===perfilActivo?' on':'');
+    const a=document.createElement('button');a.type='button';a.className='mc-abrir';
+    const b=document.createElement('b');b.textContent=p.nombre||fechaCorta(p.fecha);
+    const sm=document.createElement('small');sm.textContent=[fechaCorta(p.fecha),p.sinHora?'sin hora':p.hora,p.lugar&&p.lugar.name].filter(Boolean).join(' · ');
+    a.append(b,sm);a.onclick=()=>{perfilActivo=p.id;cerrarMenuCartas();llenarForm(p);nuevaNatal(calcular(p));pintarPerfiles();$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+    const x=document.createElement('button');x.type='button';x.className='mc-quitar';x.textContent='×';x.setAttribute('aria-label',`Quitar ${p.nombre||p.fecha} de Mis cartas`);
+    x.onclick=e=>{e.stopPropagation();store.set('nucleo.perfiles',perfiles().filter(q=>q.id!==p.id));borrarCarta(p.id);pintarPerfiles();$('misCartas').focus()};
+    li.append(a,x);ul.appendChild(li)});
+  $('mcPie').innerHTML=isFinite(limite())?`${ps.length} de ${limite()} en la versión gratuita · ilimitadas con <span class="pro">Pro</span>`:(CUENTAS.activa?'Guardadas en tu cuenta.':'Guardadas en este dispositivo.')}
+function abrirMenuCartas(){$('menuCartas').hidden=false;$('misCartas').setAttribute('aria-expanded','true');const f=$('menuCartas').querySelector('button');if(f)f.focus()}
+function cerrarMenuCartas(){if($('menuCartas').hidden)return;$('menuCartas').hidden=true;$('misCartas').setAttribute('aria-expanded','false')}
+$('misCartas').onclick=e=>{e.stopPropagation();$('menuCartas').hidden?abrirMenuCartas():cerrarMenuCartas()};
+document.addEventListener('click',e=>{if(!$('menuCartas').hidden&&!$('menuCartas').contains(e.target))cerrarMenuCartas()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menuCartas').hidden){cerrarMenuCartas();$('misCartas').focus()}});
 $('save').onclick=()=>{const p=leerForm();if(typeof p==='string'){$('err').textContent=p;return}
   const ps=perfiles();if(ps.length>=limite()){$('err').textContent=`Has llegado a ${limite()} perfiles, el máximo de la versión gratuita. Con Pro podrás guardar todos los que quieras.`;return}
   if(!p.nombre){$('err').textContent='Ponle un nombre para guardarlo.';$('nombre').focus();return}
@@ -1046,7 +1116,7 @@ $('save').onclick=()=>{const p=leerForm();if(typeof p==='string'){$('err').textC
 /* ===== Arranque ===== */
 pintarPerfiles();
 // Cuentas: si cambia el plan (se hizo Pro, cerró sesión…) se recarga; si llegan cartas de la nube, se repintan.
-iniciarCuentas(qué=>{if(qué==='plan')location.reload();else pintarPerfiles()});
+iniciarCuentas(qué=>{if(qué==='plan')location.reload();else if(qué==='persona'){if(actual)pintar(actual)}else pintarPerfiles()});
 if(cieloLugar)$('cieloLugar').value=lugarLabel(cieloLugar);
 pintarDias();
 ready.then(()=>{$('calc').disabled=false;setModo('cielo');

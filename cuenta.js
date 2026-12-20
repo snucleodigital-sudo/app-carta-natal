@@ -9,7 +9,7 @@ export const CUENTAS = {
   precios: { mensual: 79, anual: 599 },                     // MXN; los que se cobran de verdad están en el servidor
 };
 
-const K_PLAN = 'nucleo.plan', K_PERF = 'nucleo.perfiles';
+const K_PLAN = 'nucleo.plan', K_PERF = 'nucleo.perfiles', K_PERSONA = 'nucleo.persona';
 const leer = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -20,6 +20,48 @@ export function planInicial() {
 }
 
 let sb = null, usuario = null, alCambiar = () => {};
+
+/* ---------- La persona: nombre y foto (se guardan en su cuenta) ---------- */
+/** Nombre para el saludo «Hola, …» (vacío si no ha entrado o no lo ha puesto). */
+export function nombrePersona() { return CUENTAS.activa ? (leer(K_PERSONA, {}).nombre || '') : ''; }
+function persona() { return leer(K_PERSONA, {}); }
+function guardarPersonaLocal(p) {
+  const antes = JSON.stringify(persona()); escribir(K_PERSONA, p);
+  if (JSON.stringify(p) !== antes) alCambiar('persona');
+}
+function personaDeUsuario(u) {
+  const m = u?.user_metadata || {};
+  return u ? { nombre: (m.nombre || '').trim(), foto: m.foto || '' } : {};
+}
+async function guardarNombre(nombre) {
+  const { data, error } = await sb.auth.updateUser({ data: { nombre: nombre.trim().slice(0, 40) } });
+  if (error) return false;
+  usuario = data.user; guardarPersonaLocal(personaDeUsuario(usuario)); return true;
+}
+// Foto: se reduce a 256 px en el teléfono antes de subirla (rápido y ligero).
+function reducirFoto(archivo) {
+  return new Promise((ok, mal) => {
+    const img = new Image(), url = URL.createObjectURL(archivo);
+    img.onload = () => {
+      const lado = 256, c = document.createElement('canvas'); c.width = c.height = lado;
+      const m = Math.min(img.width, img.height), x = (img.width - m) / 2, y = (img.height - m) / 2;
+      c.getContext('2d').drawImage(img, x, y, m, m, 0, 0, lado, lado); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok(b) : mal(new Error('foto')), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('foto')); };
+    img.src = url;
+  });
+}
+async function guardarFoto(archivo) {
+  const blob = await reducirFoto(archivo);
+  const ruta = `${usuario.id}/foto.jpg`;
+  const { error } = await sb.storage.from('avatares').upload(ruta, blob, { upsert: true, contentType: 'image/jpeg' });
+  if (error) { console.warn(error); return false; }
+  const url = sb.storage.from('avatares').getPublicUrl(ruta).data.publicUrl + '?v=' + Date.now();
+  const r = await sb.auth.updateUser({ data: { foto: url } });
+  if (r.error) return false;
+  usuario = r.data.user; guardarPersonaLocal(personaDeUsuario(usuario)); return true;
+}
 
 function cargarSupabase() {
   if (window.supabase) return Promise.resolve(window.supabase);
@@ -96,7 +138,14 @@ function crearVentana() {
       <button class="btn" id="cuentaEnviar" type="button">Enviarme el enlace</button>
     </div>
     <div id="cuentaDentro" hidden>
-      <p><b id="cuentaEmail"></b><br><span class="hint" id="cuentaPlan"></span></p>
+      <div class="cuenta-yo">
+        <button type="button" class="cuenta-foto" id="cuentaFoto" aria-label="Cambiar foto de perfil"></button>
+        <p style="margin:0"><b id="cuentaEmail"></b><br><span class="hint" id="cuentaPlan"></span></p>
+      </div>
+      <input type="file" id="cuentaArchivo" accept="image/*" hidden>
+      <label for="cuentaNombre">Tu nombre (para saludarte)</label>
+      <input id="cuentaNombre" autocomplete="given-name" maxlength="40">
+      <button class="btn-ghost" id="cuentaGuardarNombre" type="button">Guardar nombre</button>
       <div id="cuentaPro">
         <p class="hint">Pro: cartas ilimitadas, textos extendidos de la enciclopedia y el clima de cualquier día.</p>
         <div class="cuenta-planes">
@@ -120,8 +169,20 @@ function crearVentana() {
     if (error) { $('cuentaNota').textContent = /rate|seconds/i.test(error.message) ? 'Espera un momento antes de pedir otro correo.' : 'No se pudo enviar el correo. Revisa la dirección.'; return; }
     $('cuentaNota').textContent = 'Listo. Abre el enlace que te llegó al correo desde este mismo teléfono o computadora (revisa también la carpeta de spam).';
   };
+  $('cuentaGuardarNombre').onclick = async () => {
+    $('cuentaNota').textContent = (await guardarNombre($('cuentaNombre').value)) ? 'Nombre guardado.' : 'No se pudo guardar el nombre.';
+    pintarVentana();
+  };
+  $('cuentaFoto').onclick = () => $('cuentaArchivo').click();
+  $('cuentaArchivo').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    $('cuentaNota').textContent = 'Subiendo foto…';
+    const bien = await guardarFoto(f).catch(() => false);
+    $('cuentaNota').textContent = bien ? 'Foto guardada.' : 'No se pudo guardar la foto. Prueba con otra imagen.';
+    pintarVentana();
+  };
   d.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => hacersePro(b.dataset.plan));
-  $('cuentaSalir').onclick = async () => { await sb.auth.signOut(); escribir(K_PLAN, 'gratis'); location.reload(); };
+  $('cuentaSalir').onclick = async () => { await sb.auth.signOut(); escribir(K_PLAN, 'gratis'); escribir(K_PERSONA, {}); location.reload(); };
   return d;
 }
 
@@ -134,8 +195,23 @@ function pintarVentana() {
     $('cuentaEmail').textContent = usuario.email;
     $('cuentaPlan').textContent = pro ? 'Versión Pro activa' : 'Versión gratuita';
     $('cuentaPro').hidden = pro;
+    const yo = persona();
+    if (document.activeElement !== $('cuentaNombre')) $('cuentaNombre').value = yo.nombre || '';
+    pintarFoto($('cuentaFoto'), yo, 'big');
   }
-  const btn = $('cuentaBtn'); if (btn) btn.textContent = usuario ? 'Mi cuenta' : 'Entrar';
+  const btn = $('cuentaBtn');
+  if (btn) {
+    btn.replaceChildren();
+    const yo = persona();
+    if (usuario && yo.foto) { const i = document.createElement('img'); i.src = yo.foto; i.alt = ''; btn.appendChild(i); }
+    btn.append(usuario ? 'Mi cuenta' : 'Entrar');
+  }
+}
+
+function pintarFoto(el, yo) {
+  el.replaceChildren();
+  if (yo.foto) { const i = document.createElement('img'); i.src = yo.foto; i.alt = ''; el.appendChild(i); }
+  else el.textContent = (yo.nombre || usuario?.email || '?').trim().charAt(0).toUpperCase();
 }
 
 /** Abre la ventana de cuenta (o la de hacerse Pro si ya hay sesión). */
@@ -150,15 +226,18 @@ export async function iniciarCuentas(cambio) {
   if (!CUENTAS.activa) return;
   alCambiar = cambio || alCambiar;
   const btn = document.getElementById('cuentaBtn');
-  if (btn) { btn.hidden = false; btn.onclick = abrirCuenta; }
+  if (btn) { btn.hidden = false; btn.onclick = abrirCuenta; btn.classList.add('cuenta-btnfoto'); }
   try { await cargarSupabase(); } catch { console.warn('Sin conexión: cuentas no disponibles'); return; }
   sb = window.supabase.createClient(CUENTAS.url, CUENTAS.clave, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' } });
   crearVentana();
   const vueltaDePago = new URLSearchParams(location.search).has('pago');
   sb.auth.onAuthStateChange((ev, s) => {
     const nuevo = s?.user ?? null, cambioUsuario = (nuevo?.id ?? null) !== (usuario?.id ?? null);
-    usuario = nuevo; pintarVentana();
+    usuario = nuevo;
+    if (usuario) guardarPersonaLocal(personaDeUsuario(usuario));
+    pintarVentana();
     // Sin sesión no hay Pro (por ejemplo, si la sesión caducó).
+    if (!usuario && persona().nombre) guardarPersonaLocal({});
     if (!usuario && planInicial() === 'pro') { escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
     if (cambioUsuario && usuario) {
       setTimeout(async () => {   // fuera del aviso de Supabase, como pide su documentación
