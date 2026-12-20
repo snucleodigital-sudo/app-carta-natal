@@ -743,7 +743,9 @@ const FASES=['Luna nueva','Luna creciente','Cuarto creciente','Luna gibosa creci
 const ASP_CIELO=[[0,'Conjunción'],[60,'Sextil'],[90,'Cuadratura'],[120,'Trígono'],[150,'Quincuncio'],[180,'Oposición']];
 const CIELO_IDS=[0,2,3,4,5,6,7,8,9,15]; // sin Luna ni Nodo para aspectos del cielo
 function rutaCielo(c,pl){if(pl.id===1)return {ruta:`/clima/luna-en-${slug(SIGNOS[signOf(pl.lon)])}`,titulo:`Luna en ${SIGNOS[signOf(pl.lon)]}`};
-  if(pl.vel<0&&pl.id!==11&&typeof pl.id==='number')return {ruta:`/clima/${slug(pl.n)}-retrogrado`,titulo:`${pl.n} retrógrado en el cielo`};return null}
+  if(pl.vel<0&&pl.id!==11&&typeof pl.id==='number')return {ruta:`/clima/${slug(pl.n)}-retrogrado`,titulo:`${pl.n} retrógrado en el cielo`};
+  // Los demás: su paso por el signo actual (tema de ingreso del Clima colectivo)
+  if(typeof pl.id==='number'){const sg=SIGNOS[signOf(pl.lon)];return {ruta:`/clima/${slug(pl.n)}-entra-en-${slug(sg)}`,titulo:`${pl.n} en ${sg}`}}return null}
 const lonEn=(jd,id)=>swe.calc_ut(jd,id,swe.SEFLG_SWIEPH|swe.SEFLG_SPEED);
 const nrm=x=>((x%360)+360)%360;
 const elong=jd=>nrm(lonEn(jd,1)[0]-lonEn(jd,0)[0]);
