@@ -90,15 +90,10 @@ function crearVentana() {
     <form method="dialog" class="cuenta-cerrar"><button class="x" aria-label="Cerrar">×</button></form>
     <h2 id="cuentaTit">Tu cuenta</h2>
     <div id="cuentaFuera">
-      <p class="hint">Entra con tu correo para guardar tus cartas en la nube y usar Pro en cualquier dispositivo. Te enviaremos un enlace y un código.</p>
+      <p class="hint">Entra con tu correo para guardar tus cartas en la nube y usar Pro en cualquier dispositivo. Te enviaremos un enlace para entrar, sin contraseña.</p>
       <label for="cuentaCorreo">Correo</label>
       <input id="cuentaCorreo" type="email" autocomplete="email" inputmode="email" required>
       <button class="btn" id="cuentaEnviar" type="button">Enviarme el enlace</button>
-      <div id="cuentaCodigoBox" hidden>
-        <label for="cuentaCodigo">O escribe el código del correo</label>
-        <input id="cuentaCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
-        <button class="btn-ghost" id="cuentaVerificar" type="button">Entrar con el código</button>
-      </div>
     </div>
     <div id="cuentaDentro" hidden>
       <p><b id="cuentaEmail"></b><br><span class="hint" id="cuentaPlan"></span></p>
@@ -123,14 +118,7 @@ function crearVentana() {
     const { error } = await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname } });
     $('cuentaEnviar').disabled = false;
     if (error) { $('cuentaNota').textContent = /rate|seconds/i.test(error.message) ? 'Espera un momento antes de pedir otro correo.' : 'No se pudo enviar el correo. Revisa la dirección.'; return; }
-    $('cuentaNota').textContent = 'Listo. Abre el enlace del correo en este mismo navegador, o escribe aquí el código.';
-    $('cuentaCodigoBox').hidden = false; $('cuentaCodigo').focus();
-  };
-  $('cuentaVerificar').onclick = async () => {
-    const token = $('cuentaCodigo').value.trim();
-    if (!token) return;
-    const { error } = await sb.auth.verifyOtp({ email: correo, token, type: 'email' });
-    $('cuentaNota').textContent = error ? 'Ese código no es válido o ya caducó.' : '';
+    $('cuentaNota').textContent = 'Listo. Abre el enlace que te llegó al correo desde este mismo teléfono o computadora (revisa también la carpeta de spam).';
   };
   d.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => hacersePro(b.dataset.plan));
   $('cuentaSalir').onclick = async () => { await sb.auth.signOut(); escribir(K_PLAN, 'gratis'); location.reload(); };

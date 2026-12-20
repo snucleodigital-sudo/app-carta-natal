@@ -48,7 +48,7 @@ create or replace function public.es_pro(uid uuid default auth.uid())
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from public.suscripciones s
-    where s.user_id = uid
+    where s.user_id = uid and uid = auth.uid()  -- cada quien solo puede preguntar por sí
       and (s.estado = 'authorized' or (s.pagado_hasta is not null and s.pagado_hasta > now()))
   );
 $$;
