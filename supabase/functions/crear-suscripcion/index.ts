@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
 
   // A dónde vuelve la persona tras pagar: la página desde la que vino (si es https) o APP_URL.
   const backUrl = typeof volver === "string" && /^https:\/\//.test(volver)
-    ? volver : (Deno.env.get("APP_URL") ?? "https://app.nucleodigital.studio/");
+    ? volver : (Deno.env.get("APP_URL") ?? "https://cielo.nucleodigital.studio/");
 
   const r = await fetch("https://api.mercadopago.com/preapproval", {
     method: "POST",
