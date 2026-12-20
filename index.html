@@ -413,7 +413,7 @@ dialog.cuenta .btn-ghost{margin-top:10px}
 
 <script type="module">
 import SwissEph from './lib/swisseph/src/swisseph.js';
-import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona } from './cuenta.v24.js';
+import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v26.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4
@@ -682,8 +682,10 @@ let ENC={temas:{}},ENC_PRO={};
 $('proBadge').hidden=PLANES.actual!=='pro';
 const esPro=()=>PLANES.actual==='pro';
 fetch('./data/enciclopedia.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.temas)ENC=d}).catch(()=>{});
-// Los textos extendidos solo se descargan en modo Pro
-if(esPro())fetch('./data/enciclopedia-pro.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.temas)ENC_PRO=d.temas}).catch(()=>{});
+// Los textos extendidos solo se descargan en modo Pro. Con el cobro activo vienen del servidor,
+// que solo los entrega a quien es Pro; sin cobro (todos Pro), del archivo de siempre.
+if(esPro()){if(CUENTAS.activa&&CUENTAS.cobro)cargarTextosPro(t=>{ENC_PRO=t});
+  else fetch('./data/enciclopedia-pro.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.temas)ENC_PRO=d.temas}).catch(()=>{})}
 const tema=ruta=>ENC.temas[ruta]||null;
 const textoPro=ruta=>esPro()?ENC_PRO[ruta]||null:null;
 // Direcciones (idénticas a la columna "Dirección en la app" del Excel)

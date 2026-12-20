@@ -22,7 +22,7 @@ export function planInicial() {
   return leer(K_PLAN, 'gratis') === 'pro' ? 'pro' : 'gratis';
 }
 
-let sb = null, usuario = null, alCambiar = () => {};
+let sb = null, usuario = null, alCambiar = () => {}, suscripcion = null;
 
 /* ---------- La persona: nombre y foto (se guardan en su cuenta) ---------- */
 /** Nombre para el saludo «Hola, …» (vacío si no ha entrado o no lo ha puesto). */
@@ -114,20 +114,129 @@ async function revisarPlan(preguntarMP = false) {
   if (sb && usuario) {
     const { data, error } = await sb.rpc('es_pro');
     if (!error) pro = !!data;
+    const s = await sb.from('suscripciones').select('plan,estado,pagado_hasta').maybeSingle();
+    suscripcion = s.data || null;
   }
   const antes = planInicial(), ahora = pro ? 'pro' : 'gratis';
   escribir(K_PLAN, ahora);
   if (antes !== ahora) alCambiar('plan');
 }
 
-async function hacersePro(plan) {
-  const nota = document.getElementById('cuentaNota');
-  nota.textContent = 'Abriendo Mercado Pago…';
-  const volver = location.origin + location.pathname + '?pago=vuelta';
-  const { data, error } = await sb.functions.invoke('crear-suscripcion', { body: { plan, volver } });
-  if (error || !data?.url) { nota.textContent = 'No se pudo abrir el pago. Inténtalo de nuevo en un momento.'; console.warn(error, data); return; }
-  location.href = data.url;
+/* ---------- Pago con tarjeta (formulario de Mercado Pago dentro de la app) ----------
+   El formulario lo dibuja Mercado Pago (Card Payment Brick): la tarjeta va directo a Mercado Pago
+   y a la app solo le llega un token de un solo uso, que el servidor usa para crear la suscripción. */
+let brick = null;
+function cargarScript(src, listo) {
+  if (listo()) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s);
+  });
 }
+async function clavePublicaMP() {
+  const { data } = await sb.from('ajustes').select('valor').eq('clave', 'mp_public_key').maybeSingle();
+  return data?.valor && data.valor !== 'PENDIENTE' ? data.valor : '';
+}
+async function cerrarPago() {
+  try { await brick?.unmount(); } catch { /* ya cerrado */ }
+  brick = null;
+  const $ = id => document.getElementById(id);
+  if ($('cuentaPago')) { $('cuentaPago').hidden = true; $('cuentaPro').hidden = planInicial() === 'pro'; }
+}
+async function hacersePro(plan) {
+  const $ = id => document.getElementById(id), nota = $('cuentaNota');
+  nota.textContent = 'Preparando el pago seguro…';
+  let pk = '';
+  try {
+    [pk] = await Promise.all([clavePublicaMP(), cargarScript('https://sdk.mercadopago.com/js/v2', () => window.MercadoPago)]);
+  } catch { /* sin conexión */ }
+  if (!pk || !window.MercadoPago) { nota.textContent = 'No se pudo abrir el pago. Revisa tu conexión e inténtalo en un momento.'; return; }
+  const precio = CUENTAS.precios[plan];
+  $('cuentaPro').hidden = true; $('cuentaPago').hidden = false;
+  $('cuentaPagoTit').textContent = plan === 'anual' ? `Pro anual · ${precio} MXN al año` : `Pro mensual · ${precio} MXN al mes`;
+  nota.textContent = '';
+  await cerrarPagoSoloBrick();
+  const mp = new window.MercadoPago(pk, { locale: 'es-MX' });
+  brick = await mp.bricks().create('cardPayment', 'cuentaTarjeta', {
+    initialization: { amount: precio, payer: { email: usuario.email } },
+    customization: {
+      visual: {
+        style: { theme: 'dark', customVariables: { baseColor: getComputedStyle(document.documentElement).getPropertyValue('--dorado').trim() || '#C9A86A' } },
+        texts: { formSubmit: 'Pagar y activar Pro' },
+      },
+      paymentMethods: { maxInstallments: 1 },
+    },
+    callbacks: {
+      onReady: () => {},
+      onError: e => { console.warn('Mercado Pago', e); },
+      onSubmit: datos => new Promise(async (ok, mal) => {
+        nota.textContent = 'Activando tu versión Pro…';
+        const { data, error } = await sb.functions.invoke('crear-suscripcion', {
+          body: { plan, token: datos.token, correo: datos.payer?.email },
+        });
+        if (error || !data?.ok) {
+          let msg = 'No se pudo completar el pago. Inténtalo de nuevo.';
+          try { msg = (await error?.context?.json())?.error || data?.error || msg; } catch { /* sin detalle */ }
+          nota.textContent = msg; mal(); return;
+        }
+        ok();
+        if (data.pro) {
+          nota.textContent = '¡Listo! Ya tienes la versión Pro.';
+          try { sessionStorage.setItem('nucleo.bienvenidaPro', '1'); } catch { /* nada */ }
+          await cerrarPago(); await revisarPlan(false); pintarVentana();   // la app se recarga ya como Pro
+        } else {
+          nota.textContent = 'Mercado Pago está revisando el pago. Te avisamos aquí en cuanto se confirme.';
+          await cerrarPago();
+          for (const ms of [4000, 12000, 30000]) setTimeout(() => revisarPlan(true), ms);
+        }
+      }),
+    },
+  });
+}
+async function cerrarPagoSoloBrick() { try { await brick?.unmount(); } catch { /* nada */ } brick = null; }
+
+let cancelarPendiente = false;
+async function cancelarSuscripcion() {
+  const $ = id => document.getElementById(id), nota = $('cuentaNota');
+  if (!cancelarPendiente) {
+    cancelarPendiente = true;
+    $('cuentaCancelar').textContent = 'Sí, cancelar mi suscripción';
+    nota.textContent = 'Mercado Pago dejará de cobrarte. Conservas Pro hasta el final del periodo que ya pagaste.';
+    return;
+  }
+  cancelarPendiente = false;
+  $('cuentaCancelar').disabled = true; nota.textContent = 'Cancelando…';
+  const { data, error } = await sb.functions.invoke('cancelar-suscripcion', { body: {} });
+  $('cuentaCancelar').disabled = false;
+  if (error || !data?.ok) { nota.textContent = 'No se pudo cancelar. Inténtalo de nuevo en un momento.'; pintarVentana(); return; }
+  nota.textContent = 'Suscripción cancelada. No se te cobrará más.';
+  await revisarPlan(false); pintarVentana();
+}
+
+/* ---------- Textos Pro de la enciclopedia ----------
+   Solo los recibe quien es Pro (el servidor lo comprueba). Se guardan en el teléfono para leerlos
+   sin conexión y se renuevan como mucho una vez al día. */
+const CACHE_PRO = 'textos-pro';
+export async function cargarTextosPro(alLlegar) {
+  if (!CUENTAS.activa || !CUENTAS.cobro) return;   // sin cobro, la app usa el archivo de siempre
+  const clave = './textos-pro.json';
+  let guardado = null;
+  try {
+    const c = await caches.open(CACHE_PRO), r = await c.match(clave);
+    if (r) { guardado = { fecha: Number(r.headers.get('x-fecha')) || 0, temas: await r.json() }; alLlegar(guardado.temas); }
+  } catch { /* sin caché */ }
+  if (guardado && Date.now() - guardado.fecha < 864e5) return;
+  // Espera a que haya sesión (la app arranca antes que Supabase).
+  for (let i = 0; i < 40 && !(sb && usuario); i++) await new Promise(r => setTimeout(r, 250));
+  if (!sb || !usuario) return;
+  const { data, error } = await sb.rpc('textos_pro_todos');
+  if (error || !data) return;
+  alLlegar(data);
+  try {
+    const c = await caches.open(CACHE_PRO);
+    await c.put(clave, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'x-fecha': String(Date.now()) } }));
+  } catch { /* sin espacio: se vuelve a pedir la próxima vez */ }
+}
+async function borrarTextosPro() { try { await caches.delete(CACHE_PRO); } catch { /* nada */ } }
 
 /* ---------- Ventana de cuenta ---------- */
 function crearVentana() {
@@ -158,7 +267,17 @@ function crearVentana() {
           <button class="btn" type="button" data-plan="mensual">${CUENTAS.precios.mensual} MXN al mes</button>
           <button class="btn-ghost" type="button" data-plan="anual">${CUENTAS.precios.anual} MXN al año</button>
         </div>
-        <p class="hint">El pago se hace en Mercado Pago. Puedes cancelar cuando quieras.</p>
+        <p class="hint">Pago seguro con tarjeta a través de Mercado Pago. Puedes cancelar cuando quieras desde aquí.</p>
+      </div>
+      <div id="cuentaPago" hidden>
+        <p style="margin:12px 0 4px"><b id="cuentaPagoTit"></b></p>
+        <div id="cuentaTarjeta"></div>
+        <p class="hint">Los datos de tu tarjeta van directo a Mercado Pago; la app no los ve ni los guarda. Se cobra hoy y luego cada periodo hasta que canceles.</p>
+        <button class="btn-ghost" id="cuentaPagoVolver" type="button">Volver</button>
+      </div>
+      <div id="cuentaSus" hidden>
+        <p class="hint" id="cuentaSusTxt"></p>
+        <button class="btn-ghost" id="cuentaCancelar" type="button">Cancelar suscripción</button>
       </div>
       <button class="btn-ghost" id="cuentaSalir" type="button">Cerrar sesión</button>
     </div>
@@ -188,7 +307,10 @@ function crearVentana() {
     pintarVentana();
   };
   d.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => hacersePro(b.dataset.plan));
-  $('cuentaSalir').onclick = async () => { await sb.auth.signOut(); escribir(K_PLAN, 'gratis'); escribir(K_PERSONA, {}); location.reload(); };
+  $('cuentaPagoVolver').onclick = () => { $('cuentaNota').textContent = ''; cerrarPago(); };
+  $('cuentaCancelar').onclick = cancelarSuscripcion;
+  d.addEventListener('close', () => { cerrarPago(); cancelarPendiente = false; });
+  $('cuentaSalir').onclick = async () => { await borrarTextosPro(); await sb.auth.signOut(); escribir(K_PLAN, 'gratis'); escribir(K_PERSONA, {}); location.reload(); };
   return d;
 }
 
@@ -200,7 +322,19 @@ function pintarVentana() {
     const pro = planInicial() === 'pro';
     $('cuentaEmail').textContent = usuario.email;
     $('cuentaPlan').textContent = !CUENTAS.cobro ? 'Todo abierto mientras probamos la app' : pro ? 'Versión Pro activa' : 'Versión gratuita';
-    $('cuentaPro').hidden = pro || !CUENTAS.cobro;
+    $('cuentaPro').hidden = pro || !CUENTAS.cobro || !$('cuentaPago').hidden;
+    // Suscripción: próximo cobro o hasta cuándo dura si se canceló.
+    const fecha = f => f ? new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const sus = CUENTAS.cobro && pro ? suscripcion : null;
+    $('cuentaSus').hidden = !sus;
+    if (sus) {
+      const activa = sus.estado === 'authorized';
+      $('cuentaSusTxt').textContent = activa
+        ? `Pro ${sus.plan === 'anual' ? 'anual' : 'mensual'}${sus.pagado_hasta ? ` · próximo cobro el ${fecha(sus.pagado_hasta)}` : ''}.`
+        : `Suscripción cancelada${sus.pagado_hasta ? `. Conservas Pro hasta el ${fecha(sus.pagado_hasta)}` : ''}.`;
+      $('cuentaCancelar').hidden = !activa;
+      if (!cancelarPendiente) $('cuentaCancelar').textContent = 'Cancelar suscripción';
+    }
     const yo = persona();
     if (document.activeElement !== $('cuentaNombre')) $('cuentaNombre').value = yo.nombre || '';
     pintarFoto($('cuentaFoto'), yo, 'big');
@@ -244,7 +378,7 @@ export async function iniciarCuentas(cambio) {
     pintarVentana();
     // Sin sesión no hay Pro (por ejemplo, si la sesión caducó).
     if (!usuario && persona().nombre) guardarPersonaLocal({});
-    if (CUENTAS.cobro && !usuario && planInicial() === 'pro') { escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
+    if (CUENTAS.cobro && !usuario && planInicial() === 'pro') { borrarTextosPro(); escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
     if (cambioUsuario && usuario) {
       setTimeout(async () => {   // fuera del aviso de Supabase, como pide su documentación
         await revisarPlan(true); await sincronizarCartas(); pintarVentana();
@@ -253,6 +387,11 @@ export async function iniciarCuentas(cambio) {
       }, 0);
     }
   });
+  let bienvenida = false;
+  try { bienvenida = sessionStorage.getItem('nucleo.bienvenidaPro') === '1'; sessionStorage.removeItem('nucleo.bienvenidaPro'); } catch { /* nada */ }
+  if (bienvenida && planInicial() === 'pro') {
+    abrirCuenta(); document.getElementById('cuentaNota').textContent = '¡Listo! Ya tienes la versión Pro. Gracias por apoyar el proyecto.';
+  }
   if (vueltaDePago) {
     history.replaceState(null, '', location.pathname);
     // Mercado Pago avisa al servidor en unos segundos: se revisa varias veces.

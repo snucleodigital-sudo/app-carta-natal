@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v25-prueba';
+const VERSION = 'v26-prueba';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -9,7 +9,7 @@ const ARCHIVOS = [
   './manifest.webmanifest',
   './fonts/fuentes.css',
   './tema.css',
-  './cuenta.v24.js',
+  './cuenta.v26.js',
   './lib/supabase/supabase.js',
   './fonts/instrumentserif-normal-latin.woff2',
   './fonts/instrumentserif-normal-latin-ext.woff2',
@@ -33,9 +33,10 @@ const ARCHIVOS = [
   './lib/swisseph/wasm/swisseph.wasm',
   './lib/swisseph/wasm/swisseph.data.wasm',
   './data/ciudades.txt',
-  './data/enciclopedia.json',
-  './data/enciclopedia-pro.json'
+  './data/enciclopedia.json'
 ];
+// Los textos Pro no van en la lista: sin cobro se guardan la primera vez que se piden
+// (data/enciclopedia-pro.json) y con cobro llegan del servidor solo a quien es Pro.
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -61,5 +62,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Lo demás (motor, ciudades, fuentes, iconos): primero la copia guardada.
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req)));
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
+    if (r.ok && /\/data\/enciclopedia-pro\.json$/.test(new URL(req.url).pathname)) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(req, copia)); }
+    return r;
+  })));
 });
