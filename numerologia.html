@@ -78,6 +78,8 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 .num .v{font:400 44px/1 var(--f-display);margin:8px 0 6px;color:var(--fg)}
 .num .v.maestro{color:var(--accent)}
 .num .c{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nums.cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:620px){.nums.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .vacio{color:var(--muted);font-size:13.5px;margin:0;grid-column:1/-1}
 .desglose{display:flex;flex-wrap:wrap;gap:14px 22px}
 .pal{display:flex;flex-direction:column;gap:4px}
@@ -132,8 +134,10 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
   </form>
 
   <div aria-live="polite">
+    <h2 class="sec">Fecha de nacimiento</h2>
+    <div class="nums cuatro" id="numsFecha"></div>
     <h2 class="sec">Nombre de nacimiento</h2>
-    <div class="nums" id="numsNombre"></div>
+    <div class="nums cuatro" id="numsNombre"></div>
     <h2 class="sec" id="desTit" hidden>Suma letra por letra</h2>
     <div class="desglose" id="desglose"></div>
     <p class="ley" id="ley" hidden><span></span>Vocales</p>
@@ -144,8 +148,10 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
       <div class="desglose" id="desgloseApodo"></div>
     </div>
 
-    <h2 class="sec">Fecha</h2>
-    <div class="nums" id="numsFecha"></div>
+    <div id="bloqueAnio" hidden>
+      <h2 class="sec" id="anioTit">Año personal</h2>
+      <div class="nums" id="numsAnio"></div>
+    </div>
   </div>
 
   <details class="ref"><summary>Ver la tabla de letras</summary><div class="gridwrap" id="tabla"></div></details>
@@ -219,23 +225,39 @@ function calcNombre(){
   return r ? r.exp : null;
 }
 
-function calcFecha(exp){
+/* Números de la fecha. Devuelve el Camino de vida (o null). */
+function calcFecha(){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($('fecha').value);
-  if (!m) { $('numsFecha').innerHTML = '<p class="vacio">Elige una fecha para ver sus números.</p>'; return; }
+  if (!m) {
+    $('numsFecha').innerHTML = '<p class="vacio">Elige una fecha para ver sus números.</p>';
+    $('bloqueAnio').hidden = true; return null;
+  }
   const [a, me, d] = [+m[1], +m[2], +m[3]];
   const rd = reducir(d), rm = reducir(me), ra = reducir(a);
   /* Camino de vida: se reduce día, mes y año por separado y luego se suman */
   const cv = reducir(fin(rd) + fin(rm) + fin(ra));
-  const cvTxt = `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`;
+  /* Actitud: día + mes */
+  const act = reducir(d + me);
+  $('numsFecha').innerHTML = tarjeta('Camino de vida', cv, `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`)
+    + tarjeta('Actitud', act, `${d} + ${me} = ${cadena(act)}`)
+    + tarjeta('Generación', ra)
+    + tarjeta('Don', rd);
+  /* Año personal con los dos métodos */
   const hoy = new Date().getFullYear(), rh = reducir(hoy);
   const ap = reducir(fin(rd) + fin(rm) + fin(rh));
-  /* Año personal, segundo método: energía del año en curso + Camino de vida */
   const ap2 = reducir(fin(rh) + fin(cv));
-  let html = tarjeta('Camino de vida', cv, cvTxt) + tarjeta('Día de nacimiento', rd)
-           + tarjeta(`Año personal ${hoy}<br><small>día + mes + año</small>`, ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`)
-           + tarjeta(`Año personal ${hoy}<br><small>año + camino de vida</small>`, ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`);
-  if (exp) { const ma = reducir(fin(exp) + fin(cv)); html += tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`); }
-  $('numsFecha').innerHTML = html;
+  $('anioTit').textContent = 'Año personal ' + hoy;
+  $('numsAnio').innerHTML = tarjeta('Día + mes + año', ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`)
+    + tarjeta('Año + camino de vida', ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`);
+  $('bloqueAnio').hidden = false;
+  return cv;
+}
+
+/* Madurez = Expresión + Camino de vida: va como cuarto número del nombre */
+function calcMadurez(exp, cv){
+  if (!exp || !cv) return;
+  const ma = reducir(fin(exp) + fin(cv));
+  $('numsNombre').insertAdjacentHTML('beforeend', tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`));
 }
 
 function tabla(){
@@ -247,7 +269,8 @@ function tabla(){
 function todo(){
   $('s-pit').setAttribute('aria-checked', sis === 'pit');
   $('s-cal').setAttribute('aria-checked', sis === 'cal');
-  calcFecha(calcNombre());
+  const exp = calcNombre();
+  calcMadurez(exp, calcFecha());
   tabla();
 }
 function elegir(s){ sis = s; localStorage.setItem('nucleo.numSistema', s); todo(); }
