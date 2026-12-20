@@ -783,7 +783,26 @@ function pintarClima(c){
     if(p.id>=2&&p.id!==11){const st=buscar0(x=>lonEn(x,p.id)[3],jd-2,6,4);
       if(st){const aRetro=lonEn(st+0.5,p.id)[3]<0;hay++;fila('Estación',`${p.n} ${aRetro?'pasa a retrógrado':'retoma directo'}`,cuandoTxt(c,st),`/clima/${slug(p.n)}-estacion-${aRetro?'retrograda':'directa'}`,`${p.n} se detiene y ${aRetro?'pasa a retrógrado':'retoma directo'}`)}}}
   if(!hay)nada('Hoy no hay aspectos exactos, cambios de signo ni estaciones entre los planetas.');
-  // 4. Retrógrados
+  // 4. Lo que viene: próximos cambios de signo y estaciones (de 2 a 45 días) y el siguiente eclipse (hasta 6 meses)
+  const viene=[];const DESDE=jd+2,HASTA=jd+45;
+  for(const p of c.planetas.filter(p=>p.id!==1)){
+    const sgDe=x=>signOf(lonEn(x,p.id)[0]),vDe=x=>lonEn(x,p.id)[3];
+    let x0=DESDE,s0=sgDe(x0),v0=vDe(x0);
+    for(let x1=DESDE+1;x1<=HASTA;x1++){const s1=sgDe(x1),v1=vDe(x1);
+      if(s1!==s0){let lo=x0,hi=x1;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(sgDe(m)===s0)lo=m;else hi=m}
+        const sgN=SIGNOS[s1];viene.push({t:hi,k:'Cambio de signo',v:`${p.n} entra en ${sgN}`,ruta:`/clima/${slug(p.n)}-entra-en-${slug(sgN)}`})}
+      if(p.id>=2&&p.id!==11&&v0*v1<0){let lo=x0,hi=x1;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(vDe(m)*v0>0)lo=m;else hi=m}
+        const aR=v1<0;viene.push({t:hi,k:aR?'Empieza retrógrado':'Vuelve a directo',v:`${p.n} ${aR?'pasa a retrógrado':'retoma directo'}`,ruta:`/clima/${slug(p.n)}-estacion-${aR?'retrograda':'directa'}`,titulo:`${p.n} se detiene y ${aR?'pasa a retrógrado':'retoma directo'}`})}
+      x0=x1;s0=s1;v0=v1}}
+  { let t0=jd;const yaMostrada=lun&&lun.t;
+    for(let n=0;n<14;n++){const sig=[0,180].map(A=>({A,t:buscar0(x=>dif(elong(x),A),t0,6,20)})).filter(x=>x.t).sort((a,b)=>a.t-b.t)[0];if(!sig)break;t0=sig.t+1;
+      const lonL=lonEn(sig.t,1)[0],nd=lonEn(sig.t,11)[0];const dn=Math.min(Math.abs(dif(lonL,nd)),Math.abs(dif(lonL,nd+180)));
+      if(sig.A===0?dn<=17:dn<=11){if(yaMostrada&&Math.abs(sig.t-yaMostrada)<1)break;const sg=SIGNOS[signOf(lonL)],tp=sig.A===0?'solar':'lunar';
+        viene.push({t:sig.t,k:'Próximo eclipse',v:`Eclipse ${tp} en ${sg}`,ruta:`/clima/eclipse-${tp}-en-${slug(sg)}`});break}}}
+  sec('Lo que viene');
+  if(viene.length)viene.sort((a,b)=>a.t-b.t).forEach(x=>fila(x.k,x.v,cuandoTxt(c,x.t),x.ruta,x.titulo||x.v));
+  else nada('No hay cambios de signo ni estaciones en las próximas semanas.');
+  // 5. Retrógrados
   const rx=c.planetas.filter(p=>p.vel<0&&p.id!==11);
   sec('Retrógrados');if(rx.length)rx.forEach(p=>fila('Retrógrado',p.n,`en ${SIGNOS[signOf(p.lon)]} ${degStr(p.lon)}`,`/clima/${slug(p.n)}-retrogrado`,`${p.n} retrógrado en el cielo`));
   else nada('Ningún planeta está retrógrado.');
