@@ -4,7 +4,7 @@ AddType application/manifest+json .webmanifest
 AddType font/woff2 .woff2
 
 # La página y el service worker siempre se revisan, para que las actualizaciones lleguen.
-<FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+<FilesMatch "^(index\.html|numerologia\.html|sw\.js|manifest\.webmanifest|cuenta.*\.js|tema\.css)$">
   Header set Cache-Control "no-cache"
 </FilesMatch>
 

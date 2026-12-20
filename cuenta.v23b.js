@@ -1,3 +1,5 @@
+/* Al cambiar este archivo, cambia también su nombre (cuenta.vXX.js) en index.html y sw.js:
+   el CDN de Hostinger guarda los .js una semana y no vería la versión nueva. */
 /* ===== Cuentas y versión Pro (Supabase + Mercado Pago) =====
    Con CUENTAS.activa = false la app funciona como antes: sin cuentas y todos como Pro
    (regla actual mientras no haya pagos). Con true: inicio de sesión por correo,
