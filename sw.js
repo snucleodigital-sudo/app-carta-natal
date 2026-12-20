@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v23-prueba4';
+const VERSION = 'v24-prueba';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -9,7 +9,7 @@ const ARCHIVOS = [
   './manifest.webmanifest',
   './fonts/fuentes.css',
   './tema.css',
-  './cuenta.v23b.js',
+  './cuenta.v24.js',
   './lib/supabase/supabase.js',
   './fonts/instrumentserif-normal-latin.woff2',
   './fonts/instrumentserif-normal-latin-ext.woff2',

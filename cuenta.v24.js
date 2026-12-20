@@ -6,6 +6,7 @@
    cartas guardadas en la nube y Pro solo para quien tiene la suscripción activa. */
 export const CUENTAS = {
   activa: true,
+  cobro: true,   // false = cuentas sí, pero todos Pro y sin botón de pago (regla mientras no se cobre)
   url: 'https://bodwcqgqqiuprrlxlxbb.supabase.co',
   clave: 'sb_publishable_eZeqB9jdPuPWMR6i7KIQZw_Bk51mswJ', // clave pública: se puede ver en el navegador
   precios: { mensual: 79, anual: 599 },                     // MXN; los que se cobran de verdad están en el servidor
@@ -17,7 +18,7 @@ const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); r
 
 /** Plan con el que arranca la página: se decide antes de pintar nada. */
 export function planInicial() {
-  if (!CUENTAS.activa) return 'pro';
+  if (!CUENTAS.activa || !CUENTAS.cobro) return 'pro';
   return leer(K_PLAN, 'gratis') === 'pro' ? 'pro' : 'gratis';
 }
 
@@ -105,8 +106,11 @@ export async function borrarCarta(id) {
 }
 
 /* ---------- Estado Pro ---------- */
-async function revisarPlan() {
+async function revisarPlan(preguntarMP = false) {
+  if (!CUENTAS.cobro) return;   // sin cobro todos son Pro: nada que revisar
   let pro = false;
+  // Pregunta a Mercado Pago por la suscripción (por si el aviso automático no llegó).
+  if (preguntarMP && sb && usuario) await sb.functions.invoke('revisar-suscripcion', { body: {} }).catch(() => {});
   if (sb && usuario) {
     const { data, error } = await sb.rpc('es_pro');
     if (!error) pro = !!data;
@@ -195,8 +199,8 @@ function pintarVentana() {
   if (usuario) {
     const pro = planInicial() === 'pro';
     $('cuentaEmail').textContent = usuario.email;
-    $('cuentaPlan').textContent = pro ? 'Versión Pro activa' : 'Versión gratuita';
-    $('cuentaPro').hidden = pro;
+    $('cuentaPlan').textContent = !CUENTAS.cobro ? 'Todo abierto mientras probamos la app' : pro ? 'Versión Pro activa' : 'Versión gratuita';
+    $('cuentaPro').hidden = pro || !CUENTAS.cobro;
     const yo = persona();
     if (document.activeElement !== $('cuentaNombre')) $('cuentaNombre').value = yo.nombre || '';
     pintarFoto($('cuentaFoto'), yo, 'big');
@@ -240,10 +244,10 @@ export async function iniciarCuentas(cambio) {
     pintarVentana();
     // Sin sesión no hay Pro (por ejemplo, si la sesión caducó).
     if (!usuario && persona().nombre) guardarPersonaLocal({});
-    if (!usuario && planInicial() === 'pro') { escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
+    if (CUENTAS.cobro && !usuario && planInicial() === 'pro') { escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
     if (cambioUsuario && usuario) {
       setTimeout(async () => {   // fuera del aviso de Supabase, como pide su documentación
-        await revisarPlan(); await sincronizarCartas(); pintarVentana();
+        await revisarPlan(true); await sincronizarCartas(); pintarVentana();
         const d = document.getElementById('cuentaDlg');
         if (ev === 'SIGNED_IN' && d.open) document.getElementById('cuentaNota').textContent = 'Has entrado. Tus cartas ya están en tu cuenta.';
       }, 0);
@@ -252,6 +256,6 @@ export async function iniciarCuentas(cambio) {
   if (vueltaDePago) {
     history.replaceState(null, '', location.pathname);
     // Mercado Pago avisa al servidor en unos segundos: se revisa varias veces.
-    for (const ms of [1500, 4000, 8000, 15000]) setTimeout(revisarPlan, ms);
+    for (const ms of [1500, 5000, 12000]) setTimeout(() => revisarPlan(true), ms);
   }
 }
