@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v24-prueba';
+const VERSION = 'v25-prueba';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -22,12 +22,12 @@ const ARCHIVOS = [
   './fonts/notosanssymbols-latin-6.woff2',
   './fonts/notosanssymbols-latin-ext-5.woff2',
   './fonts/notosanssymbols-symbols-4.woff2',
-  './icons/favicon.svg',
-  './icons/favicon-32.png',
-  './icons/apple-touch-icon.png',
-  './icons/icono-192.png',
-  './icons/icono-512.png',
-  './icons/icono-maskable-512.png',
+  './icons/favicon-v2.svg',
+  './icons/favicon-32-v2.png',
+  './icons/apple-touch-icon-v2.png',
+  './icons/icono-192-v2.png',
+  './icons/icono-512-v2.png',
+  './icons/icono-maskable-512-v2.png',
   './lib/swisseph/src/swisseph.js',
   './lib/swisseph/wasm/swisseph.js',
   './lib/swisseph/wasm/swisseph.wasm',
