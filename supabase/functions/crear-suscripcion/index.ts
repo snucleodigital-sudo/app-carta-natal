@@ -4,7 +4,7 @@
 // y no importa con qué correo tenga (o no) cuenta allí.
 // Secretos en Supabase: MP_ACCESS_TOKEN (de prueba o de producción).
 // Opcionales: PRECIO_MENSUAL (79), PRECIO_ANUAL (599), MP_PAYER_EMAIL_PRUEBA (solo pruebas:
-// correo del comprador de prueba, por si Mercado Pago no acepta el correo real con credenciales de prueba).
+// correo del comprador de prueba; con credenciales de prueba Mercado Pago no acepta otro correo).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -71,9 +71,9 @@ Deno.serve(async (req) => {
     }),
   }).then(async (r) => ({ ok: r.ok, status: r.status, mp: await r.json().catch(() => ({})) }));
 
-  let res = await crear(correoPagador);
-  const prueba = Deno.env.get("MP_PAYER_EMAIL_PRUEBA");
-  if (!res.ok && prueba && prueba !== correoPagador) res = await crear(prueba);
+  // En pruebas Mercado Pago exige que quien paga sea su comprador de prueba (si no, CC_VAL_433).
+  // MP_PAYER_EMAIL_PRUEBA se borra al pasar a producción.
+  const res = await crear(Deno.env.get("MP_PAYER_EMAIL_PRUEBA") || correoPagador);
   if (!res.ok || !res.mp?.id) {
     console.error("Mercado Pago respondió", res.status, JSON.stringify(res.mp));
     return json({ error: explicar(res.mp), detalle: res.mp?.message ?? null }, 502);
