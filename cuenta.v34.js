@@ -6,7 +6,7 @@
    cartas guardadas en la nube y Pro solo para quien tiene la suscripción activa. */
 export const CUENTAS = {
   activa: true,
-  cobro: false,   // false = cuentas sí, pero todos Pro y sin botón de pago (regla mientras no se cobre)
+  cobro: true,    // false = cuentas sí, pero todos Pro y sin botón de pago (regla mientras no se cobre)
   url: 'https://bodwcqgqqiuprrlxlxbb.supabase.co',
   clave: 'sb_publishable_eZeqB9jdPuPWMR6i7KIQZw_Bk51mswJ', // clave pública: se puede ver en el navegador
   precios: { mensual: 79, anual: 599 },                     // MXN; los que se cobran de verdad están en el servidor
@@ -428,4 +428,13 @@ export async function iniciarCuentas(cambio) {
     // Mercado Pago avisa al servidor en unos segundos: se revisa varias veces.
     for (const ms of [1500, 5000, 12000]) setTimeout(() => revisarPlan(true), ms);
   }
+}
+
+/* ---------- Para el asistente de IA ---------- */
+/** Cliente de Supabase y persona con sesión (null si no ha entrado). */
+export const sesion = () => ({ sb, usuario });
+/** Espera a que Supabase arranque (máx. ~5 s). */
+export async function esperarSesion() {
+  for (let i = 0; i < 20 && !sb; i++) await new Promise(r => setTimeout(r, 250));
+  return { sb, usuario };
 }
