@@ -7,7 +7,7 @@ Beta publicada en https://astrologico.nucleodigital.studio/carta/ (no indexada).
 ## Qué hay aquí
 
 - `index.html`: la app completa (formulario, rueda, aspectos, energías, retorno solar, perfiles).
-- `lib/swisseph/`: motor de cálculo Swiss Ephemeris compilado para el navegador (paquete npm `swisseph-wasm` 0.1.0, licencia AGPL/GPL; ver `LICENSE.txt`).
+- `lib/motor/`: motor de cálculo libre. `motor.js` (casas, nodo, ΔT, retorno solar), `astronomy.min.js` ([Astronomy Engine](https://github.com/cosinekitty/astronomy) 2.1.19, licencia MIT) y `quiron.js` (Quirón, generado con `herramientas/generar_quiron.py` desde JPL Horizons, datos públicos de la NASA).
 - `data/ciudades.txt`: lista de ciudades (GeoNames, población ≥ 1000) con zona horaria.
 - `manifest.webmanifest`, `sw.js`, `icons/`: lo que hace la app instalable y que funcione sin conexión.
 - `fonts/`: Fraunces, Inter y Noto Sans Symbols servidas desde aquí (licencia SIL OFL), para no depender de Google Fonts sin conexión.
@@ -39,6 +39,12 @@ Para que se pueda instalar necesita https y estar en la raíz de su (sub)dominio
 
 Todo funciona en el navegador; no hay servidor. Para probarla en local basta servir la carpeta, por ejemplo `python3 -m http.server`.
 
-## Licencia del motor
+## Licencia del motor y créditos
 
-Swiss Ephemeris se usa bajo AGPL mientras la app sea gratuita. Antes de cobrar (versión Pro) hay que decidir entre AGPL y la licencia comercial de Astrodienst.
+El motor ya no usa Swiss Ephemeris: todo es de licencia libre apta para una app de pago.
+
+- Astronomy Engine (MIT, Don Cross): posiciones del Sol, la Luna y los planetas. Hay que conservar su aviso de licencia (va al principio de `astronomy.min.js`).
+- Quirón: datos de JPL Horizons (NASA/JPL-Caltech), de uso libre.
+- Ciudades: GeoNames (CC BY 4.0, pide mencionarlo). Zonas horarias: tz-lookup (CC0). Supabase (MIT). Letras (SIL OFL).
+
+Precisión comprobada contra Swiss Ephemeris en 3.000 cartas de 1800 a 2400 (ver `herramientas/comparar_motor.mjs`): entre 1800 y 2100 los planetas, la Luna, el nodo y Quirón difieren menos de 20″ (un tercio de minuto de arco) y las casas menos de 5″.

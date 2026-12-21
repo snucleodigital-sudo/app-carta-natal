@@ -415,7 +415,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 </div>
 
 <script type="module">
-import SwissEph from './lib/swisseph/src/swisseph.js';
+import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Engine + datos de la NASA/JPL
 import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v28.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
@@ -622,10 +622,10 @@ function pintar(c){
   if(c.tipo==='cielo')$('triad').querySelectorAll('.tri').forEach((d,i)=>{const pl=i===1?c.planetas[1]:i===0?c.planetas[0]:null;if(d.tagName==='BUTTON'&&!(pl&&rutaCielo(c,pl))){d.disabled=true;d.style.cursor='default'}});
   $('tab-rs').textContent=c.tipo==='cielo'?'Clima de hoy':'Resumen';
   pintarEnergias(c);if(c.tipo==='cielo')pintarClima(c);else pintarResumen(c);
-  if(c.tipo==='cielo'){$('foot').textContent=`El cielo en ese momento: la posición de los planetas es la misma en todo el mundo; el Ascendente y las casas dependen del lugar${c.lugar?` (${c.lugar.name})`:''}. Zodiaco tropical · Casas: ${c.sistema?{P:'Placidus',O:'Porfirio',W:'signos enteros'}[c.sistema]:'sin lugar'} · Zona horaria: ${c.lugar?c.lugar.tz:'la de tu dispositivo'}. Calculado con Swiss Ephemeris ${swe.version()} en tu dispositivo.`;return}
+  if(c.tipo==='cielo'){$('foot').textContent=`El cielo en ese momento: la posición de los planetas es la misma en todo el mundo; el Ascendente y las casas dependen del lugar${c.lugar?` (${c.lugar.name})`:''}. Zodiaco tropical · Casas: ${c.sistema?{P:'Placidus',O:'Porfirio',W:'signos enteros'}[c.sistema]:'sin lugar'} · Zona horaria: ${c.lugar?c.lugar.tz:'la de tu dispositivo'}. Calculado en tu dispositivo con Astronomy Engine y datos de la NASA/JPL.`;return}
   const tzTxt=c.tipo==='retorno'?`${c.lugar.tz}, ${fmtOff(c.off)}`:c.t.kind==='lmt'?`hora media local del lugar (${fmtOff(c.t.off)}), porque en esa fecha aún no había hora oficial`:c.t.kind==='manual'?`diferencia indicada a mano (${fmtOff(c.t.off)})`:`${p.lugar.tz}, ${fmtOff(c.t.off)} en esa fecha`;
   const casasTxt=c.sistema?{P:'Placidus',O:'Porfirio (Placidus no funciona a esta latitud)',W:'signos enteros'}[c.sistema]:'sin casas (falta la hora)';
-  $('foot').textContent=`${c.tipo==='retorno'?`Retorno solar: momento exacto en que el Sol vuelve a ${degStr(c.natal.planetas[0].lon)} de ${SIGNOS[signOf(c.natal.planetas[0].lon)]}, calculado para el lugar donde pasas el cumpleaños.${c.natal.p.sinHora?' Sin hora de nacimiento, el momento puede variar hasta medio día y las casas no son fiables.':''} · `:''}Zodiaco tropical · Casas: ${casasTxt} · Zona horaria: ${tzTxt}. Calculado con Swiss Ephemeris ${swe.version()} en tu dispositivo.`;
+  $('foot').textContent=`${c.tipo==='retorno'?`Retorno solar: momento exacto en que el Sol vuelve a ${degStr(c.natal.planetas[0].lon)} de ${SIGNOS[signOf(c.natal.planetas[0].lon)]}, calculado para el lugar donde pasas el cumpleaños.${c.natal.p.sinHora?' Sin hora de nacimiento, el momento puede variar hasta medio día y las casas no son fiables.':''} · `:''}Zodiaco tropical · Casas: ${casasTxt} · Zona horaria: ${tzTxt}. Calculado en tu dispositivo con Astronomy Engine y datos de la NASA/JPL.`;
 }
 
 function pintarEnergias(c){
