@@ -34,6 +34,8 @@ Deno.serve(async (req) => {
     if (!r.ok) { console.error("búsqueda MP", r.status, await r.text()); continue; }
     const { results = [] } = await r.json();
     for (const p of results) {
+      // Mercado Pago puede devolver suscripciones de otros planes: solo cuentan las de esta persona y este plan.
+      if (p.external_reference !== `${user.id}|${plan}`) continue;
       // Gana la autorizada; si no hay, la más reciente.
       const a = p.status === "authorized", b = mejor?.status === "authorized";
       if (!mejor || (a && !b) || (a === b && String(p.last_modified ?? "") > String(mejor.last_modified ?? ""))) mejor = { ...p, plan };
