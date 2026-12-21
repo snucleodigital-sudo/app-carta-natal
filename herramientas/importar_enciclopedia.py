@@ -25,17 +25,21 @@ import openpyxl
 
 ESTADOS = {"pendiente", "existe", "parcial", "no aplica", ""}
 PESTANAS = ["Piezas", "Escenas", "Personaje en energía", "Personaje en escenario",
-            "Encuentros (aspectos)", "Dignidades y energías", "Retorno solar", "Clima colectivo"]
+            "Encuentros (aspectos)", "Dignidades y energías", "Retorno solar", "Aspectos del retorno", "Clima colectivo"]
 
 
 def es_texto(v):
-    return isinstance(v, str) and v.strip().lower() not in ESTADOS
+    # "No aplica. Mercurio nunca se aleja..." (aspectos imposibles) tampoco cuenta como texto.
+    return isinstance(v, str) and v.strip().lower() not in ESTADOS \
+        and not v.strip().lower().startswith("no aplica")
 
 
 def main(xlsx, salida):
     wb = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)
     temas, pro_textos, total, con_gratis, con_pro = {}, {}, 0, 0, 0
     for nombre in PESTANAS:
+        if nombre not in wb.sheetnames:  # "Aspectos del retorno" antes iba dentro de "Retorno solar"
+            continue
         ws = wb[nombre]
         filas = ws.iter_rows(min_row=1, values_only=True)
         cab = [str(c or "").strip() for c in next(filas)]
