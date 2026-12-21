@@ -22,7 +22,8 @@ export function planInicial() {
   return leer(K_PLAN, 'gratis') === 'pro' ? 'pro' : 'gratis';
 }
 
-let sb = null, usuario = null, alCambiar = () => {}, suscripcion = null;
+let sb = null, usuario = null, alCambiar = () => {}, suscripcion = null, regalo = null;
+const K_AVISO_REGALO = 'nucleo.avisoRegalo';
 
 /* ---------- La persona: nombre y foto (se guardan en su cuenta) ---------- */
 /** Nombre para el saludo «Hola, …» (vacío si no ha entrado o no lo ha puesto). */
@@ -116,10 +117,26 @@ async function revisarPlan(preguntarMP = false) {
     if (!error) pro = !!data;
     const s = await sb.from('suscripciones').select('plan,estado,pagado_hasta').maybeSingle();
     suscripcion = s.data || null;
+    // Mes de Pro de regalo (probadores antes del lanzamiento). hasta = null: aún no empieza a contar.
+    const r = await sb.from('regalos').select('hasta').maybeSingle();
+    regalo = r.error ? null : (r.data || null);
   }
   const antes = planInicial(), ahora = pro ? 'pro' : 'gratis';
   escribir(K_PLAN, ahora);
   if (antes !== ahora) alCambiar('plan');
+  avisoFinRegalo(pro);
+}
+
+/** Una sola vez: «tu mes de prueba terminó», con «Hazte Pro» o «Seguir en la versión gratuita». */
+function avisoFinRegalo(pro) {
+  if (pro || !regalo?.hasta || new Date(regalo.hasta) > new Date()) return;
+  if (leer(K_AVISO_REGALO, '') === regalo.hasta) return;
+  escribir(K_AVISO_REGALO, regalo.hasta);
+  const d = document.getElementById('cuentaDlg'); if (!d) return;
+  pintarVentana();
+  document.getElementById('cuentaFin').hidden = false;
+  document.getElementById('cuentaNota').textContent = '';
+  if (!d.open) d.showModal();
 }
 
 /* ---------- Pago con tarjeta (formulario de Mercado Pago dentro de la app) ----------
@@ -264,6 +281,11 @@ function crearVentana() {
       <label for="cuentaNombre">Tu nombre (para saludarte)</label>
       <input id="cuentaNombre" autocomplete="given-name" maxlength="40">
       <button class="btn-ghost" id="cuentaGuardarNombre" type="button">Guardar nombre</button>
+      <div id="cuentaFin" hidden>
+        <p style="margin:14px 0 4px"><b>Tu mes de Pro de regalo llegó a su fin</b></p>
+        <p class="hint">Gracias por probar Núcleo Astrológico desde el principio. Si quieres seguir con todo abierto, puedes contratar Pro. Si no, sigues usando la versión gratuita sin perder tus cartas.</p>
+        <button class="btn-ghost" id="cuentaSeguirGratis" type="button">Seguir en la versión gratuita</button>
+      </div>
       <div id="cuentaPro">
         <p class="hint">Pro: cartas ilimitadas, textos extendidos de la enciclopedia y el clima de cualquier día.</p>
         <div class="cuenta-planes">
@@ -312,6 +334,7 @@ function crearVentana() {
     pintarVentana();
   };
   d.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => hacersePro(b.dataset.plan));
+  $('cuentaSeguirGratis').onclick = () => { $('cuentaFin').hidden = true; d.close(); };
   $('cuentaPagoVolver').onclick = () => { $('cuentaNota').textContent = ''; cerrarPago(); };
   $('cuentaCancelar').onclick = cancelarSuscripcion;
   d.addEventListener('close', () => { cerrarPago(); cancelarPendiente = false; });
@@ -326,11 +349,14 @@ function pintarVentana() {
   if (usuario) {
     const pro = planInicial() === 'pro';
     $('cuentaEmail').textContent = usuario.email;
-    $('cuentaPlan').textContent = !CUENTAS.cobro ? 'Todo abierto mientras probamos la app' : pro ? 'Versión Pro activa' : 'Versión gratuita';
+    const fechaR = f => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' });
+    const deRegalo = pro && regalo?.hasta && new Date(regalo.hasta) > new Date() && suscripcion?.estado !== 'authorized';
+    $('cuentaPlan').textContent = !CUENTAS.cobro ? 'Todo abierto mientras probamos la app'
+      : deRegalo ? `Pro de regalo hasta el ${fechaR(regalo.hasta)}` : pro ? 'Versión Pro activa' : 'Versión gratuita';
     $('cuentaPro').hidden = pro || !CUENTAS.cobro || !$('cuentaPago').hidden;
     // Suscripción: próximo cobro o hasta cuándo dura si se canceló.
     const fecha = f => f ? new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-    const sus = CUENTAS.cobro && pro ? suscripcion : null;
+    const sus = CUENTAS.cobro && pro && !deRegalo ? suscripcion : null;
     $('cuentaSus').hidden = !sus;
     if (sus) {
       const activa = sus.estado === 'authorized';
