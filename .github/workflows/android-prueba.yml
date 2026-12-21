@@ -1,0 +1,36 @@
+# Arma un APK de prueba (sin firmar para tienda) para instalar en un Android.
+# No publica nada: el APK queda como archivo descargable en la pestaña Actions.
+name: Android de prueba
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tiendas/**', '*.html', '*.js', '*.css', 'data/**', 'lib/**', 'icons/**', 'fonts/**', '.github/workflows/android-prueba.yml']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar Capacitor
+        working-directory: tiendas
+        run: npm ci
+      - name: Armar APK de prueba
+        working-directory: tiendas
+        run: |
+          node copiar-web.mjs
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carta-natal-prueba-apk
+          path: tiendas/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

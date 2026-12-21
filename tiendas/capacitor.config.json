@@ -1,0 +1,13 @@
+{
+  "appId": "studio.nucleodigital.cielo",
+  "appName": "Núcleo Astrológico",
+  "webDir": "www",
+  "backgroundColor": "#120A09",
+  "android": {
+    "backgroundColor": "#120A09"
+  },
+  "ios": {
+    "backgroundColor": "#120A09",
+    "contentInset": "never"
+  }
+}
