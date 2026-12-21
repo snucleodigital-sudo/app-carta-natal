@@ -25,3 +25,9 @@ Secretos (Supabase > Edge Functions > Secrets; nunca en el código ni en el chat
   (solo en pruebas: correo del comprador de prueba de Mercado Pago).
 
 Ninguna lleva Verify JWT. En la app, `cuenta.vXX.js` lleva la configuración (`CUENTAS.activa`). Con `false` todo funciona como antes (todos Pro).
+
+## Mes de Pro de regalo (SQL 006, ejecutado el 21-dic-2026)
+Toda cuenta creada mientras `cobro_activo` no sea 'si' recibe un regalo (tabla `regalos`, `hasta` = null).
+El día del lanzamiento, justo después de activar el cobro, ejecutar una vez:
+`update public.regalos set hasta = now() + interval '30 days' where hasta is null;`
+Al vencer, la app (cuenta.v28.js) muestra una sola vez «Tu mes de Pro de regalo llegó a su fin».
