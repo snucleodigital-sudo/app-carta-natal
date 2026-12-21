@@ -234,3 +234,14 @@ ul.vin li::marker{color:#8C5A2C}
 .ia-sug{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .ia-sug button{background:none;border:1px solid #4a382f;border-radius:16px;padding:8px 13px;font:inherit;font-size:13.5px;color:#EDE4D6;cursor:pointer}
 .ia-pie{font-size:12px;color:#8E8073;margin:10px 0 0;text-align:center}
+/* Botón grande de «Pregúntale a tu cielo» (encima de las pestañas) */
+.ia-cta{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 6px;padding:14px 16px;border:1px solid rgba(242,201,126,.55);border-radius:8px;
+  background:linear-gradient(120deg,rgba(242,201,126,.16),rgba(90,46,26,.35));color:var(--fg);text-align:left;cursor:pointer;font:inherit}
+.ia-cta[hidden]{display:none}
+.ia-cta:hover,.ia-cta:focus-visible{border-color:var(--dorado);outline:none;box-shadow:0 0 0 2px rgba(242,201,126,.25)}
+.ia-cta-g{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--dorado);color:#120A09;font-size:18px}
+.ia-cta-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ia-cta-t b{font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.02em;text-transform:uppercase;line-height:1.1}
+.ia-cta-t .script{font-family:var(--f-script);text-transform:none;color:var(--dorado);font-size:1.15em}
+.ia-cta-t small{color:var(--muted);font-size:13px}
+.ia-cta-go{flex:none;color:var(--dorado);font-size:26px;line-height:1}

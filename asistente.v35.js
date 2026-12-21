@@ -1,6 +1,6 @@
 /* ===== «Pregúntale a tu cielo»: asistente de IA (solo Pro) =====
-   La app manda al servidor (función «preguntar» de Supabase) la pregunta, los datos de la carta natal y la
-   lista de sus temas en la enciclopedia. El servidor elige los textos y responde solo con ellos.
+   La app manda al servidor (función «preguntar» de Supabase) la pregunta, los datos de la carta natal (o del
+   cielo del día, en el Clima astrológico) y la lista de sus temas en la enciclopedia. El servidor elige los textos y responde solo con ellos.
    Se enciende y apaga desde Supabase (ajuste ia_activa): 'no', 'prueba' (solo en prueba.) o 'si'.
    Al cambiar este archivo, cambia también su nombre (asistente.vXX.js) en index.html y sw.js. */
 import { CUENTAS, esperarSesion, sesion, abrirCuenta } from './cuenta.v34.js';
@@ -12,6 +12,14 @@ const TEMAS = [
   ['☉', 'Mi propósito', '¿Cuál es mi propósito según mi carta?'],
   ['♃', 'Dinero', '¿Qué dice mi carta sobre el dinero y lo que valoro?'],
   ['☊', 'Mi camino', '¿Hacia dónde me invita a crecer mi carta?'],
+];
+const TEMAS_CIELO = [
+  ['☉', 'Cómo viene el día', '¿Cómo viene el clima astrológico de este día?'],
+  ['☽', 'La Luna de hoy', '¿Qué me propone la Luna de este día?'],
+  ['♀', 'Amor y vínculos', '¿Qué clima hay para el amor y los vínculos?'],
+  ['♄', 'Trabajo y proyectos', '¿Qué clima hay para el trabajo y los proyectos?'],
+  ['℞', 'Retrógrados', '¿Qué retrógrados hay y qué piden?'],
+  ['✦', 'Lo que viene', '¿Qué cambios vienen en el cielo próximamente?'],
 ];
 const ESTRELLA = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><ellipse cx="32" cy="32" rx="29" ry="12" transform="rotate(-25 32 32)" opacity=".6"/><ellipse cx="32" cy="32" rx="29" ry="12" transform="rotate(25 32 32)" opacity=".6"/><path d="M32 12 C34 28 36 30 52 32 C36 34 34 36 32 52 C30 36 28 34 12 32 C28 30 30 28 32 12Z" fill="currentColor" stroke="none"/></svg>';
 
@@ -37,7 +45,7 @@ export async function asistenteVisible() {
   return admin === true;
 }
 
-/** ops: { panel, ficha: () => {clave,nombre,datos,temas}|null, leer: (ruta,titulo) => void, pedirCarta: () => void } */
+/** ops: { panel, ficha: () => {tipo:'natal'|'cielo',clave,nombre,titulo?,datos,temas}|null, leer: (ruta,titulo) => void, pedirCarta: () => void } */
 export function iniciarAsistente(o) { ops = o; panel = o.panel; }
 
 /** Pinta la pestaña (se llama al abrirla y al cambiar de carta o de cuenta). */
@@ -60,9 +68,11 @@ async function revisarCupo() {
 function hero(f) {
   const h = el('div', 'ia-hero');
   const s = el('span', 'ia-estrella'); s.innerHTML = ESTRELLA; h.appendChild(s);
-  h.appendChild(el('div', 'ia-eyebrow', f?.nombre ? `Carta de ${f.nombre}` : 'Tu carta natal'));
+  const cielo = f?.tipo === 'cielo';
+  h.appendChild(el('div', 'ia-eyebrow', cielo ? `Clima astrológico · ${f.titulo}` : f?.nombre ? `Carta de ${f.nombre}` : 'Tu carta natal'));
   const t = el('h2', 'ia-tit'); t.append('Pregúntale '); t.appendChild(el('span', 'script', 'a tu cielo')); h.appendChild(t);
-  h.appendChild(el('p', null, 'Te respondo leyendo tu carta con los textos de la enciclopedia Núcleo.'));
+  h.appendChild(el('p', null, cielo ? 'Te cuento el clima del día, el mismo para todos, con los textos de la enciclopedia Núcleo.'
+    : 'Te respondo leyendo tu carta con los textos de la enciclopedia Núcleo.'));
   return h;
 }
 
@@ -83,7 +93,7 @@ function pintarEntrada() {
 
   caja.appendChild(el('div', 'ia-lbl', '¿Por dónde empezamos?'));
   const chips = el('div', 'ia-chips');
-  for (const [g, nom, preg] of TEMAS) {
+  for (const [g, nom, preg] of (f.tipo === 'cielo' ? TEMAS_CIELO : TEMAS)) {
     const b = el('button', 'ia-chip'); b.type = 'button';
     b.appendChild(el('i', null, g + '\uFE0E')); b.append(nom); b.onclick = () => preguntar(preg); chips.appendChild(b);
   }
@@ -110,7 +120,7 @@ function candado() {
   const bd = el('div', 'ia-lock-bd');
   bd.appendChild(el('div', 'ia-eyebrow', 'Exclusivo Pro'));
   const ul = el('ul');
-  for (const t of [`${cupo?.limite_pro || 20} preguntas al mes sobre tu carta`, 'Respuestas basadas solo en la enciclopedia Núcleo', 'Para ti y para tus cartas guardadas'])
+  for (const t of [`${cupo?.limite_pro || 20} preguntas al mes sobre tu carta y el clima del día`, 'Respuestas basadas solo en la enciclopedia Núcleo', 'Para ti y para tus cartas guardadas'])
     ul.appendChild(el('li', null, t));
   bd.appendChild(ul);
   const b = el('button', 'btn', `Hazte Pro · ${CUENTAS.precios.mensual} MXN/mes`); b.type = 'button'; b.onclick = abrirCuenta; bd.appendChild(b);
@@ -152,13 +162,14 @@ function pintarChat() {
   const cab = el('div', 'ia-chathead');
   const v = el('button', 'ia-back', '‹'); v.type = 'button'; v.setAttribute('aria-label', 'Volver'); v.onclick = () => { conversacion = null; pintarEntrada(); };
   const t = el('div'); const b = el('b'); b.append('Pregúntale '); b.appendChild(el('span', 'script', 'a tu cielo')); t.appendChild(b);
-  if (cupo) t.appendChild(el('small', null, `${f?.nombre ? 'Carta de ' + f.nombre + ' · ' : ''}${cupo.restantes} preguntas restantes`));
+  const de = f?.tipo === 'cielo' ? f.titulo + ' · ' : f?.nombre ? 'Carta de ' + f.nombre + ' · ' : '';
+  if (cupo) t.appendChild(el('small', null, `${de}${cupo.restantes} preguntas restantes`));
   cab.append(v, t); caja.appendChild(cab);
   const log = el('div', 'ia-log'); log.setAttribute('aria-live', 'polite'); caja.appendChild(log);
   for (const x of conversacion.turnos) {
     log.appendChild(el('div', 'ia-yo', x.p));
     const a = el('div', 'ia-ans');
-    if (x.cargando) { a.classList.add('cargando'); a.appendChild(el('div', 'ia-who', '✦ Tu cielo está leyendo tu carta…')); a.appendChild(el('div', 'ia-puntos')); }
+    if (x.cargando) { a.classList.add('cargando'); a.appendChild(el('div', 'ia-who', f?.tipo === 'cielo' ? '✦ Tu cielo está leyendo el clima del día…' : '✦ Tu cielo está leyendo tu carta…')); a.appendChild(el('div', 'ia-puntos')); }
     else if (x.error) { a.classList.add('error'); a.appendChild(el('p', null, x.error)); if (x.sinCupo) { const h = el('button', 'btn', cupo?.pro ? 'Ver mi cuenta' : 'Hazte Pro'); h.type = 'button'; h.onclick = abrirCuenta; a.appendChild(h); } }
     else {
       a.appendChild(el('div', 'ia-who', '✦ Tu cielo responde'));
@@ -178,7 +189,8 @@ function pintarChat() {
     caja.appendChild(sg);
   }
   caja.appendChild(formulario('Sigue preguntando…'));
-  caja.appendChild(el('p', 'ia-pie', 'Responde solo con la enciclopedia Núcleo y tu carta. No sustituye una consulta.'));
+  caja.appendChild(el('p', 'ia-pie', f?.tipo === 'cielo' ? 'Responde solo con la enciclopedia Núcleo y el cielo de ese día. Es el clima para todos, no una lectura personal.'
+    : 'Responde solo con la enciclopedia Núcleo y tu carta. No sustituye una consulta.'));
   if (enCurso) caja.querySelectorAll('input,button[type=submit]').forEach(x => { x.disabled = true; });
   (log.lastElementChild || caja).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
@@ -191,7 +203,7 @@ async function preguntar(p) {
   const turno = { p, cargando: true, t: Date.now() };
   conversacion.turnos.push(turno); enCurso = true; pintarChat();
   let data = null, error = null;
-  try { ({ data, error } = await sb.functions.invoke('preguntar', { body: { pregunta: p, carta: { nombre: f.nombre, datos: f.datos, temas: f.temas }, historial } })); }
+  try { ({ data, error } = await sb.functions.invoke('preguntar', { body: { pregunta: p, carta: { tipo: f.tipo, nombre: f.nombre, datos: f.datos, temas: f.temas }, historial } })); }
   catch (e) { error = e; }
   enCurso = false; turno.cargando = false;
   if (error || !data?.respuesta) {
