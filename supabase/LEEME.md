@@ -42,7 +42,7 @@ corresponden a la carta de la persona y dice de qué temas salió la respuesta.
 2. Crear una cuenta en https://platform.claude.com (Anthropic), cargar saldo y crear una clave de API.
    Guardarla como secreto `ANTHROPIC_API_KEY` en Supabase > Edge Functions > Secrets (nunca en el chat).
 3. Publicar `functions/preguntar` con «Verify JWT» desactivado (la función comprueba la sesión).
-4. `ia_activa`: 'prueba' = solo se ve en prueba.nucleodigital.studio · 'si' = también en cielo · 'no' = apagado.
+4. `ia_activa`: 'prueba' = solo se ve en prueba.nucleodigital.studio y para los administradores (SQL 009) · 'si' = también en cielo · 'no' = apagado.
    `update public.ajustes set valor = 'si' where clave = 'ia_activa';`
 - Modelos: Claude Haiku 5.5 elige los temas y Claude Sonnet 5.5 redacta (≈0,03–0,05 USD por respuesta, estimado).
 - No se guardan preguntas ni respuestas en el servidor; solo el conteo y el costo (`ia_uso`). Las preguntas

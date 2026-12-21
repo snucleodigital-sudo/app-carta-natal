@@ -91,7 +91,9 @@ Deno.serve(async (req) => {
   // 1. ¿Está activo y le quedan preguntas?
   const { data: cupo, error: eCupo } = await supa.rpc("cupo_ia");
   if (eCupo || !cupo) { console.error("cupo", eCupo); return json({ error: "No se pudo revisar tu cuenta. Inténtalo en un momento." }, 500); }
-  if (cupo.activa === "no") return json({ error: "El asistente está en pausa por ahora.", cupo }, 503);
+  if (cupo.activa === "no" || (cupo.activa === "prueba" && !cupo.admin && !/^https:\/\/prueba\./.test(req.headers.get("Origin") ?? ""))) {
+    return json({ error: "El asistente está en pausa por ahora.", cupo }, 503);
+  }
   if (cupo.restantes <= 0) {
     return json({ error: cupo.pro ? "Ya usaste tus preguntas de este mes. Se renuevan el día 1." : "El asistente es parte de la versión Pro.", cupo, sinCupo: true }, 429);
   }

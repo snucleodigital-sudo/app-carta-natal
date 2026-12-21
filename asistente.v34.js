@@ -28,7 +28,13 @@ export async function asistenteVisible() {
   const { data } = await sb.from('ajustes').select('valor').eq('clave', 'ia_activa').maybeSingle();
   const v = data?.valor || 'no';
   const enPrueba = /^(prueba\.|localhost$|127\.0\.0\.1$)/.test(location.hostname);
-  return v === 'si' || (v === 'prueba' && enPrueba);
+  if (v === 'si' || (v === 'prueba' && enPrueba)) return true;
+  if (v !== 'prueba') return false;
+  // En modo prueba, también lo ven los administradores (en cielo), para probarlo en la app real.
+  const { data: s } = await sb.auth.getSession();
+  if (!s?.session) return false;
+  const { data: admin } = await sb.rpc('es_admin');
+  return admin === true;
 }
 
 /** ops: { panel, ficha: () => {clave,nombre,datos,temas}|null, leer: (ruta,titulo) => void, pedirCarta: () => void } */
