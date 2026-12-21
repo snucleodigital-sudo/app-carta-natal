@@ -266,6 +266,9 @@ dialog.cuenta input{width:100%;box-sizing:border-box;min-height:44px;padding:10p
 dialog.cuenta .btn{margin-top:12px;width:100%}
 dialog.cuenta .btn-ghost{margin-top:10px}
 .cuenta-planes{display:grid;gap:8px}
+dialog.cuenta .cuenta-acepto{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin:12px 0 4px;line-height:1.4}
+dialog.cuenta .cuenta-acepto input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--dorado)}
+dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .leer-mas{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;width:100%;margin:4px 0 14px;padding:12px 14px;min-height:48px;border:1px dashed var(--dorado);border-radius:8px;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .leer-mas small{flex-basis:100%;margin-left:20px;font-weight:400;color:var(--muted);font-size:12px}
 .leer-mas:hover{background:rgba(184,151,90,.08)}
@@ -413,7 +416,7 @@ dialog.cuenta .btn-ghost{margin-top:10px}
 
 <script type="module">
 import SwissEph from './lib/swisseph/src/swisseph.js';
-import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v26.js';
+import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v27.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4

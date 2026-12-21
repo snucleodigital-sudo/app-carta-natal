@@ -169,6 +169,8 @@ async function hacersePro(plan) {
       onReady: () => {},
       onError: e => { console.warn('Mercado Pago', e); },
       onSubmit: datos => new Promise(async (ok, mal) => {
+        if (!$('cuentaAcepto2').checked) { nota.textContent = 'Para contratar Pro, marca la casilla del aviso de privacidad y los términos.'; mal(); return; }
+        sb.auth.updateUser({ data: { acepto_terminos_pro: new Date().toISOString() } }).catch(() => {});
         nota.textContent = 'Activando tu versión Pro…';
         const { data, error } = await sb.functions.invoke('crear-suscripcion', {
           body: { plan, token: datos.token, correo: datos.payer?.email },
@@ -250,6 +252,7 @@ function crearVentana() {
       <p class="hint">Entra con tu correo para guardar tus cartas en la nube y usar Pro en cualquier dispositivo. Te enviaremos un enlace para entrar, sin contraseña.</p>
       <label for="cuentaCorreo">Correo</label>
       <input id="cuentaCorreo" type="email" autocomplete="email" inputmode="email" required>
+      <label class="cuenta-acepto"><input type="checkbox" id="cuentaAcepto1"> <span>Acepto el <a href="./privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y los <a href="./terminos.html" target="_blank" rel="noopener">términos</a>.</span></label>
       <button class="btn" id="cuentaEnviar" type="button">Enviarme el enlace</button>
     </div>
     <div id="cuentaDentro" hidden>
@@ -271,6 +274,7 @@ function crearVentana() {
       </div>
       <div id="cuentaPago" hidden>
         <p style="margin:12px 0 4px"><b id="cuentaPagoTit"></b></p>
+        <label class="cuenta-acepto"><input type="checkbox" id="cuentaAcepto2"> <span>Acepto el <a href="./privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y los <a href="./terminos.html" target="_blank" rel="noopener">términos</a>.</span></label>
         <div id="cuentaTarjeta"></div>
         <p class="hint">Los datos de tu tarjeta van directo a Mercado Pago; la app no los ve ni los guarda. Se cobra hoy y luego cada periodo hasta que canceles.</p>
         <button class="btn-ghost" id="cuentaPagoVolver" type="button">Volver</button>
@@ -288,8 +292,9 @@ function crearVentana() {
   $('cuentaEnviar').onclick = async () => {
     correo = $('cuentaCorreo').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { $('cuentaNota').textContent = 'Escribe un correo válido.'; return; }
+    if (!$('cuentaAcepto1').checked) { $('cuentaNota').textContent = 'Para crear tu cuenta, marca la casilla del aviso de privacidad y los términos.'; return; }
     $('cuentaEnviar').disabled = true; $('cuentaNota').textContent = 'Enviando…';
-    const { error } = await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname } });
+    const { error } = await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname, data: { acepto_terminos: new Date().toISOString() } } });
     $('cuentaEnviar').disabled = false;
     if (error) { $('cuentaNota').textContent = /rate|seconds/i.test(error.message) ? 'Espera un momento antes de pedir otro correo.' : 'No se pudo enviar el correo. Revisa la dirección.'; return; }
     $('cuentaNota').textContent = 'Listo. Abre el enlace que te llegó al correo desde este mismo teléfono o computadora (revisa también la carpeta de spam).';

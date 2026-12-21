@@ -1,15 +1,17 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v26-prueba';
+const VERSION = 'v27-prueba';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
   './index.html',
   './numerologia.html',
+  './privacidad.html',
+  './terminos.html',
   './manifest.webmanifest',
   './fonts/fuentes.css',
   './tema.css',
-  './cuenta.v26.js',
+  './cuenta.v27.js',
   './lib/supabase/supabase.js',
   './fonts/instrumentserif-normal-latin.woff2',
   './fonts/instrumentserif-normal-latin-ext.woff2',
@@ -53,8 +55,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // La página: primero internet (para ver cambios), si no hay, la copia guardada.
   if (req.mode === 'navigate') {
-    // Cada página se guarda con su propio nombre (index.html o numerologia.html).
-    const pagina = /\/numerologia\.html$/.test(new URL(req.url).pathname) ? './numerologia.html' : './index.html';
+    // Cada página se guarda con su propio nombre (index.html, numerologia.html, privacidad.html o terminos.html).
+    const m = new URL(req.url).pathname.match(/\/(numerologia|privacidad|terminos)\.html$/);
+    const pagina = m ? `./${m[1]}.html` : './index.html';
     e.respondWith(fetch(req).then(r => {
       if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(pagina, copia)); }
       return r;
