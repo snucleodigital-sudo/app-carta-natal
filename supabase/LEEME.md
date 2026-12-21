@@ -10,8 +10,10 @@ Proyecto Supabase: `bodwcqgqqiuprrlxlxbb` (organización «Núcleo Astrologico»
 - `functions/revisar-suscripcion`: pregunta a Mercado Pago el estado al entrar (por si el aviso no llega).
 - `migrations/004_textos_pro_y_tarjeta.sql`: tabla `textos_pro` (textos extendidos, solo para Pro vía
   `textos_pro_todos()`) y ajuste `mp_public_key` (clave pública de Mercado Pago que usa el formulario).
-  Los 2.472 textos se cargaron el 20-dic-2026. Para actualizarlos hay que volver a cargarlos desde el
-  enciclopedia-pro.json nuevo (función temporal de carga; ver historial del hilo «Activar el cobro de la versión Pro»).
+  Actualizados el 21-dic-2026 (v32, 3.987 textos). Para actualizarlos, con el enciclopedia-pro.json nuevo ya subido a cielo,
+  en SQL Editor: `create extension if not exists http with schema extensions;` → insert ... select de
+  `jsonb_each(content::jsonb->'temas')` de `extensions.http_get('https://cielo.nucleodigital.studio/data/enciclopedia-pro.json')`
+  con `on conflict (ruta) do update` → `drop extension http;`.
 - `functions/mp-aviso`: recibe los avisos de Mercado Pago y actualiza `suscripciones`.
   Dirección para configurar en Mercado Pago > Webhooks (evento «Planes y suscripciones»):
   `https://bodwcqgqqiuprrlxlxbb.supabase.co/functions/v1/mp-aviso`
