@@ -416,7 +416,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 
 <script type="module">
 import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Engine + datos de la NASA/JPL
-import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v28.js';
+import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v29.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4
@@ -1090,7 +1090,7 @@ function llenarForm(p){$('nombre').value=p.ejemplo?'':p.nombre;$('fecha').value=
   if(!p.ejemplo&&p.lugar.manual){modoCoords(true);$('cLat').value=p.lugar.lat;$('cLon').value=p.lugar.lon;$('cNom').value=/°/.test(p.lugar.name)?'':p.lugar.name;leerCoords();sel=p.lugar}
   else{sel=p.ejemplo?null:p.lugar;$('lugar').value=p.ejemplo?'':lugarLabel(p.lugar)}$('offset').value=p.offsetManual!=null?fmtOff(p.offsetManual).slice(3).replace('−','-'):''}
 $('form').addEventListener('submit',e=>{e.preventDefault();const p=leerForm();if(typeof p==='string'){$('err').textContent=p;return}$('err').textContent='';
-  nuevaNatal(calcular(p));$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+  nuevaNatal(calcular(p));contar('carta');$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 $('toNew').onclick=()=>{$('form').reset();if(!$('coordBox').hidden)modoCoords(false);sel=null;$('hora').disabled=false;$('form').scrollIntoView({behavior:'smooth'});$('nombre').focus({preventScroll:true})};
 
 /* ===== Perfiles (en este dispositivo) ===== */
@@ -1129,6 +1129,13 @@ $('save').onclick=()=>{const p=leerForm();if(typeof p==='string'){$('err').textC
   subirCarta(nueva).then(m=>{if(m==='limite'){store.set('nucleo.perfiles',perfiles().filter(q=>q.id!==nueva.id));pintarPerfiles();$('err').textContent=`Has llegado a ${limite()} perfiles, el máximo de la versión gratuita.`}else if(m)$('err').textContent=m})};
 
 /* ===== Arranque ===== */
+// Contador de uso: solo totales por día, sin cookies ni datos personales (supabase/migrations/007).
+// Solo cuenta en la app oficial; el panel (estadisticas.html) puede apagarlo en los aparatos de la dueña.
+function contar(q){try{if(location.hostname!=='cielo.nucleodigital.studio'||store.get('nucleo.noContar',false))return;
+  fetch(CUENTAS.url+'/rest/v1/rpc/contar_uso',{method:'POST',keepalive:true,headers:{apikey:CUENTAS.clave,'Content-Type':'application/json'},body:JSON.stringify({que:q})}).catch(()=>{})}catch(e){}}
+{const hoy=new Date().toLocaleDateString('en-CA',{timeZone:'America/Mexico_City'});
+  if(store.get('nucleo.contadoDia','')!==hoy&&store.set('nucleo.contadoDia',hoy)){contar('persona');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)contar('persona_instalada')}
+  contar('apertura')}
 pintarPerfiles();
 // Cuentas: si cambia el plan (se hizo Pro, cerró sesión…) se recarga; si llegan cartas de la nube, se repintan.
 iniciarCuentas(qué=>{if(qué==='plan')location.reload();else if(qué==='persona'){if(actual)pintar(actual)}else pintarPerfiles()});
