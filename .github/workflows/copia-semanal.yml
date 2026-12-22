@@ -1,0 +1,45 @@
+# Copia de seguridad semanal y gratuita de la base de datos de Supabase (cuentas, cartas, suscripciones).
+# Corre cada lunes a las 3:00 (hora del centro de México) y también se puede lanzar a mano
+# (pestaña Actions > «Copia semanal de Supabase» > Run workflow).
+# Necesita un secreto del repositorio llamado SUPABASE_DB_URL con la cadena de conexión
+# «Session pooler» de Supabase (botón Connect), con la contraseña de la base de datos ya puesta.
+# La copia queda guardada 90 días como archivo descargable en cada ejecución (Artifacts).
+name: Copia semanal de Supabase
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Comprobar que existe el secreto
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "::error::Falta el secreto SUPABASE_DB_URL"; exit 1; fi
+
+      - name: Sacar la copia (pg_dump)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p copia
+          fecha=$(date -u +%Y-%m-%d)
+          docker run --rm -e DB_URL -v "$PWD/copia:/copia" postgres:17 \
+            sh -c 'pg_dump "$DB_URL" --format=custom --no-owner --no-privileges --schema=public --schema=auth --file=/copia/supabase.dump'
+          mv copia/supabase.dump "copia/supabase-$fecha.dump"
+          ls -la copia
+          test -s "copia/supabase-$fecha.dump"
+
+      - name: Guardar la copia
+        uses: actions/upload-artifact@v4
+        with:
+          name: copia-supabase-${{ github.run_number }}
+          path: copia/
+          retention-days: 90

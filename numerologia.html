@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora numerológica · Núcleo Astrológico</title>
+<meta name="description" content="Calculadora numerológica: sistema pitagórico o caldeo. Núcleo Astrológico.">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-v2.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="fonts/fuentes.css">
+<style>
+/* Mismos tokens de marca que index.html */
+:root{
+  --noche:#101B33; --crema:#F5EFE6; --dorado:#B8975A; --terracota:#B5654A; --salvia:#8FA396;
+  --bg:#F5EFE6; --surface:#FBF8F3; --fg:#101B33; --muted:#5B6275; --line:#D9D0C2; --accent:#9A7A41; --field:#FFFFFF;
+  --f-display:"Fraunces", "Cormorant Garamond", Georgia, serif;
+  --f-text:"Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1326; --surface:#121D36; --fg:#EFE8DC; --muted:#A3A9B8; --line:#26324F; --accent:#CDAE73; --field:#0E1730; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0B1326; --surface:#121D36; --fg:#EFE8DC; --muted:#A3A9B8; --line:#26324F; --accent:#CDAE73; --field:#0E1730; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.55 var(--f-text);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:760px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:20px 8px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brand svg{width:38px;height:38px;flex:none}
+.brand b{font:400 clamp(18px,4.6vw,21px)/1.05 var(--f-display);display:block}
+.brand small{display:block;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+.btn-ghost{white-space:nowrap;background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px;text-decoration:none;color:inherit;display:inline-block}
+.btn-ghost:hover{border-color:var(--accent)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-top:24px}
+.card h1{font-size:clamp(26px,4.4vw,36px);line-height:1.1}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px;margin:16px 0 4px}
+.seg button{border:0;background:none;border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:500;color:var(--muted);min-height:40px}
+.seg button[aria-checked=true]{background:var(--noche);color:var(--crema)}
+:root[data-theme="dark"] .seg button[aria-checked=true]{background:var(--dorado);color:var(--noche)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-checked=true]{background:var(--dorado);color:var(--noche)}}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media (min-width:620px){.grid{grid-template-columns:3fr 2fr}}
+.f{display:flex;flex-direction:column;gap:6px;min-width:0}
+label{font-size:12px;font-weight:500;color:var(--muted)}
+input[type=text],input[type=date]{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{background:var(--noche);color:var(--crema);border:0;border-radius:999px;padding:11px 20px;font-weight:500;cursor:pointer;min-height:44px}
+:root[data-theme="dark"] .btn{background:var(--dorado);color:var(--noche)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{background:var(--dorado);color:var(--noche)}}
+.err{color:var(--terracota);font-size:13px}
+.profiles{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 12px;background:var(--bg);font-size:13px;cursor:pointer;min-height:36px}
+.chip.on{border-color:var(--accent)}
+.chip .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 4px;font-size:15px;line-height:1}
+.quota{font-size:12px;color:var(--muted)}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:14px}
+
+/* Resultados */
+.sec{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:500;font-family:var(--f-text);margin:28px 0 10px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.num{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;overflow:hidden}
+.num::after{content:"";position:absolute;right:-26px;top:-26px;width:84px;height:84px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--dorado) 55%,transparent)}
+.num .t{font-size:12.5px;color:var(--muted);font-weight:500}
+.num .t small{font-size:11.5px;font-weight:400}
+.num .v{font:400 44px/1 var(--f-display);margin:8px 0 6px;color:var(--fg)}
+.num .v.maestro{color:var(--accent)}
+.num .c{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nums.cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:620px){.nums.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.vacio{color:var(--muted);font-size:13.5px;margin:0;grid-column:1/-1}
+.desglose{display:flex;flex-wrap:wrap;gap:14px 22px}
+.pal{display:flex;flex-direction:column;gap:4px}
+.letras{display:flex;gap:2px}
+.l{display:flex;flex-direction:column;align-items:center;min-width:22px;padding:4px 2px;border-radius:6px}
+.l b{font-weight:500;font-size:15px}
+.l i{font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.l.voc{background:color-mix(in srgb,var(--dorado) 16%,transparent)}
+.pal small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ley{font-size:12px;color:var(--muted);margin-top:10px}
+.ley span{display:inline-block;width:12px;height:12px;border-radius:3px;background:color-mix(in srgb,var(--dorado) 16%,transparent);vertical-align:-2px;margin-right:4px}
+.tabla{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+.tabla th,.tabla td{border:1px solid var(--line);padding:6px 4px;text-align:center}
+.tabla th{font-weight:600;color:var(--accent)}
+.tabla td{letter-spacing:.06em}
+details.ref{margin-top:24px}
+details.ref summary{cursor:pointer;font-size:13px;color:var(--muted)}
+details.ref .gridwrap{overflow-x:auto;margin-top:10px}
+</style>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Núcleo Astrológico, volver a la carta">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="none" stroke="#F2C97E" stroke-width="2.5"/>
+        <circle cx="60" cy="60" r="40" fill="none" stroke="#F2C97E" stroke-width="2" stroke-dasharray="3 5"/>
+        <path d="M60 20 C62.5 48 72 57.5 100 60 C72 62.5 62.5 72 60 100 C57.5 72 48 62.5 20 60 C48 57.5 57.5 48 60 20 Z" fill="#F2C97E"/>
+        <circle cx="60" cy="60" r="5" fill="#120A09"/>
+      </svg>
+      <span><b>Núcleo Astrológico</b><small>Numerología</small></span>
+    </a>
+    <a class="btn-ghost" href="./">Carta natal</a>
+  </header>
+
+  <form class="card" id="form" autocomplete="off" onsubmit="return false">
+    <h1>Tus <span class="script">números</span></h1>
+    <div class="seg" role="radiogroup" aria-label="Sistema">
+      <button type="button" role="radio" id="s-pit" aria-checked="true">Pitagórico</button>
+      <button type="button" role="radio" id="s-cal" aria-checked="false">Caldeo</button>
+    </div>
+    <div class="grid">
+      <div class="f"><label for="nombre">Nombre completo</label><input type="text" id="nombre" placeholder="Nombre y apellidos" maxlength="80" spellcheck="false"></div>
+      <div class="f"><label for="fecha">Fecha de nacimiento</label><input type="date" id="fecha" min="1800-01-01" max="2399-12-31"></div>
+      <div class="f"><label for="apodo">Otro nombre (apodo o nombre elegido)</label><input type="text" id="apodo" placeholder="Opcional, para comparar" maxlength="80" spellcheck="false"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="maestros" checked> Mantener números maestros (11, 22, 33)</label>
+    <div class="actions">
+      <button class="btn" id="save" type="button">Guardar perfil</button>
+      <span class="err" id="err" role="alert"></span>
+    </div>
+    <div class="profiles" id="profiles" aria-label="Perfiles guardados"></div>
+  </form>
+
+  <div aria-live="polite">
+    <h2 class="sec">Fecha de nacimiento</h2>
+    <div class="nums cuatro" id="numsFecha"></div>
+    <h2 class="sec">Nombre de nacimiento</h2>
+    <div class="nums cuatro" id="numsNombre"></div>
+    <h2 class="sec" id="desTit" hidden>Suma letra por letra</h2>
+    <div class="desglose" id="desglose"></div>
+    <p class="ley" id="ley" hidden><span></span>Vocales</p>
+    <div id="bloqueApodo" hidden>
+      <h2 class="sec" id="apodoTit">Otro nombre</h2>
+      <div class="nums" id="numsApodo"></div>
+      <h2 class="sec">Suma letra por letra</h2>
+      <div class="desglose" id="desgloseApodo"></div>
+    </div>
+
+    <div id="bloqueAnio" hidden>
+      <h2 class="sec" id="anioTit">Año personal</h2>
+      <div class="nums" id="numsAnio"></div>
+    </div>
+  </div>
+
+  <details class="ref"><summary>Ver la tabla de letras</summary><div class="gridwrap" id="tabla"></div></details>
+</div>
+
+<script>
+'use strict';
+/* Valores de cada letra. Ñ cuenta como N y las tildes se ignoran (Á = A). */
+const SISTEMAS = {
+  pit: {nombre:'Pitagórico', v:{A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,I:9,J:1,K:2,L:3,M:4,N:5,O:6,P:7,Q:8,R:9,S:1,T:2,U:3,V:4,W:5,X:6,Y:7,Z:8}},
+  cal: {nombre:'Caldeo',     v:{A:1,B:2,C:3,D:4,E:5,F:8,G:3,H:5,I:1,J:1,K:2,L:3,M:4,N:5,O:7,P:8,Q:1,R:2,S:3,T:4,U:6,V:6,W:6,X:5,Y:1,Z:7}}
+};
+const VOCALES = new Set(['A','E','I','O','U']);
+const $ = id => document.getElementById(id);
+let sis = localStorage.getItem('nucleo.numSistema') === 'cal' ? 'cal' : 'pit';
+
+const sumaDig = n => String(n).split('').reduce((a, d) => a + +d, 0);
+const esMaestro = n => $('maestros').checked && (n === 11 || n === 22 || n === 33);
+/* Reduce a una cifra (o a un maestro) y devuelve la cadena: [34, 7] */
+function reducir(n){
+  const pasos = [n];
+  while (n > 9 && !esMaestro(n)) { n = sumaDig(n); pasos.push(n); }
+  return pasos;
+}
+const fin = p => p[p.length - 1];
+const cadena = p => p.join(' → ');
+
+/* Letras normalizadas, palabra por palabra. Y es vocal si no va junto a otra vocal. */
+function palabras(txt){
+  const limpio = txt.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  return limpio.split(/[^A-Z]+/).filter(Boolean).map(w => w.split('').map((ch, i) => {
+    let voc = VOCALES.has(ch);
+    if (ch === 'Y') voc = !VOCALES.has(w[i - 1]) && !VOCALES.has(w[i + 1]);
+    return {ch, voc, val: SISTEMAS[sis].v[ch]};
+  }));
+}
+
+function tarjeta(t, pasos, extra){
+  const v = fin(pasos);
+  const c = extra != null ? extra : (pasos.length > 1 ? cadena(pasos) : '');
+  return `<div class="num"><div class="t">${t}</div><div class="v${v > 9 ? ' maestro' : ''}">${v}</div><div class="c">${c || '&nbsp;'}</div></div>`;
+}
+
+/* Calcula los números de un nombre y los pinta en sus cajas. Devuelve la Expresión (o null). */
+function numerosNombre(txt, idNums, idDes, comparar){
+  const ps = palabras(txt), letras = ps.flat();
+  if (!letras.length) return null;
+  const tot = f => letras.filter(f).reduce((a, l) => a + l.val, 0);
+  const r = {exp: reducir(tot(() => true)), alma: reducir(tot(l => l.voc)), pers: reducir(tot(l => !l.voc))};
+  /* Si comparamos con el nombre de nacimiento, se indica su número debajo */
+  const pie = k => [r[k].length > 1 ? cadena(r[k]) : '', comparar ? `nacimiento ${fin(comparar[k])}` : ''].filter(Boolean).join(' · ');
+  $(idNums).innerHTML = tarjeta('Expresión', r.exp, pie('exp'))
+    + tarjeta('Alma (vocales)', r.alma, pie('alma'))
+    + tarjeta('Personalidad (consonantes)', r.pers, pie('pers'));
+  $(idDes).innerHTML = ps.map(w => {
+    const s = w.reduce((a, l) => a + l.val, 0);
+    return `<div class="pal"><div class="letras">${w.map(l => `<span class="l${l.voc ? ' voc' : ''}"><b>${l.ch}</b><i>${l.val}</i></span>`).join('')}</div><small>= ${cadena(reducir(s))}</small></div>`;
+  }).join('');
+  return r;
+}
+function calcNombre(){
+  const r = numerosNombre($('nombre').value, 'numsNombre', 'desglose');
+  if (!r) {
+    $('numsNombre').innerHTML = '<p class="vacio">Escribe un nombre para ver sus números.</p>';
+    $('desglose').innerHTML = '';
+  }
+  $('desTit').hidden = $('ley').hidden = !r;
+  const ra = numerosNombre($('apodo').value, 'numsApodo', 'desgloseApodo', r);
+  $('bloqueApodo').hidden = !ra;
+  if (ra) $('apodoTit').textContent = 'Otro nombre: ' + $('apodo').value.trim();
+  return r ? r.exp : null;
+}
+
+/* Números de la fecha. Devuelve el Camino de vida (o null). */
+function calcFecha(){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($('fecha').value);
+  if (!m) {
+    $('numsFecha').innerHTML = '<p class="vacio">Elige una fecha para ver sus números.</p>';
+    $('bloqueAnio').hidden = true; return null;
+  }
+  const [a, me, d] = [+m[1], +m[2], +m[3]];
+  const rd = reducir(d), rm = reducir(me), ra = reducir(a);
+  /* Camino de vida: se reduce día, mes y año por separado y luego se suman */
+  const cv = reducir(fin(rd) + fin(rm) + fin(ra));
+  /* Actitud: día + mes */
+  const act = reducir(d + me);
+  $('numsFecha').innerHTML = tarjeta('Camino de vida', cv, `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`)
+    + tarjeta('Actitud', act, `${d} + ${me} = ${cadena(act)}`)
+    + tarjeta('Generación', ra)
+    + tarjeta('Don', rd);
+  /* Año personal con los dos métodos */
+  const hoy = new Date().getFullYear(), rh = reducir(hoy);
+  const ap = reducir(fin(rd) + fin(rm) + fin(rh));
+  const ap2 = reducir(fin(rh) + fin(cv));
+  $('anioTit').textContent = 'Año personal ' + hoy;
+  $('numsAnio').innerHTML = tarjeta('Día + mes + año', ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`)
+    + tarjeta('Año + camino de vida', ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`);
+  $('bloqueAnio').hidden = false;
+  return cv;
+}
+
+/* Madurez = Expresión + Camino de vida: va como cuarto número del nombre */
+function calcMadurez(exp, cv){
+  if (!exp || !cv) return;
+  const ma = reducir(fin(exp) + fin(cv));
+  $('numsNombre').insertAdjacentHTML('beforeend', tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`));
+}
+
+function tabla(){
+  const v = SISTEMAS[sis].v, max = sis === 'cal' ? 8 : 9, cols = [];
+  for (let n = 1; n <= max; n++) cols.push(Object.keys(v).filter(k => v[k] === n).join(' '));
+  $('tabla').innerHTML = `<table class="tabla"><caption class="ley" style="caption-side:bottom;text-align:left">Sistema ${SISTEMAS[sis].nombre}. La Ñ cuenta como N.</caption><tr>${cols.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr><tr>${cols.map(c => `<td>${c}</td>`).join('')}</tr></table>`;
+}
+
+function todo(){
+  $('s-pit').setAttribute('aria-checked', sis === 'pit');
+  $('s-cal').setAttribute('aria-checked', sis === 'cal');
+  const exp = calcNombre();
+  calcMadurez(exp, calcFecha());
+  tabla();
+}
+function elegir(s){ sis = s; localStorage.setItem('nucleo.numSistema', s); todo(); }
+$('s-pit').onclick = () => elegir('pit');
+$('s-cal').onclick = () => elegir('cal');
+document.querySelector('.seg').addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { elegir(sis === 'pit' ? 'cal' : 'pit'); $(sis === 'pit' ? 's-pit' : 's-cal').focus(); }
+});
+['nombre', 'fecha', 'apodo', 'maestros'].forEach(id => $(id).addEventListener('input', () => { todo(); marcar(); }));
+
+/* ===== Perfiles (en este dispositivo). Mismo plan que la carta: 'pro' = ilimitados; 'gratis' = 3 ===== */
+const PLANES = { actual:'pro', limite:{ gratis:3, pro:Infinity } };
+const limite = () => PLANES.limite[PLANES.actual];
+const CLAVE = 'nucleo.numPerfiles';
+function perfiles(){ try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; } }
+function guardar(ps){ try { localStorage.setItem(CLAVE, JSON.stringify(ps)); return true; } catch { return false; } }
+function marcar(){
+  const n = $('nombre').value.trim(), f = $('fecha').value;
+  document.querySelectorAll('#profiles .chip').forEach(c => c.classList.toggle('on', c.dataset.n === n && c.dataset.f === f));
+}
+function pintarPerfiles(){
+  const ps = perfiles(), box = $('profiles'); box.replaceChildren();
+  if (!ps.length) {
+    const s = document.createElement('span'); s.className = 'quota';
+    s.textContent = isFinite(limite()) ? `Guarda hasta ${limite()} perfiles gratis en este dispositivo.` : 'Guarda todos los perfiles que quieras en este dispositivo.';
+    box.appendChild(s); return;
+  }
+  ps.forEach(p => {
+    const c = document.createElement('span'); c.className = 'chip'; c.tabIndex = 0; c.setAttribute('role', 'button');
+    c.dataset.n = p.nombre; c.dataset.f = p.fecha || ''; c.textContent = p.nombre;
+    c.onclick = () => { $('nombre').value = p.nombre; $('fecha').value = p.fecha || ''; $('apodo').value = p.apodo || ''; $('err').textContent = ''; todo(); marcar(); };
+    c.onkeydown = e => { if (e.key === 'Enter') c.click(); };
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
+    x.setAttribute('aria-label', `Quitar perfil ${p.nombre}`);
+    x.onclick = e => { e.stopPropagation(); guardar(perfiles().filter(q => q.id !== p.id)); pintarPerfiles(); };
+    c.appendChild(x); box.appendChild(c);
+  });
+  const q = document.createElement('span'); q.className = 'quota';
+  q.innerHTML = isFinite(limite()) ? `${ps.length} de ${limite()} perfiles · ilimitados con Pro` : `${ps.length} ${ps.length === 1 ? 'perfil' : 'perfiles'}`;
+  box.appendChild(q); marcar();
+}
+$('save').onclick = () => {
+  const nombre = $('nombre').value.trim(), fecha = $('fecha').value, apodo = $('apodo').value.trim();
+  if (!nombre) { $('err').textContent = 'Escribe un nombre para guardarlo.'; $('nombre').focus(); return; }
+  const ps = perfiles();
+  const igual = ps.find(p => p.nombre === nombre && (p.fecha || '') === fecha);
+  if (igual) {
+    /* Mismo perfil: solo se actualiza el otro nombre */
+    if ((igual.apodo || '') === apodo) { $('err').textContent = 'Este perfil ya está guardado.'; return; }
+    igual.apodo = apodo; guardar(ps); $('err').textContent = 'Perfil actualizado.'; pintarPerfiles(); return;
+  }
+  if (ps.length >= limite()) { $('err').textContent = `Has llegado a ${limite()} perfiles, el máximo de la versión gratuita. Con Pro podrás guardar todos los que quieras.`; return; }
+  ps.push({ id: Date.now().toString(36), nombre, fecha, apodo });
+  if (!guardar(ps)) { $('err').textContent = 'Este navegador no permite guardar datos.'; return; }
+  $('err').textContent = ''; pintarPerfiles();
+};
+pintarPerfiles();
+todo();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
