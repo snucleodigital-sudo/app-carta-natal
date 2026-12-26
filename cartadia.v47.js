@@ -1,9 +1,9 @@
 /* ===== Tu carta del día =====
    Una carta al azar por día, la misma hasta la medianoche del dispositivo. Los textos vienen de data/tarot.json
    (herramientas/importar_tarot.py). La sección no aparece hasta que los 22 arcanos mayores tienen texto, y solo
-   salen cartas con texto. Al cambiar este archivo, cambia su nombre en diario.v45.js y sw.js. */
+   salen cartas con texto. Al cambiar este archivo, cambia su nombre en diario.v47.js y sw.js. */
 import { CARTAS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
-import { CUENTAS, abrirCuenta, cargarTextosPro } from './cuenta.v36.js';
+import { CUENTAS, abrirCuenta, cargarTextosPro, enlaceYaPro } from './cuenta.v46.js';
 import { abrirTarjeta, letraQueQuepa, COLOR, LETRA } from './tarjeta.v40.js';
 import { parrafo } from './guardar.v41.js';
 
@@ -42,7 +42,7 @@ export async function iniciarCartaDia({ caja, hoy, esPro, enDiario, alDiario }) 
     if (claves.length) { const u = el('ul', 'en-claves'); u.append(...claves.map(c => el('li', '', c))); tx.appendChild(u); }
     if (t.p) {
       if (esPro() && pro[t.clave]) { const d = el('details', 'cd-mas'); d.append(el('summary', '', 'Leer más'), ...pro[t.clave].split('\n').filter(l => l.trim()).map(renglon)); tx.appendChild(d); }
-      else if (!esPro() && CUENTAS.activa) tx.appendChild(boton('enlace', 'Leer más con Pro', abrirCuenta));
+      else if (!esPro() && CUENTAS.activa) tx.append(boton('enlace', 'Leer más con Pro', abrirCuenta), enlaceYaPro());
     }
     const ya = enDiario(dia), ac = el('div', 'cd-acc');
     ac.append(boton('btn', 'Compartir', () => compartir(k, carta.inv, frase, claves)), boton('btn-ghost', ya ? 'Ver en mi diario' : 'Llevar a mi diario', () => alDiario(carta.id, carta.inv, enDiario(dia))));

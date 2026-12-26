@@ -267,7 +267,7 @@ function crearVentana() {
     <form method="dialog" class="cuenta-cerrar"><button class="x" aria-label="Cerrar">×</button></form>
     <h2 id="cuentaTit">Tu cuenta</h2>
     <div id="cuentaFuera">
-      <p class="hint">Entra con tu correo para guardar tus cartas en la nube y usar Pro en cualquier dispositivo. Te enviaremos un enlace para entrar, sin contraseña.</p>
+      <p class="hint">Entra con tu correo para guardar tus cartas en la nube y usar Pro en cualquier dispositivo. Te enviaremos un enlace para entrar, sin contraseña. Si ya tienes Pro, usa el mismo correo.</p>
       <label for="cuentaCorreo">Correo</label>
       <input id="cuentaCorreo" type="email" autocomplete="email" inputmode="email" required>
       <label class="cuenta-acepto"><input type="checkbox" id="cuentaAcepto1"> <span>Acepto el <a href="./privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y los <a href="./terminos.html" target="_blank" rel="noopener">términos</a>.</span></label>
@@ -346,6 +346,7 @@ function crearVentana() {
 function pintarVentana() {
   const $ = id => document.getElementById(id);
   if (!$('cuentaDlg')) return;
+  document.documentElement.classList.toggle('con-sesion', !!usuario);
   $('cuentaFuera').hidden = !!usuario; $('cuentaDentro').hidden = !usuario;
   if (usuario) {
     const pro = planInicial() === 'pro';
@@ -391,6 +392,13 @@ export function abrirCuenta() {
   const d = document.getElementById('cuentaDlg'); if (!d) return;
   document.getElementById('cuentaNota').textContent = '';
   pintarVentana(); d.showModal();
+}
+
+/** «¿Ya tienes Pro? Inicia sesión», para poner junto a los candados. Se oculta solo si ya hay sesión. */
+export function enlaceYaPro() {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'ya-pro'; b.textContent = '¿Ya tienes Pro? Inicia sesión'; b.onclick = abrirCuenta;
+  return b;
 }
 
 /** Arranca las cuentas. cambio('plan'|'perfiles') avisa a la app para que se actualice. */

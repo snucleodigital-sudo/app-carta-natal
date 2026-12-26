@@ -3,8 +3,8 @@
    exacto de ese día. Sin cuenta vive en el dispositivo; con cuenta, también en la tabla «diario» de Supabase (SQL 010).
    Al cambiar este archivo, cambia su nombre en diario.html y sw.js. */
 import { CARTAS, GRUPOS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
-import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta } from './cuenta.v36.js';
-import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v45.js';
+import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta, enlaceYaPro } from './cuenta.v46.js';
+import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v47.js';
 import SwissEph from './lib/motor/motor.js';
 
 const $ = id => document.getElementById(id), K = 'nucleo.diario', KB = 'nucleo.diarioBorrador', LIMITE = 10;
@@ -96,7 +96,7 @@ function pintarRepetidas(l) {
   const box = $('rep'), n = new Map(); l.forEach(t => new Set(t.cartas.map(k => k.id).filter(Boolean)).forEach(id => n.set(id, (n.get(id) || 0) + 1)));
   const top = [...n].filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 3); box.hidden = !top.length; box.replaceChildren(); if (!top.length) return;
   box.appendChild(el('h2', '', 'Lo que se repite'));
-  if (!esPro()) { const p = el('p', 'd-nota', 'Hay cartas que vuelven en tus tiradas. Verlas es parte de la versión Pro. '), b = el('button', '', 'Hazte Pro'); b.type = 'button'; b.onclick = abrirCuenta; p.append(b); box.appendChild(p); return; }
+  if (!esPro()) { const p = el('p', 'd-nota', 'Hay cartas que vuelven en tus tiradas. Verlas es parte de la versión Pro. '), b = el('button', '', 'Hazte Pro'); b.type = 'button'; b.onclick = abrirCuenta; p.append(b); box.append(p, enlaceYaPro()); return; }
   for (const [id, veces] of top) {
     const f = el('div', 'rep-f'), tx = el('div'), fases = {}; f.innerHTML = svgCarta(id);
     l.filter(t => t.cartas.some(k => k.id === id) && t.cielo).forEach(t => fases[t.cielo.fase] = (fases[t.cielo.fase] || 0) + 1);
