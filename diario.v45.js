@@ -172,7 +172,7 @@ $('borrar').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.d
 $('dorso').innerHTML = svgDorso(); pintarLista();
 const b0 = leer(KB, null); if (b0?.t?.cartas) abrir(b0.t, b0.esNueva);   // lo que quedó a medias
 iniciarCartaDia({ caja: $('cartaDia'), hoy: () => isoLocal(new Date()), esPro, enDiario: dia => mias().find(t => t.cdd === dia) || null,
-  alDiario: (id, ya) => ya ? abrir(ya) : nuevaTirada({ ...vacia(), cdd: isoLocal(new Date()), preg: 'Mi carta del día', forma: 'una', cartas: [{ id, inv: false, lugar: '' }] }) }).then(f => { pintarCartaDia = f; });
+  alDiario: (id, inv, ya) => ya ? abrir(ya) : nuevaTirada({ ...vacia(), cdd: isoLocal(new Date()), preg: 'Mi carta del día', forma: 'una', cartas: [{ id, inv: !!inv, lugar: '' }] }) }).then(f => { pintarCartaDia = f; });
 motor.then(() => { if (act) pintarCielo(); }).catch(() => {});
 if (CUENTAS.activa) {
   iniciarCuentas(q => { if (q === 'plan') location.reload(); });
