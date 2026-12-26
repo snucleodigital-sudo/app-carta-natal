@@ -6,7 +6,7 @@
    cartas guardadas en la nube y Pro solo para quien tiene la suscripción activa. */
 export const CUENTAS = {
   activa: true,
-  cobro: true,   // false = cuentas sí, pero todos Pro y sin botón de pago (regla mientras no se cobre)
+  cobro: true,    // false = cuentas sí, pero todos Pro y sin botón de pago (regla mientras no se cobre)
   url: 'https://bodwcqgqqiuprrlxlxbb.supabase.co',
   clave: 'sb_publishable_eZeqB9jdPuPWMR6i7KIQZw_Bk51mswJ', // clave pública: se puede ver en el navegador
   precios: { mensual: 79, anual: 599 },                     // MXN; los que se cobran de verdad están en el servidor
@@ -22,7 +22,7 @@ export function planInicial() {
   return leer(K_PLAN, 'gratis') === 'pro' ? 'pro' : 'gratis';
 }
 
-let sb = null, usuario = null, alCambiar = () => {}, suscripcion = null, regalo = null;
+let sb = null, usuario = null, alCambiar = () => {}, suscripcion = null, regalo = null, promo = false;
 const K_AVISO_REGALO = 'nucleo.avisoRegalo';
 
 /* ---------- La persona: nombre y foto (se guardan en su cuenta) ---------- */
@@ -121,6 +121,7 @@ async function revisarPlan(preguntarMP = false) {
     const r = await sb.from('regalos').select('hasta').maybeSingle();
     regalo = r.error ? null : (r.data || null);
   }
+  if (promo) pro = true;   // promoción: Pro libre para todos hoy
   const antes = planInicial(), ahora = pro ? 'pro' : 'gratis';
   escribir(K_PLAN, ahora);
   if (antes !== ahora) alCambiar('plan');
@@ -245,8 +246,8 @@ export async function cargarTextosPro(alLlegar) {
   } catch { /* sin caché */ }
   if (guardado && Date.now() - guardado.fecha < 864e5) return;
   // Espera a que haya sesión (la app arranca antes que Supabase).
-  for (let i = 0; i < 40 && !(sb && usuario); i++) await new Promise(r => setTimeout(r, 250));
-  if (!sb || !usuario) return;
+  for (let i = 0; i < 40 && !(sb && (usuario || promo)); i++) await new Promise(r => setTimeout(r, 250));
+  if (!sb || !(usuario || promo)) return;
   const { data, error } = await sb.rpc('textos_pro_todos');
   if (error || !data) return;
   alLlegar(data);
@@ -401,6 +402,12 @@ export async function iniciarCuentas(cambio) {
   try { await cargarSupabase(); } catch { console.warn('Sin conexión: cuentas no disponibles'); return; }
   sb = window.supabase.createClient(CUENTAS.url, CUENTAS.clave, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' } });
   crearVentana();
+  // Promoción del día (se enciende y apaga en Supabase: ajuste pro_libre_hasta).
+  try { const r = await sb.rpc('promo_activa'); promo = !r.error && r.data === true; } catch { promo = false; }
+  if (promo && CUENTAS.cobro) {
+    if (planInicial() !== 'pro') { escribir(K_PLAN, 'pro'); alCambiar('plan'); }
+    avisoPromo();
+  }
   const vueltaDePago = new URLSearchParams(location.search).has('pago');
   sb.auth.onAuthStateChange((ev, s) => {
     const nuevo = s?.user ?? null, cambioUsuario = (nuevo?.id ?? null) !== (usuario?.id ?? null);
@@ -409,7 +416,7 @@ export async function iniciarCuentas(cambio) {
     pintarVentana();
     // Sin sesión no hay Pro (por ejemplo, si la sesión caducó).
     if (!usuario && persona().nombre) guardarPersonaLocal({});
-    if (CUENTAS.cobro && !usuario && planInicial() === 'pro') { borrarTextosPro(); escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
+    if (CUENTAS.cobro && !usuario && !promo && planInicial() === 'pro') { borrarTextosPro(); escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
     if (cambioUsuario && usuario) {
       setTimeout(async () => {   // fuera del aviso de Supabase, como pide su documentación
         await revisarPlan(true); await sincronizarCartas(); pintarVentana();
@@ -428,4 +435,30 @@ export async function iniciarCuentas(cambio) {
     // Mercado Pago avisa al servidor en unos segundos: se revisa varias veces.
     for (const ms of [1500, 5000, 12000]) setTimeout(() => revisarPlan(true), ms);
   }
+}
+
+/* ---------- Para el asistente de IA ---------- */
+/** Cliente de Supabase y persona con sesión (null si no ha entrado). */
+export const sesion = () => ({ sb, usuario });
+/** Espera a que Supabase arranque (máx. ~5 s). */
+export async function esperarSesion() {
+  for (let i = 0; i < 20 && !sb; i++) await new Promise(r => setTimeout(r, 250));
+  return { sb, usuario };
+}
+
+/* ---------- Aviso de la promoción (Pro libre hoy) ---------- */
+function avisoPromo() {
+  if (document.getElementById('avisoPromo')) return;
+  const a = document.createElement('div');
+  a.id = 'avisoPromo'; a.setAttribute('role', 'status');
+  a.style.cssText = 'margin:10px auto 0;max-width:640px;padding:12px 16px;border:1px solid var(--dorado,#F2C97E);border-radius:6px;text-align:center;font-size:15px;line-height:1.45;background:rgba(242,201,126,.08)';
+  const t = document.createElement('p'); t.style.margin = '0';
+  t.innerHTML = '<b>Solo por hoy, la versión Pro está libre para todos.</b> Crea tu cuenta hoy y llévate un mes de Pro gratis.';
+  a.appendChild(t);
+  if (!usuario) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.marginTop = '10px';
+    b.textContent = 'Crear mi cuenta'; b.addEventListener('click', abrirCuenta); a.appendChild(b);
+  }
+  const main = document.querySelector('main') || document.body;
+  main.insertBefore(a, main.firstChild);
 }

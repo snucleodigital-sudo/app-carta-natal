@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v28-prueba';
+const VERSION = 'v37';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -11,7 +11,8 @@ const ARCHIVOS = [
   './manifest.webmanifest',
   './fonts/fuentes.css',
   './tema.css',
-  './cuenta.v28.js',
+  './cuenta.v36.js',
+  './asistente.v36.js',
   './lib/supabase/supabase.js',
   './fonts/instrumentserif-normal-latin.woff2',
   './fonts/instrumentserif-normal-latin-ext.woff2',
@@ -30,10 +31,9 @@ const ARCHIVOS = [
   './icons/icono-192-v2.png',
   './icons/icono-512-v2.png',
   './icons/icono-maskable-512-v2.png',
-  './lib/swisseph/src/swisseph.js',
-  './lib/swisseph/wasm/swisseph.js',
-  './lib/swisseph/wasm/swisseph.wasm',
-  './lib/swisseph/wasm/swisseph.data.wasm',
+  './lib/motor/motor.js',
+  './lib/motor/astronomy.min.js',
+  './lib/motor/quiron.js',
   './data/ciudades.txt',
   './data/enciclopedia.json'
 ];
