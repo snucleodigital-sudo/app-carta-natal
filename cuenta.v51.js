@@ -23,7 +23,7 @@ export function planInicial() {
 }
 
 let sb = null, usuario = null, alCambiar = () => {}, suscripcion = null, regalo = null, promo = false;
-const K_AVISO_REGALO = 'nucleo.avisoRegalo';
+const K_AVISO_REGALO = 'nucleo.avisoRegalo', K_CUPON = 'nucleo.cupon';
 
 /* ---------- La persona: nombre y foto (se guardan en su cuenta) ---------- */
 /** Nombre para el saludo «Hola, …» (vacío si no ha entrado o no lo ha puesto). */
@@ -128,7 +128,7 @@ async function revisarPlan(preguntarMP = false) {
   avisoFinRegalo(pro);
 }
 
-/** Una sola vez: «tu mes de prueba terminó», con «Hazte Pro» o «Seguir en la versión gratuita». */
+/** Una sola vez: «tu Pro de regalo terminó», con «Hazte Pro» o «Seguir en la versión gratuita». */
 function avisoFinRegalo(pro) {
   if (pro || !regalo?.hasta || new Date(regalo.hasta) > new Date()) return;
   if (leer(K_AVISO_REGALO, '') === regalo.hasta) return;
@@ -138,6 +138,73 @@ function avisoFinRegalo(pro) {
   document.getElementById('cuentaFin').hidden = false;
   document.getElementById('cuentaNota').textContent = '';
   if (!d.open) d.showModal();
+}
+
+/* ---------- Cupones ----------
+   Los crea la administradora en cupones.html. De acceso gratis: abren Pro al momento. De descuento: bajan
+   el precio al contratar. El servidor decide siempre si valen (SQL 015 y función crear-suscripcion).
+   Con un enlace «…/?cupon=CODIGO» el código queda escrito, aunque haya que entrar primero con el correo. */
+let cupon = null;   // cupón de descuento aceptado: { codigo, porcentaje, planes }
+const MOTIVOS_CUPON = {
+  no_existe: 'No encontramos ese cupón. Revisa que esté bien escrito.',
+  vencido: 'Ese cupón ya no está vigente.',
+  usado: 'Ya usaste ese cupón.',
+  agotado: 'Ese cupón ya se usó todas las veces disponibles.',
+  ya_paga: 'Ya tienes una suscripción Pro activa, así que no necesitas el cupón.',
+  espera: 'Son muchos intentos seguidos. Prueba de nuevo en una hora.',
+  sesion: 'Entra a tu cuenta para usar el cupón.',
+};
+const sinFin = f => new Date(f).getFullYear() >= 2090;   // regalo sin fecha de fin
+const sirveEn = plan => !!cupon && (cupon.planes === 'ambos' || cupon.planes === plan);
+function precioDe(plan) {
+  const p = CUENTAS.precios[plan];
+  return sirveEn(plan) ? Math.round(p * (100 - cupon.porcentaje) / 100) : p;   // misma cuenta que en el servidor
+}
+function pintarPrecios() {
+  document.querySelectorAll('#cuentaPro [data-plan]').forEach(b => {
+    const plan = b.dataset.plan, fin = plan === 'anual' ? 'MXN al año' : 'MXN al mes';
+    b.replaceChildren();
+    if (sirveEn(plan)) {
+      const antes = document.createElement('s'); antes.textContent = CUENTAS.precios[plan];
+      antes.setAttribute('aria-label', `antes ${CUENTAS.precios[plan]},`); antes.style.cssText = 'opacity:.7;margin-right:8px';
+      b.append(antes);
+    }
+    b.append(`${precioDe(plan)} ${fin}`);
+  });
+}
+async function aplicarCupon() {
+  const $ = id => document.getElementById(id), nota = $('cuentaNota'), codigo = $('cuentaCuponCodigo').value.trim();
+  if (!codigo) { nota.textContent = 'Escribe el código de tu cupón.'; return; }
+  $('cuentaCuponUsar').disabled = true; nota.textContent = 'Revisando tu cupón…';
+  const { data, error } = await sb.rpc('canjear_cupon', { codigo_escrito: codigo });
+  $('cuentaCuponUsar').disabled = false;
+  if (error || !data) { nota.textContent = 'No se pudo revisar el cupón. Inténtalo de nuevo en un momento.'; return; }
+  escribir(K_CUPON, '');
+  if (!data.ok) { nota.textContent = MOTIVOS_CUPON[data.motivo] || 'Ese cupón no se puede usar.'; return; }
+  $('cuentaCupon').open = false; $('cuentaCuponCodigo').value = '';
+  if (data.tipo === 'gratis') {
+    const msg = sinFin(data.hasta) ? '¡Listo! Tu cupón abrió la versión Pro.'
+      : `¡Listo! Tu cupón abrió la versión Pro hasta el ${new Date(data.hasta).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+    try { sessionStorage.setItem('nucleo.bienvenidaPro', msg); } catch { /* nada */ }
+    $('cuentaFin').hidden = true;
+    await revisarPlan(false); pintarVentana(); nota.textContent = msg;   // si era gratuita, la app se recarga ya como Pro
+    return;
+  }
+  cupon = data; pintarPrecios();
+  const donde = { ambos: '', mensual: ' en el plan mensual', anual: ' en el plan anual' }[data.planes];
+  nota.textContent = planInicial() === 'pro'
+    ? `Tu cupón vale ${data.porcentaje} % de descuento${donde}. Ya tienes Pro abierto: guarda el código y úsalo cuando vayas a contratar.`
+    : `Cupón aplicado: ${data.porcentaje} % de descuento${donde}, mientras mantengas tu suscripción.`;
+}
+/** Deja escrito el cupón que llegó por enlace y abre la cuenta para usarlo. */
+function ofrecerCupon() {
+  const codigo = leer(K_CUPON, ''), d = document.getElementById('cuentaDlg');
+  if (!codigo || !CUENTAS.cobro) return;
+  if (!d.open) abrirCuenta();
+  document.getElementById('cuentaCuponCodigo').value = codigo;
+  document.getElementById('cuentaCupon').open = true;
+  document.getElementById('cuentaNota').textContent = usuario ? 'Tienes un cupón listo. Toca «Usar cupón».'
+    : `Tienes el cupón ${codigo}. Entra con tu correo y lo usas al volver.`;
 }
 
 /* ---------- Pago con tarjeta (formulario de Mercado Pago dentro de la app) ----------
@@ -158,7 +225,7 @@ async function cerrarPago() {
   try { await brick?.unmount(); } catch { /* ya cerrado */ }
   brick = null;
   const $ = id => document.getElementById(id);
-  if ($('cuentaPago')) { $('cuentaPago').hidden = true; $('cuentaPro').hidden = planInicial() === 'pro'; }
+  if ($('cuentaPago')) { $('cuentaPago').hidden = true; $('cuentaPro').hidden = planInicial() === 'pro'; $('cuentaCupon').hidden = suscripcion?.estado === 'authorized'; }
 }
 async function hacersePro(plan) {
   const $ = id => document.getElementById(id), nota = $('cuentaNota');
@@ -168,9 +235,10 @@ async function hacersePro(plan) {
     [pk] = await Promise.all([clavePublicaMP(), cargarScript('https://sdk.mercadopago.com/js/v2', () => window.MercadoPago)]);
   } catch { /* sin conexión */ }
   if (!pk || !window.MercadoPago) { nota.textContent = 'No se pudo abrir el pago. Revisa tu conexión e inténtalo en un momento.'; return; }
-  const precio = CUENTAS.precios[plan];
-  $('cuentaPro').hidden = true; $('cuentaPago').hidden = false;
+  const precio = precioDe(plan), codigoCupon = sirveEn(plan) ? cupon.codigo : '';
+  $('cuentaPro').hidden = $('cuentaCupon').hidden = true; $('cuentaPago').hidden = false;
   $('cuentaPagoTit').textContent = plan === 'anual' ? `Pro anual · ${precio} MXN al año` : `Pro mensual · ${precio} MXN al mes`;
+  $('cuentaPagoCupon').hidden = !codigoCupon;
   nota.textContent = '';
   await cerrarPagoSoloBrick();
   const mp = new window.MercadoPago(pk, { locale: 'es-MX' });
@@ -191,7 +259,8 @@ async function hacersePro(plan) {
         sb.auth.updateUser({ data: { acepto_terminos_pro: new Date().toISOString() } }).catch(() => {});
         nota.textContent = 'Activando tu versión Pro…';
         const { data, error } = await sb.functions.invoke('crear-suscripcion', {
-          body: { plan, token: datos.token, correo: datos.payer?.email },
+          // Con cupón el token va con otro nombre: así un servidor sin cupones lo rechaza en vez de cobrar completo.
+          body: { plan, correo: datos.payer?.email, ...(codigoCupon ? { token_con_cupon: datos.token, cupon: codigoCupon } : { token: datos.token }) },
         });
         if (error || !data?.ok) {
           let msg = 'No se pudo completar el pago. Inténtalo de nuevo.';
@@ -201,7 +270,7 @@ async function hacersePro(plan) {
         ok();
         if (data.pro) {
           nota.textContent = '¡Listo! Ya tienes la versión Pro.';
-          try { sessionStorage.setItem('nucleo.bienvenidaPro', '1'); } catch { /* nada */ }
+          try { sessionStorage.setItem('nucleo.bienvenidaPro', '¡Listo! Ya tienes la versión Pro. Gracias por apoyar el proyecto.'); } catch { /* nada */ }
           await cerrarPago(); await revisarPlan(false); pintarVentana();   // la app se recarga ya como Pro
         } else {
           nota.textContent = 'Mercado Pago está revisando el pago. Te avisamos aquí en cuanto se confirme.';
@@ -267,7 +336,7 @@ function crearVentana() {
     <form method="dialog" class="cuenta-cerrar"><button class="x" aria-label="Cerrar">×</button></form>
     <h2 id="cuentaTit">Tu cuenta</h2>
     <div id="cuentaFuera">
-      <p class="hint">Entra con tu correo para guardar tus cartas en la nube y usar Pro en cualquier dispositivo. Te enviaremos un enlace para entrar, sin contraseña. Si ya tienes Pro, usa el mismo correo.</p>
+      <p class="hint">Entra con tu correo para guardar tus cartas en la nube y usar Pro en cualquier dispositivo. Te enviaremos un enlace para entrar, sin contraseña. Si ya tienes Pro, usa el mismo correo. Si tienes un cupón, lo escribes aquí mismo después de entrar.</p>
       <label for="cuentaCorreo">Correo</label>
       <input id="cuentaCorreo" type="email" autocomplete="email" inputmode="email" required>
       <label class="cuenta-acepto"><input type="checkbox" id="cuentaAcepto1"> <span>Acepto el <a href="./privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y los <a href="./terminos.html" target="_blank" rel="noopener">términos</a>.</span></label>
@@ -283,23 +352,29 @@ function crearVentana() {
       <input id="cuentaNombre" autocomplete="given-name" maxlength="40">
       <button class="btn-ghost" id="cuentaGuardarNombre" type="button">Guardar nombre</button>
       <div id="cuentaFin" hidden>
-        <p style="margin:14px 0 4px"><b>Tu mes de Pro de regalo llegó a su fin</b></p>
-        <p class="hint">Gracias por probar Núcleo Astrológico desde el principio. Si quieres seguir con todo abierto, puedes contratar Pro. Si no, sigues usando la versión gratuita sin perder tus cartas.</p>
+        <p style="margin:14px 0 4px"><b>Tu Pro de regalo llegó a su fin</b></p>
+        <p class="hint">Gracias por probar Núcleo Astrológico. Si quieres seguir con todo abierto, puedes contratar Pro. Si no, sigues usando la versión gratuita sin perder tus cartas.</p>
         <button class="btn-ghost" id="cuentaSeguirGratis" type="button">Seguir en la versión gratuita</button>
       </div>
       <div id="cuentaPro">
         <p class="hint">Pro: cartas ilimitadas, textos extendidos de la enciclopedia y el clima de cualquier día.</p>
         <div class="cuenta-planes">
-          <button class="btn" type="button" data-plan="mensual">${CUENTAS.precios.mensual} MXN al mes</button>
-          <button class="btn-ghost" type="button" data-plan="anual">${CUENTAS.precios.anual} MXN al año</button>
+          <button class="btn" type="button" data-plan="mensual"></button>
+          <button class="btn-ghost" type="button" data-plan="anual"></button>
         </div>
         <p class="hint">Pago seguro con tarjeta a través de Mercado Pago. Puedes cancelar cuando quieras desde aquí.</p>
       </div>
+      <details id="cuentaCupon">
+        <summary>¿Tienes un cupón?</summary>
+        <label for="cuentaCuponCodigo">Código del cupón</label>
+        <input id="cuentaCuponCodigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
+        <button class="btn-ghost" id="cuentaCuponUsar" type="button">Usar cupón</button>
+      </details>
       <div id="cuentaPago" hidden>
         <p style="margin:12px 0 4px"><b id="cuentaPagoTit"></b></p>
         <label class="cuenta-acepto"><input type="checkbox" id="cuentaAcepto2"> <span>Acepto el <a href="./privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y los <a href="./terminos.html" target="_blank" rel="noopener">términos</a>.</span></label>
         <div id="cuentaTarjeta"></div>
-        <p class="hint">Los datos de tu tarjeta van directo a Mercado Pago; la app no los ve ni los guarda. Se cobra hoy y luego cada periodo hasta que canceles.</p>
+        <p class="hint">Los datos de tu tarjeta van directo a Mercado Pago; la app no los ve ni los guarda. Se cobra hoy y luego cada periodo hasta que canceles.<span id="cuentaPagoCupon" hidden> El precio con descuento se mantiene mientras siga activa tu suscripción.</span></p>
         <button class="btn-ghost" id="cuentaPagoVolver" type="button">Volver</button>
       </div>
       <div id="cuentaSus" hidden>
@@ -334,11 +409,15 @@ function crearVentana() {
     $('cuentaNota').textContent = bien ? 'Foto guardada.' : 'No se pudo guardar la foto. Prueba con otra imagen.';
     pintarVentana();
   };
+  pintarPrecios();
+  $('cuentaCupon').querySelector('summary').style.cssText = 'cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:14px;text-decoration:underline;text-underline-offset:3px';
+  $('cuentaCuponUsar').onclick = aplicarCupon;
+  $('cuentaCuponCodigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); aplicarCupon(); } };
   d.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => hacersePro(b.dataset.plan));
   $('cuentaSeguirGratis').onclick = () => { $('cuentaFin').hidden = true; d.close(); };
   $('cuentaPagoVolver').onclick = () => { $('cuentaNota').textContent = ''; cerrarPago(); };
   $('cuentaCancelar').onclick = cancelarSuscripcion;
-  d.addEventListener('close', () => { cerrarPago(); cancelarPendiente = false; });
+  d.addEventListener('close', () => { cerrarPago(); cancelarPendiente = false; if (usuario) escribir(K_CUPON, ''); });
   $('cuentaSalir').onclick = async () => { await borrarTextosPro(); await sb.auth.signOut(); escribir(K_PLAN, 'gratis'); escribir(K_PERSONA, {}); location.reload(); };
   return d;
 }
@@ -351,11 +430,12 @@ function pintarVentana() {
   if (usuario) {
     const pro = planInicial() === 'pro';
     $('cuentaEmail').textContent = usuario.email;
-    const fechaR = f => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' });
+    const fechaR = f => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', ...(new Date(f).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
     const deRegalo = pro && regalo?.hasta && new Date(regalo.hasta) > new Date() && suscripcion?.estado !== 'authorized';
     $('cuentaPlan').textContent = !CUENTAS.cobro ? 'Todo abierto mientras probamos la app'
-      : deRegalo ? `Pro de regalo hasta el ${fechaR(regalo.hasta)}` : pro ? 'Versión Pro activa' : 'Versión gratuita';
+      : deRegalo ? (sinFin(regalo.hasta) ? 'Pro de regalo' : `Pro de regalo hasta el ${fechaR(regalo.hasta)}`) : pro ? 'Versión Pro activa' : 'Versión gratuita';
     $('cuentaPro').hidden = pro || !CUENTAS.cobro || !$('cuentaPago').hidden;
+    $('cuentaCupon').hidden = !CUENTAS.cobro || !$('cuentaPago').hidden || suscripcion?.estado === 'authorized';
     // Suscripción: próximo cobro o hasta cuándo dura si se canceló.
     const fecha = f => f ? new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     const sus = CUENTAS.cobro && pro && !deRegalo ? suscripcion : null;
@@ -416,7 +496,9 @@ export async function iniciarCuentas(cambio) {
     if (planInicial() !== 'pro') { escribir(K_PLAN, 'pro'); alCambiar('plan'); }
     avisoPromo();
   }
-  const vueltaDePago = new URLSearchParams(location.search).has('pago');
+  const parametros = new URLSearchParams(location.search), vueltaDePago = parametros.has('pago');
+  let cuponPorEnlace = (parametros.get('cupon') || '').trim().toUpperCase().slice(0, 30);
+  if (cuponPorEnlace) { escribir(K_CUPON, cuponPorEnlace); history.replaceState(null, '', location.pathname + location.hash); }
   sb.auth.onAuthStateChange((ev, s) => {
     const nuevo = s?.user ?? null, cambioUsuario = (nuevo?.id ?? null) !== (usuario?.id ?? null);
     usuario = nuevo;
@@ -425,18 +507,20 @@ export async function iniciarCuentas(cambio) {
     // Sin sesión no hay Pro (por ejemplo, si la sesión caducó).
     if (!usuario && persona().nombre) guardarPersonaLocal({});
     if (CUENTAS.cobro && !usuario && !promo && planInicial() === 'pro') { borrarTextosPro(); escribir(K_PLAN, 'gratis'); alCambiar('plan'); return; }
+    if (!usuario && cuponPorEnlace) { cuponPorEnlace = ''; setTimeout(() => ofrecerCupon(), 0); }
     if (cambioUsuario && usuario) {
       setTimeout(async () => {   // fuera del aviso de Supabase, como pide su documentación
         await revisarPlan(true); await sincronizarCartas(); pintarVentana();
+        ofrecerCupon();
         const d = document.getElementById('cuentaDlg');
-        if (ev === 'SIGNED_IN' && d.open) document.getElementById('cuentaNota').textContent = 'Has entrado. Tus cartas ya están en tu cuenta.';
+        if (ev === 'SIGNED_IN' && d.open && !leer(K_CUPON, '')) document.getElementById('cuentaNota').textContent = 'Has entrado. Tus cartas ya están en tu cuenta.';
       }, 0);
     }
   });
-  let bienvenida = false;
-  try { bienvenida = sessionStorage.getItem('nucleo.bienvenidaPro') === '1'; sessionStorage.removeItem('nucleo.bienvenidaPro'); } catch { /* nada */ }
+  let bienvenida = '';
+  try { bienvenida = sessionStorage.getItem('nucleo.bienvenidaPro') || ''; sessionStorage.removeItem('nucleo.bienvenidaPro'); } catch { /* nada */ }
   if (bienvenida && planInicial() === 'pro') {
-    abrirCuenta(); document.getElementById('cuentaNota').textContent = '¡Listo! Ya tienes la versión Pro. Gracias por apoyar el proyecto.';
+    abrirCuenta(); document.getElementById('cuentaNota').textContent = bienvenida;
   }
   if (vueltaDePago) {
     history.replaceState(null, '', location.pathname);
