@@ -273,7 +273,6 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .leer-mas small{flex-basis:100%;margin-left:20px;font-weight:400;color:var(--muted);font-size:12px}
 .leer-mas:hover{background:rgba(184,151,90,.08)}
 .recorte{-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent);max-height:16em;overflow:hidden}
-.saludo{margin:0 0 2px;font-family:var(--f-script,var(--f-display));font-size:clamp(22px,6vw,30px);color:var(--dorado);line-height:1.1}
 .cuenta-yo{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
 .cuenta-foto{width:64px;height:64px;border-radius:50%;flex:none;background:var(--bg) center/cover no-repeat;border:1px solid var(--dorado);display:grid;place-items:center;font-family:var(--f-display);font-size:26px;color:var(--accent);overflow:hidden;cursor:pointer;padding:0}
 .cuenta-foto img{width:100%;height:100%;object-fit:cover}
@@ -325,6 +324,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
         <button type="button" role="tab" id="m-natal" aria-selected="false">Carta natal</button>
         <button type="button" role="tab" id="m-ret" aria-selected="false">Retorno solar</button>
       </div>
+      <article class="energia" id="energia" aria-labelledby="enTit" hidden></article>
       <div class="retctl" id="cieloctl">
         <div class="f"><label class="lblpro" id="diaLbl">Día <span class="pro" id="diaPro" hidden>Pro</span></label>
           <div class="dias" role="group" aria-labelledby="diaLbl"><button type="button" class="btn-ghost flecha" id="diaMenos" aria-label="Día anterior">‹</button><button type="button" class="btn-ghost" id="diaHoy" aria-pressed="true" aria-live="polite">Ahora</button><button type="button" class="btn-ghost flecha" id="diaMas" aria-label="Día siguiente">›</button></div>
@@ -344,7 +344,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
       </div>
     </div>
     <div class="wheel-card">
-      <div class="whead"><div><span class="badge" id="badge" hidden>Ejemplo</span><p class="saludo" id="saludo" hidden></p><h2 id="cName">—</h2></div><div class="meta" id="cMeta"></div></div>
+      <div class="whead"><div><span class="badge" id="badge" hidden>Ejemplo</span><h2 id="cName">—</h2></div><div class="meta" id="cMeta"></div></div>
       <div id="wheel"><p class="loading" style="color:#CDBFAE;padding:40px 8px">Preparando el cálculo…</p></div>
     </div>
     <div>
@@ -579,7 +579,6 @@ function pintar(c){
   actual=c;const N=c.tipo==='retorno'?c.natal:c;const p=N.p;
   $('badge').hidden=!(p.ejemplo||(c.tipo==='cielo'&&c.dias===0));$('badge').textContent=c.tipo==='cielo'?'Ahora':'Ejemplo';
   $('result').classList.toggle('cielo',c.tipo==='cielo');
-  {const n=c.tipo==='cielo'?nombrePersona():'';$('saludo').hidden=!n;$('saludo').textContent=n?`Hola, ${n}`:''}
   let lineas;
   if(c.tipo==='cielo'){
     ponerTituloCielo($('cName'),tituloCielo(c.dias,c.local));
@@ -597,6 +596,7 @@ function pintar(c){
     lineas=[f+(p.sinHora?' · hora desconocida':' · '+p.hora),`${p.lugar.name}, ${regionName(p.lugar.cc)}`];
   }
   $('cMeta').innerHTML='';lineas.forEach(t=>{const d=document.createElement('div');d.textContent=t;$('cMeta').appendChild(d)});
+  pintarEnergiaDia(c);
   $('wheel').replaceChildren(dibujar(c));
   const sol=c.planetas[0],luna=c.planetas[1];
   const tri=[{k:'Sol',g:sol.g,lon:sol.lon,slugP:'sol'},{k:'Luna',g:luna.g,lon:luna.lon,slugP:'luna'}];
@@ -695,7 +695,7 @@ $('iaCta').onclick=()=>{tab('tab-ia');$('tab-ia').scrollIntoView({block:'nearest
 let ENC={temas:{}},ENC_PRO={};
 $('proBadge').hidden=PLANES.actual!=='pro';
 const esPro=()=>PLANES.actual==='pro';
-fetch('./data/enciclopedia.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.temas)ENC=d}).catch(()=>{});
+fetch('./data/enciclopedia.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.temas){ENC=d;if(actual)pintarEnergiaDia(actual)}}).catch(()=>{});
 // Los textos extendidos solo se descargan en modo Pro. Con el cobro activo vienen del servidor,
 // que solo los entrega a quien es Pro; sin cobro (todos Pro), del archivo de siempre.
 if(esPro()){if(CUENTAS.activa&&CUENTAS.cobro)cargarTextosPro(t=>{ENC_PRO=t});
@@ -912,6 +912,56 @@ function pintarClima(c){
   const n=document.createElement('p');n.className='hint';n.textContent='El clima es el ambiente del día para todos, no una lectura personal. Toca una fila para leer su tema en la enciclopedia.';box.appendChild(n);
   tarjetaMarca(box);
 }
+
+/* ===== La energía del día (tarjeta de entrada de «El cielo») =====
+   Sin textos propios: junta la frase corta gratuita de dos temas del Clima colectivo y tres de sus palabras clave.
+   1.º la Luna en su signo. 2.º lo más propio del día, en este orden: eclipse, Luna nueva o llena exacta ese día,
+   el encuentro más exacto (≤1°) de Sol, Mercurio, Venus o Marte, y si no hay, la fase lunar.
+   Los encuentros entre planetas lentos no cuentan aquí: duran semanas y la tarjeta diría lo mismo cada día. */
+const RAPIDOS=[0,2,3,4];
+function partesTema(ruta){const t=tema(ruta);if(!t||!t.g)return null;
+  const frase=[],claves=[];for(const l of t.g.split('\n')){const m=l.match(/^Palabras clave:\s*(.+)$/i);if(m)claves.push(...m[1].replace(/\.\s*$/,'').split(/\s*,\s*/));else if(l.trim())frase.push(l.trim())}
+  return frase.length?{frase:frase.join(' '),claves}:null}
+function energiaDelDia(c){
+  const jd=c.jd,sg=SIGNOS[signOf(c.planetas[1].lon)],e=elong(jd);
+  // Principio y fin del día local que se muestra
+  const ini=jd-(c.local.getUTCHours()*3600+c.local.getUTCMinutes()*60+c.local.getUTCSeconds())/86400,enElDia=t=>t&&t>=ini&&t<ini+1;
+  const luna={ruta:`/clima/luna-en-${slug(sg)}`,titulo:`Luna en ${sg}`};
+  let dia=null,exacta='';
+  for(const A of [0,180]){const t=buscar0(x=>dif(elong(x),A),ini-.01,3,1.02);if(!enElDia(t))continue;
+    const lon=lonEn(t,1)[0],nodo=lonEn(t,11)[0],dn=Math.min(Math.abs(dif(lon,nodo)),Math.abs(dif(lon,nodo+180)));
+    exacta=A===0?'Luna nueva':'Luna llena';const s=SIGNOS[signOf(lon)];
+    if(A===0?dn<=17:dn<=11){exacta=`Eclipse ${A===0?'solar':'lunar'}`}
+    dia={ruta:`/clima/${slug(exacta)}-en-${slug(s)}`,titulo:`${exacta} en ${s}`}}
+  if(!dia){const P=c.planetas.filter(p=>CIELO_IDS.includes(p.id));let mejor=1;
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(!RAPIDOS.includes(P[i].id)&&!RAPIDOS.includes(P[j].id))continue;
+      const d=Math.abs(dif(P[i].lon,P[j].lon));for(const [ang,nom] of ASP_CIELO){const o=Math.abs(d-ang),ruta=`/clima/${slug(P[i].n)}-${slug(nom)}-${slug(P[j].n)}`;
+        if(o<=mejor&&partesTema(ruta)){mejor=o;dia={ruta,titulo:`${P[i].n} ${nom.toLowerCase()} ${P[j].n}`}}}}}
+  if(!dia||!partesTema(dia.ruta)){const f=FASES[Math.floor(e/45)%8];dia={ruta:`/clima/${slug(f)}`,titulo:f}}
+  const t=buscar0(x=>dif(lonEn(x,1)[0],(signOf(c.planetas[1].lon)+1)*30),jd,2,1);
+  return {e,luna,dia,exacta,signo:signOf(c.planetas[1].lon),cambio:enElDia(t)?t:null}}
+// Dibujo de la Luna con su parte iluminada real (vista desde el hemisferio norte; al sur se invierte)
+function dibujoLuna(e,sur){const k=Math.cos(e*Math.PI/180),crece=e<180,rx=Math.abs(k)*28;
+  const d=`M32 4A28 28 0 0 ${crece?1:0} 32 60A${rx.toFixed(2)} 28 0 0 ${(k>0)===crece?0:1} 32 4Z`;
+  return `<svg class="en-luna" viewBox="0 0 64 64" aria-hidden="true"${sur?' style="transform:scaleX(-1)"':''}><circle cx="32" cy="32" r="28" fill="rgba(18,10,9,.38)"/><path d="${d}" fill="#FFF3D6"/></svg>`}
+function pintarEnergiaDia(c){
+  const box=$('energia');box.hidden=true;box.replaceChildren();if(c.tipo!=='cielo')return;
+  const x=energiaDelDia(c),a=partesTema(x.luna.ruta),b=partesTema(x.dia.ruta);if(!a||!b)return;
+  // Dos claves de la Luna y una del día (la última: suele ser el aprendizaje), sin repetir
+  const claves=a.claves.slice(0,2),otra=[...b.claves].reverse().find(k=>!claves.includes(k));if(otra)claves.push(otra);
+  const el=(t,cl,tx)=>{const n=document.createElement(t);if(cl)n.className=cl;if(tx)n.textContent=tx;return n};
+  const cab=el('div','en-cab '+ELEM_CLASE[x.signo%4]);cab.innerHTML=dibujoLuna(x.e,!!(c.lugar&&c.lugar.lat<0));
+  const n=nombrePersona();if(n)cab.appendChild(el('p','en-hola',`Hola, ${n}`));
+  cab.appendChild(el('p','en-dia',tituloCielo(c.dias,c.local).replace(/^El cielo/,'La energía')));
+  const h=el('h2','',x.exacta||x.luna.titulo);h.id='enTit';cab.appendChild(h);
+  if(x.exacta)cab.appendChild(el('p','en-nota',x.dia.titulo.slice(x.exacta.length+1)));
+  if(x.cambio)cab.appendChild(el('p','en-nota',`La Luna pasa a ${SIGNOS[(x.signo+1)%12]} a las ${cuandoTxt(c,x.cambio).split(', ').pop()}`));
+  const cu=el('div','en-cu');
+  (x.exacta?[b,a]:[a,b]).forEach(t=>cu.appendChild(el('p','en-frase',t.frase)));
+  const ul=el('ul','en-claves');ul.setAttribute('aria-label','Palabras clave');claves.forEach(k=>ul.appendChild(el('li','',k)));cu.appendChild(ul);
+  const f=el('div','en-fuentes');f.appendChild(el('span','','Leer más'));
+  [x.luna,x.dia].forEach(t=>{const bt=el('button','',t.titulo);bt.type='button';bt.onclick=()=>leerTema(t.ruta,t.titulo,'Clima colectivo');f.appendChild(bt)});cu.appendChild(f);
+  box.append(cab,cu);box.hidden=false}
 
 /* ===== Resumen general (solo datos calculados; los textos vienen de la enciclopedia) ===== */
 const REGENTE=['Marte','Venus','Mercurio','Luna','Sol','Mercurio','Venus','Plutón','Júpiter','Saturno','Urano','Neptuno'];
