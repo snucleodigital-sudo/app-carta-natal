@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v38';
+const VERSION = 'v40';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -14,6 +14,7 @@ const ARCHIVOS = [
   './cuenta.v36.js',
   './asistente.v36.js',
   './guardar.v40.js',
+  './tarjeta.v40.js',
   './lib/supabase/supabase.js',
   './fonts/instrumentserif-normal-latin.woff2',
   './fonts/instrumentserif-normal-latin-ext.woff2',
@@ -36,7 +37,8 @@ const ARCHIVOS = [
   './lib/motor/astronomy.min.js',
   './lib/motor/quiron.js',
   './data/ciudades.txt',
-  './data/enciclopedia.json'
+  './data/enciclopedia.json',
+  './data/numerologia.json'
 ];
 // Los textos Pro no van en la lista: sin cobro se guardan la primera vez que se piden
 // (data/enciclopedia-pro.json) y con cobro llegan del servidor solo a quien es Pro.

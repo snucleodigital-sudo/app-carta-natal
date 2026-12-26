@@ -346,6 +346,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
     <div class="wheel-card">
       <div class="whead"><div><span class="badge" id="badge" hidden>Ejemplo</span><h2 id="cName">—</h2></div><div class="meta" id="cMeta"></div></div>
       <div id="wheel"><p class="loading" style="color:#CDBFAE;padding:40px 8px">Preparando el cálculo…</p></div>
+      <div class="guardar" id="guardar" hidden><button type="button" class="btn-ghost" id="gTarjeta">Compartir tarjeta</button><button type="button" class="btn-ghost" id="gPdf">Guardar PDF</button></div>
     </div>
     <div>
       <div class="triad" id="triad"></div>
@@ -419,7 +420,8 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 
 <script type="module">
 import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Engine + datos de la NASA/JPL
-import { pintarRueda, pdfCarta, letrasListas } from './guardar.v40.js';
+import { abrirPDF, centroCarta, centroEnergia, letrasListas } from './guardar.v40.js';
+import * as Tarjeta from './tarjeta.v40.js';
 import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v36.js';
 import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v36.js';
 
@@ -598,7 +600,7 @@ function pintar(c){
   }
   $('cMeta').innerHTML='';lineas.forEach(t=>{const d=document.createElement('div');d.textContent=t;$('cMeta').appendChild(d)});
   pintarEnergiaDia(c);
-  $('wheel').replaceChildren(dibujar(c));
+  $('wheel').replaceChildren(dibujar(c));pintarGuardar();
   const sol=c.planetas[0],luna=c.planetas[1];
   const tri=[{k:'Sol',g:sol.g,lon:sol.lon,slugP:'sol'},{k:'Luna',g:luna.g,lon:luna.lon,slugP:'luna'}];
   if(c.asc!=null)tri.push({k:'Ascendente',g:'AC',lon:c.asc,slugP:'ascendente'});
@@ -923,10 +925,21 @@ function datosGuardar(c,conDatos){
   const sg=l=>SIGNOS[signOf(l)],planetas=c.planetas;
   const triada=[['Sol',planetas[0].lon],['Luna',planetas[1].lon],...(c.asc!=null?[['Ascendente',c.asc]]:[])].map(([k,l])=>[k,sg(l),degStr(l)]);
   return {titulo:cielo?tituloCielo(c.dias,c.local):ret?`Retorno solar ${c.anio}`:nombre||'Mi carta natal',nombre,
-    lineas:cielo||conDatos?lineas:ret&&nombre?[nombre]:[],triada,rueda:dibujar(c),pie:PIE_APP,nota:c.asc==null&&!cielo?'Sin hora de nacimiento: no hay casas ni Ascendente, y la Luna es aproximada.':'',
+    lineas:conDatos?lineas:cielo?lineas.slice(0,2):ret&&nombre?[nombre]:[],triada,rueda:dibujar(c),pie:PIE_APP,nota:c.asc==null&&!cielo?'Sin hora de nacimiento: no hay casas ni Ascendente, y la Luna es aproximada.':'',
     planetas:planetas.map(p=>[p.g,p.n,`${sg(p.lon)} ${degStr(p.lon)}`,[p.casa?`Casa ${p.casa}`:'',p.vel<0&&p.id!==11?'Retrógrado':''].filter(Boolean).join(' · ')]),
     casas:c.casas?c.casas.slice(1,13).map((l,i)=>[`Casa ${i+1}`,`${sg(l)} ${degStr(l)}`]):[],
     aspectos:[...c.aspectos].sort((a,b)=>a.orbe-b.orbe).map(a=>[a.sym,`${a.a.n} ${a.nom.toLowerCase()} ${a.b.n}`,degStr(a.orbe)])}}
+
+const archivoDe=(c,d)=>slug(c.tipo==='natal'?`carta natal ${d.nombre}`:d.titulo)||'carta';
+$('gTarjeta').onclick=()=>{const c=actual;if(!c)return;const cielo=c.tipo==='cielo',ret=c.tipo==='retorno',d=datosGuardar(c,true);letrasListas().then(()=>Tarjeta.abrirTarjeta({archivo:archivoDe(c,d),
+  controles:cielo?[{id:'datos',tipo:'casilla',etiqueta:'Mostrar lugar',valor:false}]:[{id:'nombre',tipo:'texto',etiqueta:'Nombre en la tarjeta (puedes dejarlo vacío)',valor:d.nombre.slice(0,24),max:24},{id:'datos',tipo:'casilla',etiqueta:'Mostrar fecha y lugar',valor:false}],
+  contenido:op=>{const [titulo,script]=cielo?[/^El cielo/.exec(d.titulo)[0],d.titulo.slice(9)]:ret?['Retorno solar',String(c.anio)]:op.nombre?['La carta de',op.nombre]:['Mi carta','natal'];
+    const L=d.lineas,sub=cielo?[L[0],op.datos&&c.lugar?L[2]:'']:ret?[op.nombre,...(op.datos?L.slice(1):[])]:op.datos?L:[];
+    return {titulo,script,subtitulo:sub.filter(Boolean).join(' · '),alt:`${d.titulo}: ${d.triada.map(t=>`${t[0]} en ${t[1]}`).join(', ')}`,dibujar:centroCarta(d,Tarjeta)}}}))};
+$('gPdf').onclick=()=>{const c=actual;if(!c)return;if(!esPro()){if(CUENTAS.activa)abrirCuenta();return}
+  abrirPDF({archivo:archivoDe(c,datosGuardar(c,false)),casilla:c.tipo==='cielo'?'Mostrar lugar':'Mostrar fecha y lugar',datos:con=>datosGuardar(c,con)})};
+function pintarGuardar(){$('guardar').hidden=!actual;const b=$('gPdf');b.textContent='Guardar PDF';
+  if(!esPro()){const s=document.createElement('span');s.className='candado';s.setAttribute('aria-hidden','true');b.prepend(s);b.setAttribute('aria-label','Guardar PDF (versión Pro)')}else b.removeAttribute('aria-label')}
 
 /* ===== La energía del día (tarjeta de entrada de «El cielo») =====
    Sin textos propios: junta la frase corta gratuita de dos temas del Clima colectivo y tres de sus palabras clave.
@@ -976,6 +989,9 @@ function pintarEnergiaDia(c){
   const ul=el('ul','en-claves');ul.setAttribute('aria-label','Palabras clave');claves.forEach(k=>ul.appendChild(el('li','',k)));cu.appendChild(ul);
   const f=el('div','en-fuentes');f.appendChild(el('span','','Leer más'));
   [x.luna,x.dia].forEach(t=>{const bt=el('button','',t.titulo);bt.type='button';bt.onclick=()=>leerTema(t.ruta,t.titulo,'Clima colectivo');f.appendChild(bt)});cu.appendChild(f);
+  const cmp=el('button','en-compartir','Compartir');cmp.type='button';cmp.setAttribute('aria-label','Compartir la energía del día');f.appendChild(cmp);
+  cmp.onclick=()=>Tarjeta.abrirTarjeta({archivo:'energia-del-dia',contenido:()=>{const [ti,sc]=x.exacta?[x.exacta,x.dia.titulo.slice(x.exacta.length+1)]:['Luna',x.luna.titulo.slice(5)];
+    return {titulo:ti,script:sc,subtitulo:`La energía del ${c.local.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}`,alt:`${ti} ${sc}. ${a.frase} ${b.frase}`,dibujar:centroEnergia(x.exacta?[b.frase,a.frase]:[a.frase,b.frase],claves,Tarjeta)}}});
   box.append(cab,cu);box.hidden=false}
 
 /* ===== Resumen general (solo datos calculados; los textos vienen de la enciclopedia) ===== */

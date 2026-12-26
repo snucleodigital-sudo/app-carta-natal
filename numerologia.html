@@ -73,6 +73,7 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .num{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;overflow:hidden}
 .num::after{content:"";position:absolute;right:-26px;top:-26px;width:84px;height:84px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--dorado) 55%,transparent)}
+.num .t,.num .v,.num .c{display:block}
 .num .t{font-size:12.5px;color:var(--muted);font-weight:500}
 .num .t small{font-size:11.5px;font-weight:400}
 .num .v{font:400 44px/1 var(--f-display);margin:8px 0 6px;color:var(--fg)}
@@ -140,6 +141,7 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
     <div class="nums cuatro" id="numsFecha"></div>
     <h2 class="sec">Nombre de nacimiento</h2>
     <div class="nums cuatro" id="numsNombre"></div>
+    <button class="btn num-compartir" id="compartir" type="button" hidden>Compartir mis números</button>
     <h2 class="sec" id="desTit" hidden>Suma letra por letra</h2>
     <div class="desglose" id="desglose"></div>
     <p class="ley" id="ley" hidden><span></span>Vocales</p>
@@ -167,6 +169,7 @@ const SISTEMAS = {
   cal: {nombre:'Caldeo',     v:{A:1,B:2,C:3,D:4,E:5,F:8,G:3,H:5,I:1,J:1,K:2,L:3,M:4,N:5,O:7,P:8,Q:1,R:2,S:3,T:4,U:6,V:6,W:6,X:5,Y:1,Z:7}}
 };
 const VOCALES = new Set(['A','E','I','O','U']);
+let NUMEROS = {}; // los números que se ven ahora, para la tarjeta de compartir
 const $ = id => document.getElementById(id);
 let sis = localStorage.getItem('nucleo.numSistema') === 'cal' ? 'cal' : 'pit';
 
@@ -191,11 +194,76 @@ function palabras(txt){
   }));
 }
 
-function tarjeta(t, pasos, extra){
+/* lugar = dirección del lugar en la lista de textos («camino-de-vida», «alma»…). Si el número ya tiene
+   significado escrito, la tarjeta se convierte en botón para leerlo; si no, queda como siempre. */
+function tarjeta(t, pasos, extra, lugar){
   const v = fin(pasos);
   const c = extra != null ? extra : (pasos.length > 1 ? cadena(pasos) : '');
-  return `<div class="num"><div class="t">${t}</div><div class="v${v > 9 ? ' maestro' : ''}">${v}</div><div class="c">${c || '&nbsp;'}</div></div>`;
+  const lee = hayLectura(lugar, v);
+  const dentro = `<span class="t">${t}</span><span class="v${v > 9 ? ' maestro' : ''}">${v}</span><span class="c">${c || '&nbsp;'}</span>`;
+  return lee ? `<button type="button" class="num" data-lugar="${lugar}" data-n="${v}">${dentro}<span class="leer">Leer</span></button>` : `<div class="num">${dentro}</div>`;
 }
+
+/* ===== Significados =====
+   Los textos vienen de data/numerologia.json (se genera desde el Excel con herramientas/importar_enciclopedia.py).
+   La app no escribe interpretaciones: solo muestra lo que ya está escrito. Direcciones, iguales que en el Excel:
+     /numerologia/numero-6           el número, sirve para cualquier lugar
+     /numerologia/alma               qué es ese lugar
+     /numerologia/alma-6             ese número en ese lugar (opcional; si existe, sustituye al general) */
+let TEXTOS = {}, TEXTOS_PRO = {};
+const LUGARES = {'camino-de-vida':'Camino de vida', actitud:'Actitud', generacion:'Generación', don:'Don', expresion:'Expresión', alma:'Alma', personalidad:'Personalidad', madurez:'Madurez', 'ano-personal':'Año personal'};
+const dir = x => '/numerologia/' + x;
+const escrito = ruta => !!(TEXTOS[ruta] && (TEXTOS[ruta].g || TEXTOS[ruta].p));
+const rutaNumero = (lugar, n) => escrito(dir(`${lugar}-${n}`)) ? dir(`${lugar}-${n}`) : dir(`numero-${n}`);
+const hayLectura = (lugar, n) => !!lugar && (escrito(rutaNumero(lugar, n)) || escrito(dir(lugar)));
+let esPro = false;
+fetch('./data/numerologia.json').then(r => r.ok ? r.json() : null).then(async d => {
+  if (!d || !d.temas || !Object.keys(d.temas).length) return;
+  TEXTOS = d.temas; todo();
+  if (!Object.values(TEXTOS).some(t => t.p)) return;
+  /* Textos extendidos: solo para quien es Pro; son los mismos que guarda la página principal */
+  const m = await import('./cuenta.v36.js'); esPro = m.planInicial() === 'pro';
+  if (esPro) m.cargarTextosPro(t => { TEXTOS_PRO = t; });
+}).catch(() => {});
+
+function parrafos(txt, conFrase){
+  const f = document.createDocumentFragment();
+  txt.split('\n').map(l => l.trim()).filter(Boolean).forEach((l, i) => {
+    const p = document.createElement('p'), m = /^([^:.]{2,48}):\s*(.+)$/.exec(l);
+    if (/^palabras clave:/i.test(l)) p.className = 'kw'; else if (conFrase && i === 0 && !m) p.className = 'frase';
+    if (m) { const b = document.createElement('b'); b.textContent = m[1] + ': '; p.append(b, m[2]); } else p.textContent = l;
+    f.appendChild(p);
+  });
+  return f;
+}
+function ponerTema(caja, ruta, principal){
+  const t = TEXTOS[ruta]; if (!escrito(ruta)) return;
+  const pro = esPro ? TEXTOS_PRO[ruta] : null;
+  if (t.g) caja.appendChild(parrafos(t.g, principal));
+  if (pro) caja.appendChild(parrafos(pro, false));
+  else if (t.p) {
+    const p = document.createElement('p'); p.className = 'kw';
+    if (esPro) p.textContent = 'El texto completo se descarga al abrir la carta natal con conexión.';
+    else { const a = document.createElement('a'); a.href = './'; a.textContent = 'Ir a la app para hacerte Pro'; p.append('El texto completo está en la versión Pro. ', a); }
+    caja.appendChild(p);
+  }
+}
+function leerNumero(lugar, n){
+  const d = document.createElement('dialog'); d.className = 'nl'; d.setAttribute('aria-labelledby', 'nlTit');
+  d.innerHTML = '<div class="nl-cab"><h2 id="nlTit"></h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div><div></div>';
+  d.querySelector('h2').textContent = `${LUGARES[lugar]} ${n}`;
+  const caja = d.lastElementChild, numero = rutaNumero(lugar, n);
+  ponerTema(caja, numero, true);
+  if (escrito(dir(lugar))) {
+    const h = document.createElement('h3'); h.textContent = `Sobre ${LUGARES[lugar]}`; caja.appendChild(h);
+    ponerTema(caja, dir(lugar), false);
+  }
+  d.querySelector('.tj-x').onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.onclose = () => d.remove();
+  document.body.appendChild(d); d.showModal();
+}
+document.addEventListener('click', e => { const b = e.target.closest('button.num'); if (b) leerNumero(b.dataset.lugar, +b.dataset.n); });
 
 /* Calcula los números de un nombre y los pinta en sus cajas. Devuelve la Expresión (o null). */
 function numerosNombre(txt, idNums, idDes, comparar){
@@ -205,9 +273,9 @@ function numerosNombre(txt, idNums, idDes, comparar){
   const r = {exp: reducir(tot(() => true)), alma: reducir(tot(l => l.voc)), pers: reducir(tot(l => !l.voc))};
   /* Si comparamos con el nombre de nacimiento, se indica su número debajo */
   const pie = k => [r[k].length > 1 ? cadena(r[k]) : '', comparar ? `nacimiento ${fin(comparar[k])}` : ''].filter(Boolean).join(' · ');
-  $(idNums).innerHTML = tarjeta('Expresión', r.exp, pie('exp'))
-    + tarjeta('Alma (vocales)', r.alma, pie('alma'))
-    + tarjeta('Personalidad (consonantes)', r.pers, pie('pers'));
+  $(idNums).innerHTML = tarjeta('Expresión', r.exp, pie('exp'), 'expresion')
+    + tarjeta('Alma (vocales)', r.alma, pie('alma'), 'alma')
+    + tarjeta('Personalidad (consonantes)', r.pers, pie('pers'), 'personalidad');
   $(idDes).innerHTML = ps.map(w => {
     const s = w.reduce((a, l) => a + l.val, 0);
     return `<div class="pal"><div class="letras">${w.map(l => `<span class="l${l.voc ? ' voc' : ''}"><b>${l.ch}</b><i>${l.val}</i></span>`).join('')}</div><small>= ${cadena(reducir(s))}</small></div>`;
@@ -224,6 +292,7 @@ function calcNombre(){
   const ra = numerosNombre($('apodo').value, 'numsApodo', 'desgloseApodo', r);
   $('bloqueApodo').hidden = !ra;
   if (ra) $('apodoTit').textContent = 'Otro nombre: ' + $('apodo').value.trim();
+  if (r) Object.assign(NUMEROS, {expresion: fin(r.exp), alma: fin(r.alma), personalidad: fin(r.pers)});
   return r ? r.exp : null;
 }
 
@@ -240,18 +309,19 @@ function calcFecha(){
   const cv = reducir(fin(rd) + fin(rm) + fin(ra));
   /* Actitud: día + mes */
   const act = reducir(d + me);
-  $('numsFecha').innerHTML = tarjeta('Camino de vida', cv, `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`)
-    + tarjeta('Actitud', act, `${d} + ${me} = ${cadena(act)}`)
-    + tarjeta('Generación', ra)
-    + tarjeta('Don', rd);
+  $('numsFecha').innerHTML = tarjeta('Camino de vida', cv, `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`, 'camino-de-vida')
+    + tarjeta('Actitud', act, `${d} + ${me} = ${cadena(act)}`, 'actitud')
+    + tarjeta('Generación', ra, null, 'generacion')
+    + tarjeta('Don', rd, null, 'don');
   /* Año personal con los dos métodos */
   const hoy = new Date().getFullYear(), rh = reducir(hoy);
   const ap = reducir(fin(rd) + fin(rm) + fin(rh));
   const ap2 = reducir(fin(rh) + fin(cv));
   $('anioTit').textContent = 'Año personal ' + hoy;
-  $('numsAnio').innerHTML = tarjeta('Día + mes + año', ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`)
-    + tarjeta('Año + camino de vida', ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`);
+  $('numsAnio').innerHTML = tarjeta('Día + mes + año', ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`, 'ano-personal')
+    + tarjeta('Año + camino de vida', ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`, 'ano-personal');
   $('bloqueAnio').hidden = false;
+  Object.assign(NUMEROS, {camino: fin(cv), actitud: fin(act), generacion: fin(ra), don: fin(rd)});
   return cv;
 }
 
@@ -259,7 +329,8 @@ function calcFecha(){
 function calcMadurez(exp, cv){
   if (!exp || !cv) return;
   const ma = reducir(fin(exp) + fin(cv));
-  $('numsNombre').insertAdjacentHTML('beforeend', tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`));
+  NUMEROS.madurez = fin(ma);
+  $('numsNombre').insertAdjacentHTML('beforeend', tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`, 'madurez'));
 }
 
 function tabla(){
@@ -271,8 +342,10 @@ function tabla(){
 function todo(){
   $('s-pit').setAttribute('aria-checked', sis === 'pit');
   $('s-cal').setAttribute('aria-checked', sis === 'cal');
+  NUMEROS = {};
   const exp = calcNombre();
   calcMadurez(exp, calcFecha());
+  $('compartir').hidden = !Object.keys(NUMEROS).length;
   tabla();
 }
 function elegir(s){ sis = s; localStorage.setItem('nucleo.numSistema', s); todo(); }
@@ -282,6 +355,59 @@ document.querySelector('.seg').addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { elegir(sis === 'pit' ? 'cal' : 'pit'); $(sis === 'pit' ? 's-pit' : 's-cal').focus(); }
 });
 ['nombre', 'fecha', 'apodo', 'maestros'].forEach(id => $(id).addEventListener('input', () => { todo(); marcar(); }));
+
+/* ===== Tarjeta para compartir =====
+   Lleva los números y, si se quiere, un nombre. Nunca la fecha de nacimiento ni el nombre completo. */
+$('compartir').onclick = async () => {
+  let T; try { T = await import('./tarjeta.v40.js'); } catch { $('compartir').textContent = 'Sin conexión: inténtalo otra vez'; return; }
+  const n = NUMEROS, corto = $('nombre').value.trim().split(/\s+/)[0].slice(0, 24);
+  /* Primero el número principal, grande; después, una fila por la fecha y otra por el nombre */
+  const grande = n.camino ? ['Camino de vida', n.camino] : ['Expresión', n.expresion];
+  const filas = [
+    n.camino ? [['Actitud', n.actitud, 'tierra'], ['Generación', n.generacion, 'agua'], ['Don', n.don, 'fuego']] : null,
+    n.expresion ? [...(n.camino ? [['Expresión', n.expresion, 'ascua']] : []), ['Alma', n.alma, 'tierra'], ['Personalidad', n.personalidad, 'agua'], ...(n.madurez ? [['Madurez', n.madurez, 'fuego']] : [])] : null
+  ].filter(Boolean);
+  function dibujar(ctx, x, y, w, h, formato){
+    const sep = 20, hist = formato === 'historia';
+    const altoFila = Math.min(hist ? 290 : 225, (h - sep * filas.length) / (filas.length + 1.35));
+    const altoGrande = Math.min(hist ? 520 : 330, h - filas.length * (altoFila + sep));
+    y += (h - altoGrande - filas.length * (altoFila + sep)) / 2;   // centrado si sobra sitio
+    T.panel(ctx, x, y, w, altoGrande, 'ascua');
+    /* órbitas alrededor del número principal */
+    ctx.save(); T.rectRedondo(ctx, x, y, w, altoGrande, 14); ctx.clip();
+    const cx = x + w / 2, cy = y + altoGrande * .56;
+    ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, altoGrande * .36, 0, 7); ctx.stroke();
+    ctx.setLineDash([4, 9]); ctx.beginPath(); ctx.arc(cx, cy, altoGrande * .5, 0, 7); ctx.stroke(); ctx.restore();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.font = `700 26px ${T.LETRA.texto}`; T.textoEspaciado(ctx, grande[0].toUpperCase(), cx, y + 50, 5);
+    numero(ctx, grande[1], cx, cy, altoGrande * .62);
+    y += altoGrande + sep;
+    for (const f of filas) {
+      const an = (w - sep * (f.length - 1)) / f.length;
+      f.forEach(([t, v, tono], i) => {
+        const px = x + i * (an + sep); T.panel(ctx, px, y, an, altoFila, tono);
+        ctx.fillStyle = '#fff'; T.letraQueQuepa(ctx, t, '"Nunito Sans", system-ui, sans-serif', 28, an - 28, 20); ctx.fillText(t, px + an / 2, y + 46);
+        numero(ctx, v, px + an / 2, y + 46 + (altoFila - 46) / 2, altoFila * .58);
+      });
+      y += altoFila + sep;
+    }
+  }
+  /* Número centrado de verdad en su altura (los trazos, no la caja de la letra) */
+  function numero(ctx, v, cx, cy, tam){
+    ctx.font = `${Math.round(tam)}px ${T.LETRA.titulo}`; ctx.fillStyle = v > 9 ? '#FFE4AE' : '#fff';
+    const m = ctx.measureText(v); ctx.fillText(v, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  }
+  T.abrirTarjeta({
+    archivo: 'mis-numeros',
+    controles: [{id: 'nombre', tipo: 'texto', etiqueta: 'Nombre en la tarjeta (puedes dejarlo vacío)', valor: corto, max: 24}],
+    contenido: op => ({
+      titulo: op.nombre ? 'Los números de' : 'Mis', script: op.nombre || 'números',
+      alt: `Tarjeta: ${[grande, ...filas.flat()].map(f => `${f[0]} ${f[1]}`).join(', ')}`,
+      dibujar
+    })
+  });
+};
 
 /* ===== Perfiles (en este dispositivo). Mismo plan que la carta: 'pro' = ilimitados; 'gratis' = 3 ===== */
 const PLANES = { actual:'pro', limite:{ gratis:3, pro:Infinity } };

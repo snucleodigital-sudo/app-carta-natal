@@ -35,6 +35,60 @@ export function pintarRueda(ctx, svg, x, y, tam, colores = {}) {
   ctx.restore();
 }
 
+/** Texto en varias líneas centradas. Devuelve la y siguiente. */
+export function parrafo(ctx, t, cx, y, ancho, alto) {
+  let l = ''; for (const p of t.split(' ')) { if (l && ctx.measureText(`${l} ${p}`).width > ancho) { ctx.fillText(l, cx, y); y += alto; l = p; } else l = l ? `${l} ${p}` : p; }
+  ctx.fillText(l, cx, y); return y + alto;
+}
+/** Centro de la tarjeta de una carta: la rueda y, debajo, Sol, Luna y Ascendente. */
+export function centroCarta(d, T) {
+  return (ctx, x, y, ancho, alto) => {
+    const base = 170, tam = Math.min(ancho, alto - base), hueco = (alto - base - tam) / 2;
+    pintarRueda(ctx, d.rueda, x + (ancho - tam) / 2, y + hueco, tam);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const paso = ancho / d.triada.length, yy = y + hueco + tam + 50;
+    d.triada.forEach(([k, s], i) => { const cx = x + paso * (i + .5); ctx.fillStyle = T.COLOR.suave; ctx.font = `600 28px ${T.LETRA.texto}`; ctx.fillText(k, cx, yy);
+      ctx.fillStyle = T.COLOR.crema; T.letraQueQuepa(ctx, s, T.LETRA.titulo, 58, paso - 16); ctx.fillText(s, cx, yy + 62); });
+  };
+}
+/** Centro de la tarjeta de la energía del día: dos frases y las palabras clave. */
+export function centroEnergia(frases, claves, T) {
+  return (ctx, x, y, ancho, alto) => {
+    const cx = x + ancho / 2, pinta = (tam, real, y0) => { ctx.font = `${tam}px ${T.LETRA.titulo}`; let yy = y0; const c = real ? ctx : { measureText: t => ctx.measureText(t), fillText() {} };
+      frases.forEach((f, i) => { yy = parrafo(c, f, cx, yy, ancho - 40, tam * 1.24) + (i < frases.length - 1 ? tam * .55 : 0); }); return yy - y0; };
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = T.COLOR.crema;
+    let tam = 68; while (tam > 34 && pinta(tam, false, 0) + 90 > alto) tam -= 2;
+    const h = pinta(tam, false, 0) + 90, y0 = y + (alto - h) / 2 + tam; pinta(tam, true, y0);
+    ctx.fillStyle = T.COLOR.dorado; T.letraQueQuepa(ctx, claves.join('  ·  '), T.LETRA.texto, 34, ancho); ctx.fillText(claves.join('  ·  '), cx, y0 + h - 50);
+  };
+}
+
+/** Ventana del PDF. datos(conDatos) devuelve lo que pide pdfCarta. */
+export function abrirPDF({ archivo, casilla, datos }) {
+  const d = document.createElement('dialog'); d.className = 'tj'; d.setAttribute('aria-labelledby', 'pdfTit');
+  d.innerHTML = `<div class="tj-cab"><h2 id="pdfTit">Tu carta en PDF</h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div>
+    <p class="tj-nota">Dos páginas tamaño carta: la rueda, los planetas, las casas y los aspectos.</p>
+    <div class="tj-op"><label class="tj-casilla"><input type="checkbox"><span></span></label></div>
+    <div class="tj-acc"><button type="button" class="btn tj-compartir" hidden disabled>Compartir</button><button type="button" class="btn tj-descargar" disabled>Descargar</button></div>
+    <p class="tj-nota" role="status"></p>`;
+  const q = s => d.querySelector(s), nota = q('[role=status]'), bC = q('.tj-compartir'), bD = q('.tj-descargar'), ch = q('input');
+  q('label span').textContent = casilla; let f = null, url = '', vuelta = 0;
+  // Se prepara al abrir: Safari solo deja compartir justo después del toque
+  async function crear() {
+    const v = ++vuelta; bC.disabled = bD.disabled = true; nota.textContent = 'Preparando el PDF…';
+    try { const b = await pdfCarta(datos(ch.checked)); if (v !== vuelta) return;
+      f = new File([b], `${archivo}.pdf`, { type: 'application/pdf' }); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f);
+      let puede = false; try { puede = !!navigator.canShare && navigator.canShare({ files: [f] }); } catch { /* no se puede */ }
+      bC.hidden = !puede; bD.className = puede ? 'btn-ghost tj-descargar' : 'btn tj-descargar'; bC.disabled = bD.disabled = false; nota.textContent = '';
+    } catch { if (v === vuelta) nota.textContent = 'No se pudo crear el PDF. Cierra la ventana e inténtalo otra vez.'; }
+  }
+  ch.onchange = crear;
+  bC.onclick = async () => { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') nota.textContent = 'No se pudo abrir el menú de compartir. Usa «Descargar».'; } };
+  bD.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); nota.textContent = 'PDF descargado.'; };
+  q('.tj-x').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); };
+  d.onclose = () => { vuelta++; if (url) URL.revokeObjectURL(url); d.remove(); };
+  document.body.appendChild(d); d.showModal(); crear(); return d;
+}
+
 /* ===== PDF: tamaño carta, dos páginas ===== */
 const W = 1700, H = 2200, M = 130; // 200 puntos por pulgada
 // Colores de la rueda sobre papel claro
