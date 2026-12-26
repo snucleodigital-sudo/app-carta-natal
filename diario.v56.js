@@ -111,6 +111,9 @@ function pintarRepetidas(l) {
 const FORMAS = { una: ['Una carta', ['']], tres: ['Tres cartas', ['Pasado', 'Presente', 'Futuro']], libre: ['Libre', ['']] };
 let act = null, esNueva = true, casilla = 0;
 const vacia = () => ({ id: crypto.randomUUID?.() || `t${Date.now()}${Math.random().toString(36).slice(2, 8)}`, dia: isoLocal(new Date()), preg: '', forma: 'tres', cartas: FORMAS.tres[1].map(lugar => ({ id: '', inv: false, lugar })), inter: '', desp: '' });
+/* false = la pestaña Tarot dice «Próximamente». true = abre las tiradas, ya programadas en tiradas.vXX.js.
+   Falta que Lorena revise las tiradas y qué responde cada carta en «Sí o no». */
+const TIRADAS_ABIERTAS = false;
 /* La pestaña Tarot (tiradas.vXX.js) saca y lee las cartas; aquí, en el Diario, se anotan y se interpretan */
 let pagina = 'diario', pintarTarot = () => {};
 const borrador = () => { if (act) poner(KB, { t: act, esNueva }); };
@@ -121,6 +124,12 @@ function mostrar(p) {
   pagina = p; document.title = `${p === 'tarot' ? 'Tarot' : 'Diario de tarot'} · Núcleo Astrológico`;
   if (p === 'tarot') { $('vForm').hidden = $('vLista').hidden = true; $('vTarot').hidden = false; pintarTarot(); return; }
   const b = leer(KB, null); if (b?.t?.cartas) abrir(b.t, b.esNueva); else { act = null; ver(false); pintarLista(); }
+}
+function pronto() {
+  const v = el('div', 'ti-pronto'), h = el('h1'), ab = el('div', 'ti-abanico ti-n3'), b = el('button', 'btn-ghost', 'Ir a mi diario');
+  h.innerHTML = 'Tiradas <span class="script">de tarot</span>'; ab.innerHTML = svgDorso().repeat(3); ab.setAttribute('aria-hidden', 'true');
+  b.type = 'button'; b.onclick = () => paginas.ir('diario');
+  v.append(ab, h, el('p', 'ti-pronto-t', 'Próximamente'), el('p', '', 'Podrás elegir una tirada, sacar tus cartas y leerlas aquí. Mientras tanto, anota las tuyas en el Diario.'), b); $('vTarot').replaceChildren(v);
 }
 function cerrar() { act = null; localStorage.removeItem(KB); }
 /* Una tirada que llega de Hoy o de Tarot. Si en el Diario había otra a medio editar, se guarda antes de abrir esta. */
@@ -196,7 +205,7 @@ $('borrar').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.d
 /* ---------- Arranque ---------- */
 $('dorso').innerHTML = svgDorso();
 try { const llega = JSON.parse(sessionStorage.getItem('nucleo.alDiario')); sessionStorage.removeItem('nucleo.alDiario'); if (llega) recibir(llega.t, llega.esNueva); } catch { /* nada */ }
-pintarTarot = iniciarTiradas({ caja: $('vTarot'), esPro, arriba: subir,
+pintarTarot = !TIRADAS_ABIERTAS ? pronto : iniciarTiradas({ caja: $('vTarot'), esPro, arriba: subir,
   alDiario: v => { recibir({ ...vacia(), ...v, forma: v.cartas.length === 1 ? 'una' : 'tres' }); paginas.ir('diario'); } });
 const paginas = iniciarPaginas({ diario: () => mostrar('diario'), tarot: () => mostrar('tarot') });
 motor.then(() => { if (act) pintarCielo(); }).catch(() => {});
