@@ -13,6 +13,7 @@ const ARCHIVOS = [
   './tema.css',
   './cuenta.v36.js',
   './asistente.v36.js',
+  './guardar.v40.js',
   './lib/supabase/supabase.js',
   './fonts/instrumentserif-normal-latin.woff2',
   './fonts/instrumentserif-normal-latin-ext.woff2',
