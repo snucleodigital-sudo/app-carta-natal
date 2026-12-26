@@ -480,10 +480,11 @@ function fichaNumeros() {
   const add = (ruta, titulo) => { if (!vistos.has(ruta)) { vistos.add(ruta); temas.push({ ruta, titulo }); } };
   const pares = ORDEN.filter(([, k]) => NUMEROS[k] != null).map(([l, k]) => [l, NUMEROS[k]]);
   ANIO.forEach(v => pares.push(['ano-personal', v]));
-  for (const [l, n] of pares) datos.push(`${LUGARES[l]}: ${n}`);
+  for (const [l, n] of pares) if (l !== 'ano-personal') datos.push(`${LUGARES[l]}: ${n}`);
   if (ANIO.length) datos.push(`(El Año personal ${new Date().getFullYear()} sale ${ANIO[0]} por día + mes + año y ${ANIO[1]} por año + camino de vida)`);
-  for (const [l, n] of pares) { const r = rutaNumero(l, n); add(r, r === dir(`numero-${n}`) ? `Número ${n}` : `${LUGARES[l]} ${n}`); }
-  for (const [l] of pares) add(dir(l), `Qué es ${LUGARES[l] === 'Don' ? 'el Don' : LUGARES[l]}`);
+  // Solo los textos que ya están escritos: primero ese número en ese lugar, luego el número en general y qué es el lugar
+  for (const [l, n] of pares) [[dir(`${l}-${n}`), `${LUGARES[l]} ${n}`], [dir(`numero-${n}`), `El número ${n}`], [dir(l), `Qué es: ${LUGARES[l]}`]]
+    .forEach(([ruta, titulo]) => { if (escrito(ruta)) add(ruta, titulo); });
   const nombre = $('nombre').value.trim().split(/\s+/)[0] || '';
   const clave = ['num', sis, $('maestros').checked ? 1 : 0, $('fecha').value, $('nombre').value.trim().toLowerCase()].join('|');
   return { tipo: 'numerologia', clave, nombre: '', titulo: nombre || 'Tus números', datos, temas };

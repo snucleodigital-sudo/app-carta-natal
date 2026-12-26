@@ -37,7 +37,7 @@ const SEGUN = {
   cielo: { temas: TEMAS_CIELO, eyebrow: f => `Clima astrológico · ${f.titulo}`, de: f => f.titulo + ' · ',
     intro: 'Te cuento el clima del día, el mismo para todos, con los textos de la enciclopedia Núcleo.', leyendo: '✦ Tu cielo está leyendo el clima del día…',
     pie: 'Responde solo con la enciclopedia Núcleo y el cielo de ese día. Es el clima para todos, no una lectura personal.' },
-  numerologia: { temas: TEMAS_NUM, eyebrow: f => `Numerología · ${f.titulo}`, de: () => 'Tus números · ',
+  numerologia: { temas: TEMAS_NUM, script: 'a tus números', eyebrow: f => `Numerología · ${f.titulo}`, de: () => 'Tus números · ',
     intro: 'Te respondo leyendo tus números con los textos de numerología de Núcleo.', leyendo: '✦ Tu cielo está leyendo tus números…',
     pie: 'Responde solo con los textos de Núcleo y tus números. No sustituye una consulta.' },
 };
@@ -91,7 +91,7 @@ function hero(f) {
   const h = el('div', 'ia-hero');
   const s = el('span', 'ia-estrella'); s.innerHTML = ESTRELLA; h.appendChild(s);
   h.appendChild(el('div', 'ia-eyebrow', f ? segun(f).eyebrow(f) : 'Tu carta natal'));
-  const t = el('h2', 'ia-tit'); t.append('Pregúntale '); t.appendChild(el('span', 'script', 'a tu cielo')); h.appendChild(t);
+  const t = el('h2', 'ia-tit'); t.append('Pregúntale '); t.appendChild(el('span', 'script', segun(f).script || 'a tu cielo')); h.appendChild(t);
   h.appendChild(el('p', null, segun(f).intro));
   return h;
 }
@@ -181,7 +181,7 @@ function pintarChat() {
   const caja = el('div', 'ia ia-chat'); panel.appendChild(caja);
   const cab = el('div', 'ia-chathead');
   const v = el('button', 'ia-back', '‹'); v.type = 'button'; v.setAttribute('aria-label', 'Volver'); v.onclick = () => { conversacion = null; pintarEntrada(); };
-  const t = el('div'); const b = el('b'); b.append('Pregúntale '); b.appendChild(el('span', 'script', 'a tu cielo')); t.appendChild(b);
+  const t = el('div'); const b = el('b'); b.append('Pregúntale '); b.appendChild(el('span', 'script', segun(f).script || 'a tu cielo')); t.appendChild(b);
   const de = f ? segun(f).de(f) : '';
   if (cupo) t.appendChild(el('small', null, `${de}${cupo.restantes} preguntas restantes`));
   cab.append(v, t); caja.appendChild(cab);
