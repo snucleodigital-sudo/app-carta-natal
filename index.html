@@ -420,7 +420,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 
 <script type="module">
 import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Engine + datos de la NASA/JPL
-import { abrirPDF, centroCarta, centroEnergia, letrasListas } from './guardar.v40.js';
+import { abrirPDF, centroCarta, centroEnergia, centroEvento, letrasListas } from './guardar.v41.js';
 import * as Tarjeta from './tarjeta.v40.js';
 import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v36.js';
 import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v36.js';
@@ -845,12 +845,22 @@ const dif=(x,y)=>{let d=nrm(x-y);return d>180?d-360:d}; // diferencia firmada en
 function cuandoTxt(c,jd){const ms=jdToMs(jd);const off=c.lugar?offsetSec(c.lugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;const L=new Date(ms+off*1000);
   return L.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})+', '+String(L.getUTCHours()).padStart(2,'0')+':'+String(L.getUTCMinutes()).padStart(2,'0')}
 let climaFilas=[];   // filas del último «Clima de hoy» pintado (las usa el asistente)
+// Tarjeta «¿Ya viste lo que viene?» de un evento: su día, qué pasa y la frase corta de la enciclopedia
+function compartirEvento(c,{v,ruta,t}){const ms=jdToMs(t),off=c.lugar?offsetSec(c.lugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;
+  const dia=new Date(ms+off*1000).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).replace(',','');
+  const evento=(/^en /.test(v)?((tema(ruta)||{}).t||v):v).replace('retoma directo','vuelve a directo'),pt=partesTema(ruta)||{frase:'',claves:[]};
+  const pl=c.planetas.find(p=>evento.startsWith(p.n)),e={glifo:pl?pl.g:'☽',dia:dia.charAt(0).toUpperCase()+dia.slice(1),evento,frase:pt.frase,claves:pt.claves};
+  letrasListas().then(()=>Tarjeta.abrirTarjeta({archivo:slug(evento),contenido:()=>({titulo:'¿Ya viste',script:'lo que viene?',alt:`${e.dia}: ${evento}. ${e.frase}`,dibujar:centroEvento(e,Tarjeta)})}))}
 function pintarClima(c){
   const box=$('resumen');box.replaceChildren();const jd=c.jd;climaFilas=[];let seccion='';
   const sec=t=>{seccion=t;const h=document.createElement('div');h.className='rslbl';h.textContent=t;box.appendChild(h)};
-  const fila=(k,v,det,ruta,titulo)=>{climaFilas.push({sec:seccion,k,v,det,ruta,titulo:titulo||v});const r=document.createElement('button');r.type='button';r.className='rsrow';r.onclick=()=>leerTema(ruta,titulo||v,'Clima colectivo');
+  const fila=(k,v,det,ruta,titulo,t)=>{climaFilas.push({sec:seccion,k,v,det,ruta,titulo:titulo||v});const r=document.createElement('button');r.type='button';r.className='rsrow';r.onclick=()=>leerTema(ruta,titulo||v,'Clima colectivo');
     r.innerHTML='<span class="rk"></span><span class="rv"></span><span class="rgo" aria-hidden="true">›</span>';r.querySelector('.rk').textContent=k;
-    const v1=r.querySelector('.rv');v1.textContent=v;if(det){const sm=document.createElement('small');sm.textContent=det;v1.appendChild(sm)}box.appendChild(r)};
+    const v1=r.querySelector('.rv');v1.textContent=v;if(det){const sm=document.createElement('small');sm.textContent=det;v1.appendChild(sm)}
+    if(!t){box.appendChild(r);return}
+    // Lo que está por venir lleva su botón de compartir al lado
+    const w=document.createElement('div');w.className='rscomp';const b=document.createElement('button');b.type='button';b.className='rs-share';b.setAttribute('aria-label',`Compartir: ${/^en /.test(v)?titulo:v}, ${det}`);
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg>';b.onclick=()=>compartirEvento(c,{v,ruta,t});w.append(r,b);box.appendChild(w)};
   const nada=t=>{const p=document.createElement('p');p.className='hint';p.style.margin='10px 2px';p.textContent=t;box.appendChild(p)};
   // 1. La Luna de hoy
   sec('La Luna de hoy');
@@ -871,8 +881,8 @@ function pintarClima(c){
   if(lun){const lonL=lonEn(lun.t,1)[0],sg=SIGNOS[signOf(lonL)],tipo=lun.A===0?'Luna nueva':'Luna llena';
     const dn=Math.min(Math.abs(dif(lonL,nodo)),Math.abs(dif(lonL,nodo+180)));const ecl=lun.A===0?dn<=17:dn<=11;
     sec('Próxima lunación');
-    if(ecl)fila(lun.A===0?'Eclipse solar':'Eclipse lunar',`en ${sg}`,cuandoTxt(c,lun.t),`/clima/eclipse-${lun.A===0?'solar':'lunar'}-en-${slug(sg)}`,`Eclipse ${lun.A===0?'solar':'lunar'} en ${sg}`);
-    else fila(tipo,`en ${sg}`,cuandoTxt(c,lun.t),`/clima/${slug(tipo)}-en-${slug(sg)}`,`${tipo} en ${sg}`)}
+    if(ecl)fila(lun.A===0?'Eclipse solar':'Eclipse lunar',`en ${sg}`,cuandoTxt(c,lun.t),`/clima/eclipse-${lun.A===0?'solar':'lunar'}-en-${slug(sg)}`,`Eclipse ${lun.A===0?'solar':'lunar'} en ${sg}`,lun.t);
+    else fila(tipo,`en ${sg}`,cuandoTxt(c,lun.t),`/clima/${slug(tipo)}-en-${slug(sg)}`,`${tipo} en ${sg}`,lun.t)}
   const dSol=Math.min(Math.abs(dif(c.planetas[0].lon,nodo)),Math.abs(dif(c.planetas[0].lon,nodo+180)));
   if(dSol<=18)fila('Temporada','de eclipses','El Sol está cerca de los nodos lunares','/clima/temporada-de-eclipses','Temporada de eclipses');
   // 3. Destacados: aspectos casi exactos, ingresos y estaciones (±2 días)
@@ -906,7 +916,7 @@ function pintarClima(c){
       if(sig.A===0?dn<=17:dn<=11){if(yaMostrada&&Math.abs(sig.t-yaMostrada)<1)break;const sg=SIGNOS[signOf(lonL)],tp=sig.A===0?'solar':'lunar';
         viene.push({t:sig.t,k:'Próximo eclipse',v:`Eclipse ${tp} en ${sg}`,ruta:`/clima/eclipse-${tp}-en-${slug(sg)}`});break}}}
   sec('Lo que viene');
-  if(viene.length)viene.sort((a,b)=>a.t-b.t).forEach(x=>fila(x.k,x.v,cuandoTxt(c,x.t),x.ruta,x.titulo||x.v));
+  if(viene.length)viene.sort((a,b)=>a.t-b.t).forEach(x=>fila(x.k,x.v,cuandoTxt(c,x.t),x.ruta,x.titulo||x.v,x.t));
   else nada('No hay cambios de signo ni estaciones en las próximas semanas.');
   // 5. Retrógrados
   const rx=c.planetas.filter(p=>p.vel<0&&p.id!==11);

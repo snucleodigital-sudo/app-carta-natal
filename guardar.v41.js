@@ -62,6 +62,26 @@ export function centroEnergia(frases, claves, T) {
   };
 }
 
+/** Centro de la tarjeta de un evento de «Lo que viene». e: { glifo, dia, evento, frase, claves } */
+export function centroEvento(e, T) {
+  return (ctx, x, y, ancho, alto) => {
+    const cx = x + ancho / 2, linea = t => t * 1.24;
+    ctx.textAlign = 'center';
+    const lineas = (t, fuente, w) => { ctx.font = fuente; let n = 1, l = ''; for (const p of t.split(' ')) { if (l && ctx.measureText(`${l} ${p}`).width > w) { n++; l = p; } else l = l ? `${l} ${p}` : p; } return n; };
+    // Baja la letra hasta que quepa todo
+    let k = 1, h = 0, nE = 0, nF = 0;
+    for (; k > .55; k -= .05) { nE = lineas(e.evento, `${92 * k}px ${T.LETRA.titulo}`, ancho); nF = e.frase ? lineas(e.frase, `${50 * k}px ${T.LETRA.titulo}`, ancho - 60) : 0;
+      h = 190 * k + 70 * k + nE * linea(92 * k) * .84 + (nF ? 50 * k + nF * linea(50 * k) : 0) + (e.claves.length ? 80 * k : 0); if (h <= alto) break; }
+    let yy = y + Math.max(0, (alto - h) / 2);
+    const r = 78 * k; ctx.strokeStyle = T.COLOR.dorado; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, yy + r, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = T.COLOR.dorado; ctx.textBaseline = 'middle'; ctx.font = `${84 * k}px ${GLI}`; ctx.fillText(e.glifo, cx, yy + r + 4 * k); ctx.textBaseline = 'alphabetic';
+    yy += 190 * k + 34 * k; ctx.font = `700 ${36 * k}px ${T.LETRA.texto}`; ctx.fillText(e.dia, cx, yy);
+    yy += 36 * k + 70 * k; ctx.fillStyle = T.COLOR.crema; ctx.font = `${92 * k}px ${T.LETRA.titulo}`; yy = parrafo(ctx, e.evento, cx, yy, ancho, linea(92 * k) * .84);
+    if (e.frase) { yy += 10 * k; ctx.fillStyle = T.COLOR.suave; ctx.font = `${50 * k}px ${T.LETRA.titulo}`; yy = parrafo(ctx, e.frase, cx, yy, ancho - 60, linea(50 * k)); }
+    if (e.claves.length) { ctx.fillStyle = T.COLOR.dorado; T.letraQueQuepa(ctx, e.claves.join('  ·  '), T.LETRA.texto, 32 * k, ancho, 20); ctx.fillText(e.claves.join('  ·  '), cx, yy + 34 * k); }
+  };
+}
+
 /** Ventana del PDF. datos(conDatos) devuelve lo que pide pdfCarta. */
 export function abrirPDF({ archivo, casilla, datos }) {
   const d = document.createElement('dialog'); d.className = 'tj'; d.setAttribute('aria-labelledby', 'pdfTit');

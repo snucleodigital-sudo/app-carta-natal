@@ -324,3 +324,8 @@ ul.vin li::marker{color:#8C5A2C}
 .guardar[hidden]{display:none}
 .guardar .btn-ghost{min-height:44px;color:#F6F1E7;display:inline-flex;align-items:center;gap:7px}
 .en-fuentes .en-compartir{margin-left:auto}
+/* Botón de compartir junto a cada evento por venir */
+.rscomp{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--line)}
+.rscomp .rsrow{border-bottom:0}
+.rs-share{width:44px;height:44px;border:0;background:none;color:var(--dorado);cursor:pointer;display:grid;place-items:center}
+.rs-share svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
