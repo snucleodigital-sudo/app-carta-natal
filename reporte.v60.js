@@ -2,7 +2,7 @@
 /* ===== «Tu carta natal, el reporte» (PDF de pago único) =====
    El PDF se arma en el dispositivo con los textos de la enciclopedia que corresponden a esa carta.
    El servidor (función «reporte») cobra y entrega esos textos solo a quien pagó.
-   Qué se vende y dónde se ve lo decide el ajuste reporte_activo en Supabase (SQL 016). */
+   Qué se vende y dónde se ve lo decide el ajuste reporte_activo en Supabase (SQL 019). */
 import { CUENTAS, abrirCuenta, esperarSesion, sesion } from './cuenta.v51.js';
 import { PAPEL, letrasListas, pintarRueda } from './guardar.v41.js';
 
@@ -10,7 +10,7 @@ import { PAPEL, letrasListas, pintarRueda } from './guardar.v41.js';
 const BIENVENIDA = '';
 /* Escenas que todavía siguen una misma fórmula: en su lugar se usan el texto del signo y el de la casa.
    Cuando se reescriban en la enciclopedia, quítalas de aquí. (Signos: 0 Aries … 11 Piscis.) */
-const SIN_ESCENA = { 5: [6, 7, 8, 9, 10, 11], 6: 'todos', 7: 'todos', 8: 'todos', 9: 'todos', 11: 'todos', 15: 'todos' };
+const SIN_ESCENA = { 5: [6, 7, 8, 9, 10, 11], 8: 'todos', 9: 'todos', 11: 'todos', 15: 'todos' };
 
 const MODO_PRUEBA = /^(prueba\.|localhost$|127\.)/.test(location.hostname);
 let D = null, estado = null;   // D: lo que presta la app (calcular, rueda, RUTA…)

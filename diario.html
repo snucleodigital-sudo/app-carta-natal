@@ -73,12 +73,11 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 .con-sesion .ya-pro{display:none}
 </style>
 <link rel="stylesheet" href="tema.v50.css">
+<link rel="stylesheet" href="paginas.v54.css">
 <style>
-.acc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.tit{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin:26px 0 8px}
+.tit{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin:0 0 8px}
 .tit h1{font-size:clamp(40px,11vw,56px)}
 .d-nota{color:var(--muted);font-size:14px;margin:8px 0 0}.d-nota button,.enlace{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:700}.d-nota button{padding:6px 0;margin:-6px 0}.enlace{min-height:44px}#fTit:focus{outline:none}
-svg.carta{display:block;width:100%;height:auto;border-radius:7px}
 .lista{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
 .ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;cursor:pointer}
 .ent:hover{border-color:var(--dorado)}
@@ -96,34 +95,55 @@ svg.carta{display:block;width:100%;height:auto;border-radius:7px}
 textarea{width:100%;background:var(--field);border:1px solid var(--line);border-radius:3px;padding:11px 12px;font:inherit;font-size:16px;line-height:1.55;color:inherit;resize:vertical;min-height:120px}
 textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .card .f{margin-top:14px}.card label{font-size:14px;font-weight:700}.cielo{color:var(--muted);font-size:14px;margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+/* Pestaña Tarot */
+#vTarot h1{font-size:clamp(38px,10vw,52px)}#vTarot h1:focus{outline:none}
+.ti-menu{display:grid;gap:10px;margin-top:18px}@media(min-width:620px){.ti-menu{grid-template-columns:1fr 1fr}}
+.ti-op{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px;align-items:center;min-height:96px;padding:12px 16px;text-align:left;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:radial-gradient(circle at 0 0,#3a1d13,#1C100D 65%)}
+.ti-op:hover{border-color:var(--dorado)}.ti-op b{display:block;font:400 23px/1.15 var(--f-display)}.ti-op small{display:block;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.4}
+.ti-abanico{display:flex;justify-content:center}.ti-abanico svg{width:42px;height:auto;flex:none;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.5)}.ti-abanico svg+svg{margin-left:-22px}
+.ti-n3.ti-abanico svg:first-child{transform:rotate(-9deg) translateY(2px)}.ti-n3.ti-abanico svg:last-child{transform:rotate(9deg) translateY(2px)}
+.ti-volver{background:none;border:0;padding:0;min-height:44px;margin-top:-10px;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer}
+.ti-preg{margin-top:16px}.ti-preg input{font-size:16px}
+.ti-mesa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:22px auto 0;max-width:520px}.ti-mesa.ti-n1{grid-template-columns:minmax(0,190px);justify-content:center}
+.ti-carta{display:grid;gap:8px}.ti-carta .cd-dorso{width:100%}.ti-lugar{font-size:13px;font-weight:700;line-height:1.25;color:var(--accent)}.ti-carta .ti-lugar{text-align:center}
+.ti-pista{text-align:center;color:var(--muted);margin:16px 0 0}
+.ti-texto{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.ti-texto h2{font-size:30px;line-height:1.1;text-transform:none;margin-top:2px}.ti-texto h2 small{font:italic 400 20px/1 var(--f-display);color:var(--muted)}.ti-texto p{margin:8px 0 0}.ti-texto .en-claves li{color:#2A201C}
+.ti-sino{font:400 72px/.9 var(--f-display);color:var(--accent);text-align:center}.ti-sino+.d-nota{text-align:center;margin-bottom:18px}
+.ti-porque{text-align:center;font:italic 400 24px/1.2 var(--f-display)}.ti-sino~h2{margin-top:22px}.ti-matiz{font:italic 400 22px/1.25 var(--f-display);color:var(--accent)}
+.ti-sello{display:inline-block;vertical-align:middle;padding:2px 7px;border-radius:4px;background:var(--dorado);color:#2A201C;font:700 12px/1.3 var(--f-ui,inherit)}
+.ti-n5.ti-abanico svg{width:34px}.ti-n5.ti-abanico svg+svg{margin-left:-25px}
+.ti-mesa.ti-n5{grid-template-columns:repeat(6,minmax(0,1fr))}.ti-n5 .ti-carta{grid-column:span 2}.ti-n5:not(.ti-cruz) .ti-carta:nth-child(4){grid-column:2/span 2}
+.ti-mesa.ti-cruz{grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px}.ti-cruz .ti-carta:nth-child(1){grid-area:2/2}.ti-cruz .ti-carta:nth-child(2){grid-area:3/2}.ti-cruz .ti-carta:nth-child(3){grid-area:2/1}.ti-cruz .ti-carta:nth-child(4){grid-area:1/2}.ti-cruz .ti-carta:nth-child(5){grid-area:2/3}
+.ti-pro{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:14px}.ti-pro .ya-pro{margin-left:0}
 .borrar{background:none;border:0;color:#9A4E30;font-weight:700;min-height:44px;cursor:pointer;margin-left:auto}
 .elige{width:min(720px,calc(100vw - 20px));max-width:none}.elige .seg{display:flex;overflow-x:auto}.elige .seg button{flex:1 0 auto;padding-inline:12px}
 .mazo{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px;margin-top:12px}.mazo button{padding:0;border:0;background:none;cursor:pointer;border-radius:7px}.mazo button:hover svg{outline:2px solid var(--dorado)}
-.cd{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:20px;align-items:center;margin:22px 0 8px;padding:20px;border:1px solid var(--line);border-radius:8px;background:radial-gradient(circle at 90% 0,#4a2417,#1C100D 70%)}.cd[hidden]{display:none}
-.cd h2{font-size:27px;margin:0}.cd h3{font:400 30px/1.15 var(--f-display);margin:10px 0 4px;color:var(--accent)}.cd h3 small{font:italic 400 20px/1 var(--f-display);color:var(--muted)}.cd h3:focus{outline:none}.cd p{margin:8px 0 0}
-.cd-dorso{padding:0;border:0;background:none;cursor:pointer;border-radius:7px;transition:transform .2s}.cd-dorso:hover{transform:translateY(-4px)}
-.cd .en-claves li{color:#2A201C}.cd-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.cd-acc button{min-height:44px}.cd-mas summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--accent)}
-.cd-gira{animation:cdgira .6s ease-out}@keyframes cdgira{from{transform:perspective(700px) rotateY(90deg);opacity:.3}}@media(prefers-reduced-motion:reduce){.cd-gira{animation:none}}
-@media(max-width:560px){.cd-abierta{grid-template-columns:1fr}.cd-abierta .cd-carta{width:170px;margin:0 auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="./" aria-label="Núcleo Astrológico, volver a la carta">
+    <a class="brand" href="./" aria-label="Núcleo Astrológico, ir a Hoy">
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="56" fill="none" stroke="#F2C97E" stroke-width="2.5"/>
         <circle cx="60" cy="60" r="40" fill="none" stroke="#F2C97E" stroke-width="2" stroke-dasharray="3 5"/>
         <path d="M60 20 C62.5 48 72 57.5 100 60 C72 62.5 62.5 72 60 100 C57.5 72 48 62.5 20 60 C48 57.5 57.5 48 60 20 Z" fill="#F2C97E"/>
         <circle cx="60" cy="60" r="5" fill="#120A09"/>
       </svg>
-      <span><b>Núcleo Astrológico</b><small>Diario de tarot</small></span>
+      <span><b>Núcleo Astrológico</b></span>
     </a>
-    <div class="acc"><a class="btn-ghost" href="./">Carta natal</a><button class="btn-ghost" id="cuentaBtn" type="button" hidden>Entrar</button></div>
+    <div class="top-actions"><button class="btn-ghost" id="cuentaBtn" type="button" hidden>Entrar</button></div>
   </header>
-  <main>
+  <nav class="pestanas" id="pestanas" aria-label="Páginas de la app">
+    <a href="./" data-p="hoy">Hoy</a>
+    <a href="./#carta" data-p="carta">Carta astral</a>
+    <a href="./numerologia.html" data-p="numerologia">Numerología</a>
+    <a href="./diario.html" data-p="diario">Diario</a>
+    <a href="./diario.html#tarot" data-p="tarot">Tarot</a>
+    <span class="pes-raya" aria-hidden="true"></span>
+  </nav>
+  <main class="pagina pag-estrecha" id="pagina">
     <section id="vLista">
-      <div class="cd" id="cartaDia" hidden></div>
       <div class="tit"><h1>Mi diario <span class="script">de tarot</span></h1><button class="btn" type="button" id="nueva">Nueva tirada</button></div>
       <p class="d-nota" id="donde"></p>
       <p class="err" id="errLista" role="alert"></p>
@@ -131,8 +151,10 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px colo
       <div class="hueca" id="hueca" hidden><div id="dorso"></div><p style="margin:0">Aquí vivirán tus tiradas: las cartas, tu pregunta y lo que tú interpretas.</p></div>
       <div class="rep" id="rep" hidden></div>
     </section>
+    <section id="vTarot" hidden></section>
     <form class="card" id="vForm" hidden novalidate>
       <h1 id="fTit" tabindex="-1">Nueva <span class="script">tirada</span></h1>
+      <p class="d-nota" id="fNota" hidden></p>
       <div class="grid">
         <div class="f"><label for="preg">Mi pregunta</label><input type="text" id="preg" maxlength="200" placeholder="¿Qué quiero mirar hoy?" autocomplete="off"></div>
         <div class="f"><label for="dia">Fecha</label><input type="date" id="dia" min="1900-01-01" max="2399-12-31"></div>
@@ -143,12 +165,12 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px colo
       <div class="f"><label for="inter">Lo que interpreto</label><textarea id="inter" maxlength="6000" placeholder="Con tus palabras. Qué sentiste, qué te llamó la atención…"></textarea></div>
       <div class="f"><label for="desp">Qué pasó después</label><textarea id="desp" maxlength="6000" style="min-height:76px" placeholder="Puedes volver otro día y contarlo aquí"></textarea></div>
       <p class="cielo" id="cielo"></p>
-      <div class="actions"><button class="btn" type="submit">Guardar tirada</button><button class="btn-ghost" type="button" id="compartir" style="min-height:44px">Compartir</button><button class="btn-ghost" type="button" id="volver" style="min-height:44px">Cancelar</button><button class="borrar" type="button" id="borrar" hidden>Borrar</button></div>
+      <div class="actions"><button class="btn" type="submit">Guardar tirada</button><button class="btn-ghost" type="button" id="compartir" style="min-height:44px">Compartir</button><button class="btn-ghost" type="button" id="volver" style="min-height:44px">Volver al diario</button><button class="borrar" type="button" id="borrar" hidden>Borrar</button></div>
       <p class="err" id="errForm" role="alert"></p>
     </form>
   </main>
 </div>
 <dialog class="tj elige" id="elige" aria-labelledby="eTit"><div class="tj-cab"><h2 id="eTit">Elige tu carta</h2><button type="button" class="tj-x" aria-label="Cerrar" id="eX">×</button></div><div class="seg" id="grupos" role="group" aria-label="Grupo de cartas"></div><div class="mazo" id="mazo"></div></dialog>
-<script type="module" src="./diario.v51.js"></script>
+<script type="module" src="./diario.v57.js"></script>
 </body>
 </html>

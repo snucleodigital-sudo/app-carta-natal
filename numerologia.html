@@ -101,21 +101,31 @@ details.ref summary{cursor:pointer;font-size:13px;color:var(--muted)}
 details.ref .gridwrap{overflow-x:auto;margin-top:10px}
 </style>
 <link rel="stylesheet" href="tema.v50.css">
+<link rel="stylesheet" href="paginas.v54.css">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="./" aria-label="Núcleo Astrológico, volver a la carta">
+    <a class="brand" href="./" aria-label="Núcleo Astrológico, ir a Hoy">
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="56" fill="none" stroke="#F2C97E" stroke-width="2.5"/>
         <circle cx="60" cy="60" r="40" fill="none" stroke="#F2C97E" stroke-width="2" stroke-dasharray="3 5"/>
         <path d="M60 20 C62.5 48 72 57.5 100 60 C72 62.5 62.5 72 60 100 C57.5 72 48 62.5 20 60 C48 57.5 57.5 48 60 20 Z" fill="#F2C97E"/>
         <circle cx="60" cy="60" r="5" fill="#120A09"/>
       </svg>
-      <span><b>Núcleo Astrológico</b><small>Numerología</small></span>
+      <span><b>Núcleo Astrológico</b></span>
     </a>
-    <a class="btn-ghost" href="./">Carta natal</a>
+    <div class="top-actions"><button class="btn-ghost" id="cuentaBtn" type="button" hidden>Entrar</button></div>
   </header>
+  <nav class="pestanas" id="pestanas" aria-label="Páginas de la app">
+    <a href="./" data-p="hoy">Hoy</a>
+    <a href="./#carta" data-p="carta">Carta astral</a>
+    <a href="./numerologia.html" data-p="numerologia">Numerología</a>
+    <a href="./diario.html" data-p="diario">Diario</a>
+    <a href="./diario.html#tarot" data-p="tarot">Tarot</a>
+    <span class="pes-raya" aria-hidden="true"></span>
+  </nav>
+  <main class="pagina pag-estrecha" id="pagina">
 
   <form class="card" id="form" autocomplete="off" onsubmit="return false">
     <h1>Tus <span class="script">números</span></h1>
@@ -161,6 +171,7 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
   </div>
 
   <details class="ref"><summary>Ver la tabla de letras</summary><div class="gridwrap" id="tabla"></div></details>
+  </main>
 </div>
 
 <script>
@@ -366,6 +377,10 @@ document.querySelector('.seg').addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { elegir(sis === 'pit' ? 'cal' : 'pit'); $(sis === 'pit' ? 's-pit' : 's-cal').focus(); }
 });
 ['nombre', 'fecha', 'apodo', 'maestros'].forEach(id => $(id).addEventListener('input', () => { todo(); marcar(); }));
+/* Lo escrito se conserva al pasar a otra pestaña y volver (solo hasta cerrar la app) */
+const ESCRITO = 'nucleo.numEscrito';
+addEventListener('pagehide', () => { try { sessionStorage.setItem(ESCRITO, JSON.stringify(['nombre', 'fecha', 'apodo'].map(id => $(id).value))); } catch { /* nada */ } });
+try { (JSON.parse(sessionStorage.getItem(ESCRITO)) || []).forEach((v, i) => { $(['nombre', 'fecha', 'apodo'][i]).value = v; }); } catch { /* nada */ }
 
 /* ===== Tarjeta para compartir =====
    Lleva los números y, si se quiere, un nombre. Nunca la fecha de nacimiento ni el nombre completo. */
@@ -475,6 +490,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 <script type="module">
 import { fechaEnPartes } from './fecha.v46.js';
 fechaEnPartes(document.getElementById('fecha'));
+import { iniciarPaginas } from './paginas.v54.js';
+iniciarPaginas({ numerologia() {} });
 </script>
 <script type="module">
 /* ===== «Pregúntale a tus números» (asistente de IA, Pro) =====
