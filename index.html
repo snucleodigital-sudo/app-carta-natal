@@ -737,7 +737,7 @@ const RUTA={
 };
 // Escenas cuyo texto aún repite la misma fórmula: mientras se corrigen, la app muestra en su lugar los textos de signo y de casa.
 // Cada planeta lleva los signos afectados. Al cargar escenas corregidas, quita aquí su planeta o su signo.
-const SIN_ESCENA={'Júpiter':SIGNOS.slice(6),'Nodo Norte':SIGNOS,'Quirón':SIGNOS};
+const SIN_ESCENA={'Júpiter':SIGNOS.slice(6),'Nodo Norte':SIGNOS};
 const sinEscena=(p,s)=>!!SIN_ESCENA[p]&&SIN_ESCENA[p].includes(s);
 const ROMANO=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 // Separa "frase\nPalabras clave: ..." en dos partes
