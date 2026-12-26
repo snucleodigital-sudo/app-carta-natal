@@ -12,6 +12,8 @@ Proyecto Supabase: `bodwcqgqqiuprrlxlxbb` (organización «Núcleo Astrologico»
   `textos_pro_todos()`) y ajuste `mp_public_key` (clave pública de Mercado Pago que usa el formulario).
   Los 2.472 textos se cargaron el 20-dic-2026. Para actualizarlos hay que volver a cargarlos desde el
   enciclopedia-pro.json nuevo (función temporal de carga; ver historial del hilo «Activar el cobro de la versión Pro»).
+- Textos Pro de numerología (127, rutas `/numerologia/...`): se cargan con `010_textos_pro_numerologia.sql`, que no va al
+  repositorio porque lleva los textos; está en los archivos del proyecto (supabase/). Se puede ejecutar varias veces.
 - `functions/mp-aviso`: recibe los avisos de Mercado Pago y actualiza `suscripciones`.
   Dirección para configurar en Mercado Pago > Webhooks (evento «Planes y suscripciones»):
   `https://bodwcqgqqiuprrlxlxbb.supabase.co/functions/v1/mp-aviso`
