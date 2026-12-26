@@ -353,6 +353,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
     </div>
     <div>
       <div class="triad" id="triad"></div>
+      <button type="button" class="ia-cta" id="rpCta" hidden><span class="ia-cta-g" aria-hidden="true">☉</span><span class="ia-cta-t"><b>Tu carta <span class="script">en un reporte</span></b><small></small></span><span class="ia-cta-go" aria-hidden="true">›</span></button>
       <button type="button" class="ia-cta" id="iaCta" hidden><span class="ia-cta-g" aria-hidden="true">✦</span><span class="ia-cta-t"><b>Pregúntale <span class="script">a tu cielo</span></b><small id="iaCtaSub">Resuelve tus dudas sobre tu carta</small></span><span class="ia-cta-go" aria-hidden="true">›</span></button>
       <div class="tabs" role="tablist" aria-label="Vistas de la carta">
         <button type="button" role="tab" id="tab-rs" aria-selected="true" aria-controls="pan-rs">Resumen</button>
@@ -429,6 +430,7 @@ import * as Tarjeta from './tarjeta.v40.js';
 import { botonCompartir } from './compartir.v48.js';
 import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v46.js';
 import { fechaEnPartes } from './fecha.v46.js';
+import { iniciarReporte, pintarReporte } from './reporte.v49.js';
 import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v46.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
@@ -959,7 +961,7 @@ $('gTarjeta').onclick=()=>{const c=actual;if(!c)return;const cielo=c.tipo==='cie
     return {titulo,script,subtitulo:sub.filter(Boolean).join(' · '),alt:`${d.titulo}: ${d.triada.map(t=>`${t[0]} en ${t[1]}`).join(', ')}`,dibujar:centroCarta(d,Tarjeta)}}}))};
 $('gPdf').onclick=()=>{const c=actual;if(!c)return;if(!esPro()){if(CUENTAS.activa)abrirCuenta();return}
   abrirPDF({archivo:archivoDe(c,datosGuardar(c,false)),casilla:c.tipo==='cielo'?'Mostrar lugar':'Mostrar fecha y lugar',datos:con=>datosGuardar(c,con)})};
-function pintarGuardar(){$('guardar').hidden=!actual;const b=$('gPdf');b.textContent='Guardar PDF';
+function pintarGuardar(){pintarReporte(actual);$('guardar').hidden=!actual;const b=$('gPdf');b.textContent='Guardar PDF';
   if(!esPro()){const s=document.createElement('span');s.className='candado';s.setAttribute('aria-hidden','true');b.prepend(s);b.setAttribute('aria-label','Guardar PDF (versión Pro)')}else b.removeAttribute('aria-label')}
 
 /* ===== La energía del día (tarjeta de entrada de «El cielo») =====
@@ -1321,6 +1323,8 @@ function contar(q){try{if(location.hostname!=='cielo.nucleodigital.studio'||stor
 pintarPerfiles();
 // Cuentas: si cambia el plan (se hizo Pro, cerró sesión…) se recarga; si llegan cartas de la nube, se repintan.
 iniciarCuentas(qué=>{if(qué==='plan')location.reload();else if(qué==='persona'){if(actual)pintar(actual)}else pintarPerfiles()});
+/* ===== Reporte en PDF de pago único (reporte.vXX.js) ===== */
+iniciarReporte({boton:$('rpCta'),listo:ready,calcular,rueda:dibujar,RUTA,SIGNOS,signOf,degStr,slug,esSuGrado,actual:()=>actual,frase:r=>{const t=tema(r);return t&&t.g?partes(t.g).texto[0]||'':''}});
 /* ===== «Pregúntale a tu cielo» (asistente de IA, Pro) ===== */
 iniciarAsistente({panel:$('pan-ia'),ficha:()=>actual?.tipo==='cielo'?fichaCielo(actual):fichaCarta(),leer:(ruta,titulo)=>leerTema(ruta,titulo,'Enciclopedia'),pedirCarta:pideCarta});
 asistenteVisible().then(v=>{iaVisible=v;if(v&&actual)pintar(actual)}).catch(()=>{});

@@ -50,3 +50,13 @@ corresponden a la carta de la persona y dice de qué temas salió la respuesta.
 - `ia_creditos.extra`: preguntas extra (para anuncios con recompensa en el futuro); se gastan cuando se acaban las del mes.
 - Gasto del mes: `select count(*), sum(costo_usd) from public.ia_uso where creado >= public.ia_inicio_mes();`
 - Tipos de pregunta (campo `carta.tipo`): 'natal' (carta natal), 'cielo' (Clima astrológico del día, temas /clima/) y 'numerologia' (números de la persona, temas /numerologia/). Cada tipo usa sus propias instrucciones.
+
+## Reporte en PDF de pago único (SQL 015 + función `reporte`)
+1. Ejecutar `migrations/015_reportes.sql` en SQL Editor (tabla `reportes`, funciones `estado_reportes()` y `textos_reporte()`, ajustes). No toca lo que ya existe.
+2. Publicar la función `reporte` (`index.ts` y `validar.ts`) con «Verify JWT» desactivado. Recibe también los avisos de Mercado Pago (`?aviso=1`); no hay que configurar otro webhook.
+3. Para probar sin dinero real: secreto `MP_ACCESS_TOKEN_PRUEBA` (Access Token de la app «Nucleo Prueba»), secreto opcional
+   `MP_PAYER_EMAIL_PRUEBA` y `update public.ajustes set valor = '<Public Key de Nucleo Prueba>' where clave = 'mp_public_key_prueba';`
+4. `reporte_activo`: 'prueba' = solo en prueba.nucleodigital.studio y solo para administradoras · 'si' = a la venta en cielo · 'no' = apagado.
+   El precio que se cobra está en `reporte_precio`.
+- El PDF se arma en el dispositivo (`reporte.vXX.js`); el servidor solo entrega los textos de esa carta a quien la pagó.
+- Las escenas que aún siguen una fórmula (Júpiter de Libra a Piscis, y de Saturno en adelante) se sustituyen por signo + casa: lista `SIN_ESCENA`.
