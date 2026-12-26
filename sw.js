@@ -1,19 +1,20 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v56';
+const VERSION = 'v57';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
   './index.html',
   './numerologia.html',
   './diario.html',
-  './diario.v56.js',
-  './tiradas.v55.js',
+  './diario.v57.js',
+  './tiradas.v57.js',
   './paginas.v54.js',
   './paginas.v54.css',
   './baraja.v43.js',
   './cartadia.v51.js',
   './data/tarot.json',
+  './data/tiradas.json',
   './privacidad.html',
   './terminos.html',
   './manifest.webmanifest',
