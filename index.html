@@ -419,6 +419,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 
 <script type="module">
 import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Engine + datos de la NASA/JPL
+import { pintarRueda, pdfCarta, letrasListas } from './guardar.v40.js';
 import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v36.js';
 import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v36.js';
 
@@ -912,6 +913,20 @@ function pintarClima(c){
   const n=document.createElement('p');n.className='hint';n.textContent='El clima es el ambiente del día para todos, no una lectura personal. Toca una fila para leer su tema en la enciclopedia.';box.appendChild(n);
   tarjetaMarca(box);
 }
+
+/* ===== Guardar la carta: tarjeta (imagen) y PDF =====
+   Con «Mostrar fecha y lugar» apagado no sale ningún dato de nacimiento. El cielo del momento no es personal: siempre lleva su fecha. */
+const PIE_APP='cielo.nucleodigital.studio';
+function datosGuardar(c,conDatos){
+  const lineas=[...$('cMeta').children].map(d=>d.textContent),cielo=c.tipo==='cielo',ret=c.tipo==='retorno',N=ret?c.natal:c;
+  const nombre=N.p&&!N.p.ejemplo?N.p.nombre||'':'';
+  const sg=l=>SIGNOS[signOf(l)],planetas=c.planetas;
+  const triada=[['Sol',planetas[0].lon],['Luna',planetas[1].lon],...(c.asc!=null?[['Ascendente',c.asc]]:[])].map(([k,l])=>[k,sg(l),degStr(l)]);
+  return {titulo:cielo?tituloCielo(c.dias,c.local):ret?`Retorno solar ${c.anio}`:nombre||'Mi carta natal',nombre,
+    lineas:cielo||conDatos?lineas:ret&&nombre?[nombre]:[],triada,rueda:dibujar(c),pie:PIE_APP,nota:c.asc==null&&!cielo?'Sin hora de nacimiento: no hay casas ni Ascendente, y la Luna es aproximada.':'',
+    planetas:planetas.map(p=>[p.g,p.n,`${sg(p.lon)} ${degStr(p.lon)}`,[p.casa?`Casa ${p.casa}`:'',p.vel<0&&p.id!==11?'Retrógrado':''].filter(Boolean).join(' · ')]),
+    casas:c.casas?c.casas.slice(1,13).map((l,i)=>[`Casa ${i+1}`,`${sg(l)} ${degStr(l)}`]):[],
+    aspectos:[...c.aspectos].sort((a,b)=>a.orbe-b.orbe).map(a=>[a.sym,`${a.a.n} ${a.nom.toLowerCase()} ${a.b.n}`,degStr(a.orbe)])}}
 
 /* ===== La energía del día (tarjeta de entrada de «El cielo») =====
    Sin textos propios: junta la frase corta gratuita de dos temas del Clima colectivo y tres de sus palabras clave.
