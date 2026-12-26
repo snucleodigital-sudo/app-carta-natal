@@ -737,7 +737,7 @@ const RUTA={
 };
 // Escenas cuyo texto aún repite la misma fórmula: mientras se corrigen, la app muestra en su lugar los textos de signo y de casa.
 // Cada planeta lleva los signos afectados. Al cargar escenas corregidas, quita aquí su planeta o su signo.
-const SIN_ESCENA={'Júpiter':SIGNOS.slice(6),'Urano':SIGNOS,'Neptuno':SIGNOS,'Plutón':SIGNOS,'Nodo Norte':SIGNOS,'Quirón':SIGNOS};
+const SIN_ESCENA={'Júpiter':SIGNOS.slice(6),'Saturno':SIGNOS,'Urano':SIGNOS,'Neptuno':SIGNOS,'Plutón':SIGNOS,'Nodo Norte':SIGNOS,'Quirón':SIGNOS};
 const sinEscena=(p,s)=>!!SIN_ESCENA[p]&&SIN_ESCENA[p].includes(s);
 const ROMANO=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 // Separa "frase\nPalabras clave: ..." en dos partes
@@ -759,7 +759,7 @@ function nodoPro(txt,principal,grado){const f=document.createDocumentFragment();
   let ul=null,primero=principal;
   const conEtiqueta=(el,t,max)=>{const i=t.indexOf(':');if(i>0&&(i<=max||SECCIONES_RET.test(t))){const b=document.createElement('b');b.textContent=t.slice(0,i+1);el.append(b,t.slice(i+1))}else el.textContent=t};
   for(const l of lineas){
-    if(/^[•·\-]\s*/.test(l)){if(!ul){ul=document.createElement('ul');ul.className='vin';f.appendChild(ul)}const li=document.createElement('li');const lt=l.replace(/^[•·\-]\s*/,'');conEtiqueta(li,lt,/^\d+°/.test(lt)?90:48);
+    if(/^[•·\-]\s*/.test(l)){if(!ul){ul=document.createElement('ul');ul.className='vin';f.appendChild(ul)}const li=document.createElement('li');const lt=l.replace(/^[•·\-]\s*/,'');conEtiqueta(li,lt,48);
       if(esSuGrado(lt,grado)){li.classList.add('tuyo');const tg=document.createElement('span');tg.className='tutag';tg.textContent='Tu grado';li.prepend(tg)}ul.appendChild(li);continue}
     ul=null;
     if(/^palabras clave:/i.test(l)){const p=document.createElement('p');p.className='kw';conEtiqueta(p,l,20);f.appendChild(p);continue}
