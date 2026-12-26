@@ -414,6 +414,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
   <div class="in">
     <div class="banda" aria-hidden="true"></div>
     <div class="shhead"><div><div class="eyebrow" id="shTipo"></div><h3 id="shTitle"></h3></div><button class="btn-ghost" id="shClose" type="button">Cerrar</button></div>
+    <div id="shComp"></div>
     <div class="piezas" id="shPiezas"></div>
     <div id="shBody" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="completa" id="shMas"></div>
@@ -425,6 +426,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Engine + datos de la NASA/JPL
 import { abrirPDF, centroCarta, centroEnergia, centroEvento, letrasListas } from './guardar.v41.js';
 import * as Tarjeta from './tarjeta.v40.js';
+import { botonCompartir } from './compartir.v48.js';
 import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v46.js';
 import { fechaEnPartes } from './fecha.v46.js';
 import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v46.js';
@@ -757,6 +759,9 @@ function nodoTexto(txt,principal){const f=document.createDocumentFragment();cons
   if(kw){const p=document.createElement('p');p.className='kw';p.innerHTML='<b>Palabras clave:</b> ';p.append(kw);f.appendChild(p)}
   return f}
 
+// «Compartir» de la lectura abierta: título y versión breve. encabezado = las dos partes del título de la tarjeta
+const ENCABEZADO={cielo:['En el','cielo'],natal:['Mi','carta natal'],retorno:['Mi','retorno solar']};
+function ponerCompartir(ruta,encabezado){const t=tema(ruta),b=t&&t.g?botonCompartir({encabezado,titulo:$('shTitle').textContent,texto:t.g}):null;$('shComp').replaceChildren(...(b?[b]:[]))}
 function leerMas(c,pl){
   if(c.tipo==='cielo'){const r=rutaCielo(c,pl);if(r)leerTema(r.ruta,r.titulo,'Clima colectivo');return}
   const ret=c.tipo==='retorno',cielo=c.tipo==='cielo';const sg=signOf(pl.lon);const signo=SIGNOS[sg];const esAC=typeof pl.id==='string'; // Ascendente o Medio Cielo
@@ -823,10 +828,12 @@ function leerMas(c,pl){
     const tx=document.createElement('div');tx.className='txt';
     if(tmp){tx.classList.add('lectura');if(sinFrase(tmp)&&tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));tx.appendChild(nodoPro(tmp,false,grado))}else if(tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));else{const p=document.createElement('p');p.className='hint';p.textContent=tm&&tm.p?'Disponible en la versión Pro.':'Aún no está escrito.';tx.appendChild(p)}
     if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+m.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';a.className='hint';tx.appendChild(a)}
+    if(tm&&tm.g)tx.appendChild(botonCompartir({encabezado:ENCABEZADO[c.tipo]||ENCABEZADO.natal,titulo:su.firstChild.textContent,texto:tm.g}));
     d.append(su,tx);box.appendChild(d)}
   box.hidden=!mas.length;
   $('shFoot').replaceChildren();
   if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+principal.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';$('shFoot').appendChild(a)}
+  ponerCompartir(principal.ruta,ENCABEZADO[c.tipo]||ENCABEZADO.natal);
   marcarElementoHoja();$('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
 }
 
@@ -1077,11 +1084,12 @@ function leerTema(ruta,titulo,tipo){
   if(tp)body.appendChild(nodoPro(tp,true,null));else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
   else{const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
   $('shMas').replaceChildren();$('shMas').hidden=true;$('shFoot').replaceChildren();
+  ponerCompartir(ruta,ruta.startsWith('/clima/')?ENCABEZADO.cielo:ruta.startsWith('/retorno-solar/')?ENCABEZADO.retorno:ENCABEZADO.natal);
   marcarElementoHoja();$('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
 }
 const cerrarLectura=()=>{$('sheet').hidden=true;$('sheetBg').hidden=true};
 $('shClose').onclick=cerrarLectura;$('sheetBg').onclick=cerrarLectura;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarLectura()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))cerrarLectura()});
 
 
 /* ===== Ciudades (sin conexión a servicios externos) ===== */

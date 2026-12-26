@@ -4,7 +4,8 @@
    Al cambiar este archivo, cambia su nombre en diario.html y sw.js. */
 import { CARTAS, GRUPOS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
 import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta, enlaceYaPro } from './cuenta.v46.js';
-import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v47.js';
+import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v48.js';
+import { compartirTirada } from './compartir.v48.js';
 import SwissEph from './lib/motor/motor.js';
 
 const $ = id => document.getElementById(id), K = 'nucleo.diario', KB = 'nucleo.diarioBorrador', LIMITE = 10;
@@ -159,6 +160,10 @@ const nuevaTirada = t => {
   $('errLista').textContent = ''; abrir(t, true);
 };
 $('nueva').onclick = () => nuevaTirada(vacia());
+$('compartir').onclick = () => {
+  if (!act.cartas.some(k => k.id)) { $('errForm').textContent = 'Elige al menos una carta.'; return; }
+  $('errForm').textContent = ''; compartirTirada({ cartas: act.cartas.map(k => ({ ...k, lugar: act.forma === 'una' ? '' : k.lugar })), preg: act.preg.trim(), fecha: fechaTxt(act.dia) });
+};
 $('volver').onclick = () => { act = null; localStorage.removeItem(KB); ver(false); pintarLista(); };
 $('vForm').onsubmit = e => {
   e.preventDefault(); act.cartas = act.cartas.filter((k, i) => k.id || act.forma !== 'libre' || i === 0);

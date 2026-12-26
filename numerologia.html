@@ -228,6 +228,10 @@ fetch('./data/numerologia.json').then(r => r.ok ? r.json() : null).then(async d 
   if (esPro) m.cargarTextosPro(t => { TEXTOS_PRO = t; });
 }).catch(() => {});
 
+/* Botón «Compartir» de cada lectura */
+let botonCompartir = () => null;
+import('./compartir.v48.js').then(m => { botonCompartir = m.botonCompartir; }).catch(() => {});
+
 /* extendido: los textos Pro llevan título en cada parte («Su luz: …»); en los breves solo «Palabras clave:» */
 function parrafos(txt, conFrase, extendido){
   const f = document.createDocumentFragment();
@@ -252,11 +256,12 @@ function leerNumero(lugar, n){
   d.innerHTML = '<div class="nl-cab"><h2 id="nlTit"></h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div><div></div>';
   d.querySelector('h2').textContent = `${LUGARES[lugar]} ${n}`;
   const caja = d.lastElementChild;
+  const compartir = (ruta, titulo, donde) => { const b = TEXTOS[ruta].g && botonCompartir({ encabezado: ['Mis', 'números'], titulo, texto: TEXTOS[ruta].g }); if (b) donde.appendChild(b); };
   const partes = [[dir(`${lugar}-${n}`), ''], [dir(`numero-${n}`), `El número ${n}`], [dir(lugar), `Qué es: ${LUGARES[lugar]}`]].filter(([ruta]) => escrito(ruta));
   partes.forEach(([ruta, titulo], i) => {
-    if (i === 0) { ponerTema(caja, ruta, true); return; }
+    if (i === 0) { ponerTema(caja, ruta, true); compartir(ruta, TEXTOS[ruta].t || d.querySelector('h2').textContent, caja); return; }
     const de = document.createElement('details'), su = document.createElement('summary');
-    su.textContent = titulo; de.appendChild(su); ponerTema(de, ruta, false); caja.appendChild(de);
+    su.textContent = titulo; de.appendChild(su); ponerTema(de, ruta, false); compartir(ruta, TEXTOS[ruta].t || titulo, de); caja.appendChild(de);
   });
   if (partes.some(([ruta]) => TEXTOS[ruta].p && !(esPro && TEXTOS_PRO[ruta]))) {
     const p = document.createElement('p'); p.className = 'kw nl-pro';
@@ -499,6 +504,7 @@ function leerRuta(ruta, titulo) {
   const d = document.createElement('dialog'); d.className = 'nl'; d.setAttribute('aria-labelledby', 'nlTit');
   d.innerHTML = '<div class="nl-cab"><h2 id="nlTit"></h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div><div></div>';
   d.querySelector('h2').textContent = titulo; ponerTema(d.lastElementChild, ruta, true);
+  const bc = TEXTOS[ruta]?.g && botonCompartir({ encabezado: ['Mis', 'números'], titulo, texto: TEXTOS[ruta].g }); if (bc) d.lastElementChild.appendChild(bc);
   d.querySelector('.tj-x').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
   document.body.appendChild(d); d.showModal();
 }

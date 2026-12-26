@@ -332,3 +332,8 @@ ul.vin li::marker{color:#8C5A2C}
 .rscomp .rsrow{border-bottom:0}
 .rs-share{width:44px;height:44px;border:0;background:none;color:var(--dorado);cursor:pointer;display:grid;place-items:center}
 .rs-share svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* Compartir una lectura */
+#shComp{margin:-6px 0 -4px -4px}#shComp:empty{display:none}
+.comp-lec{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 4px;border:0;background:none;color:#8C5A2C;font:700 14px/1 var(--f-text);cursor:pointer}
+.comp-lec svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

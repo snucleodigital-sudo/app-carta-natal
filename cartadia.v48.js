@@ -6,6 +6,7 @@ import { CARTAS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
 import { CUENTAS, abrirCuenta, cargarTextosPro, enlaceYaPro } from './cuenta.v46.js';
 import { abrirTarjeta, letraQueQuepa, COLOR, LETRA } from './tarjeta.v40.js';
 import { parrafo } from './guardar.v41.js';
+import { cartaEnLienzo, partesTexto } from './compartir.v48.js';
 
 const K = 'nucleo.cartaDia', ruta = id => `/tarot/${id}`;
 const el = (t, cl, tx) => { const n = document.createElement(t); if (cl) n.className = cl; if (tx != null) n.textContent = tx; return n; };
@@ -14,12 +15,6 @@ let temas = {}, pro = {};
 
 /** Texto de una carta según cómo salió. Sin texto invertido se usa el normal. */
 const textoDe = v => { const t = temas[ruta(v.id)], i = v.inv && t.gi; return { g: i ? t.gi : t.g, p: i ? t.pi : t.p, clave: ruta(v.id) + (i ? '/invertida' : '') }; };
-/** Separa la frase de la línea «Palabras clave: …». */
-function partes(g) {
-  const frase = [], claves = [];
-  for (const l of g.split('\n')) { const m = l.match(/^\s*Palabras clave:\s*(.+)$/i); if (m) claves.push(...m[1].replace(/\.\s*$/, '').split(/\s*,\s*/)); else if (l.trim()) frase.push(l.trim()); }
-  return { frase: frase.join(' '), claves };
-}
 export function alAzar(n) { const u = new Uint32Array(1); crypto.getRandomValues(u); return Math.floor(u[0] / 4294967296 * n); }
 
 /** caja: dónde se pinta. hoy(): fecha local AAAA-MM-DD. esPro(). enDiario(dia): tirada ya guardada o null. alDiario(id, inv, tirada): la guarda o la abre. */
@@ -36,7 +31,7 @@ export async function iniciarCartaDia({ caja, hoy, esPro, enDiario, alDiario }) 
       const b = boton('cd-dorso', null, sacar); b.innerHTML = svgDorso(); b.setAttribute('aria-label', 'Sacar mi carta del día');
       const tx = el('div', 'cd-tx'); tx.append(titulo(), el('p', '', 'Respira, piensa en tu día y toca la carta.')); caja.replaceChildren(b, tx); return;
     }
-    const k = cartaDe(carta.id), t = textoDe(carta), { frase, claves } = partes(t.g);
+    const k = cartaDe(carta.id), t = textoDe(carta), { frase, claves } = partesTexto(t.g);
     const im = el('div', nueva ? 'cd-carta cd-gira' : 'cd-carta'); im.innerHTML = svgCarta(carta.id, carta.inv);
     const tx = el('div', 'cd-tx'), nom = el('h3', '', k.nombre); nom.tabIndex = -1; if (carta.inv) nom.append(' ', el('small', '', 'invertida')); tx.append(titulo(), nom, el('p', '', frase));
     if (claves.length) { const u = el('ul', 'en-claves'); u.append(...claves.map(c => el('li', '', c))); tx.appendChild(u); }
@@ -72,11 +67,7 @@ export async function iniciarCartaDia({ caja, hoy, esPro, enDiario, alDiario }) 
 
 /* ---------- Tarjeta para compartir ---------- */
 async function compartir(k, inv, frase, claves) {
-  // Los letreros se escriben en el lienzo: dentro de una imagen SVG no se cargan las letras de la marca
-  const tmp = el('div'); tmp.innerHTML = svgCarta(k.id); const svg = tmp.firstChild, letreros = [...svg.querySelectorAll('text')].map(t => ({ x: +t.getAttribute('x'), y: +t.getAttribute('y'), tam: +t.getAttribute('font-size'), s: t.textContent }));
-  svg.querySelectorAll('text').forEach(t => t.remove()); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', 800); svg.setAttribute('height', 1320);
-  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-  await img.decode().catch(() => {});
+  const pintaCarta = await cartaEnLienzo(k.id);
   abrirTarjeta({
     archivo: `carta-del-dia-${k.id}${inv ? '-invertida' : ''}`,
     contenido: () => ({ titulo: 'Mi carta', script: 'del día', subtitulo: inv ? `${k.nombre}, invertida` : '', alt: `Mi carta del día: ${k.nombre}${inv ? ', invertida' : ''}. ${frase}`, dibujar: (ctx, x, y, ancho, alto) => {
@@ -84,11 +75,8 @@ async function compartir(k, inv, frase, claves) {
       const lineas = (t, w) => { let n = 1, l = ''; for (const p of t.split(' ')) { if (l && ctx.measureText(`${l} ${p}`).width > w) { n++; l = p; } else l = l ? `${l} ${p}` : p; } return n; };
       // La letra baja hasta que la carta conserve al menos la mitad del alto
       let tam = 52, h = 0; for (; tam > 28; tam -= 2) { ctx.font = `${tam}px ${LETRA.titulo}`; h = 70 + lineas(frase, ancho - 40) * tam * 1.24 + (claves.length ? 60 : 0); if (h <= alto * .5) break; }
-      const ch = Math.min(alto - h, ancho * .72 * 1.65), cw = ch / 1.65, e = cw / 200, x0 = cx - cw / 2, y0 = y + (alto - h - ch) / 2;
-      ctx.save(); if (inv) { ctx.translate(cx, y0 + ch / 2); ctx.rotate(Math.PI); ctx.translate(-cx, -y0 - ch / 2); }
-      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; ctx.drawImage(img, x0, y0, cw, ch); ctx.restore();
-      ctx.fillStyle = COLOR.dorado; for (const t of letreros) { ctx.font = `${t.tam * e}px ${LETRA.titulo}`; ctx.fillText(t.s, x0 + t.x * e, y0 + t.y * e); }
-      ctx.restore();
+      const ch = Math.min(alto - h, ancho * .72 * 1.65), cw = ch / 1.65, x0 = cx - cw / 2, y0 = y + (alto - h - ch) / 2;
+      pintaCarta(ctx, x0, y0, cw, inv);
       ctx.fillStyle = COLOR.crema; ctx.font = `${tam}px ${LETRA.titulo}`; const yy = parrafo(ctx, frase, cx, y0 + ch + 70 + tam * .4, ancho - 40, tam * 1.24);
       if (claves.length) { ctx.fillStyle = COLOR.dorado; letraQueQuepa(ctx, claves.join('  ·  '), LETRA.texto, 32, ancho, 20); ctx.fillText(claves.join('  ·  '), cx, yy + 14); }
     } }),
