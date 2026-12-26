@@ -41,18 +41,34 @@ Deno.serve(async (req) => {
   const { data: { user } } = await supa.auth.getUser();
   if (!user?.email) return json({ error: "Inicia sesión primero" }, 401);
 
-  const { plan, token: cardToken, correo } = await req.json().catch(() => ({}));
+  // Con cupón, la app manda el token como «token_con_cupon»: una versión anterior de esta función, que no
+  // conoce los cupones, lo rechaza en vez de cobrar el precio completo.
+  const { plan, token, token_con_cupon, correo, cupon } = await req.json().catch(() => ({}));
+  const conCupon = typeof cupon === "string" && cupon.trim() !== "";
+  const cardToken = conCupon ? token_con_cupon : token;
   if (typeof cardToken !== "string" || !cardToken) return json({ error: "Faltan los datos de la tarjeta" }, 400);
   const anual = plan === "anual";
-  const precio = Number(Deno.env.get(anual ? "PRECIO_ANUAL" : "PRECIO_MENSUAL") ?? (anual ? 599 : 79));
-  const token = Deno.env.get("MP_ACCESS_TOKEN");
-  if (!token) return json({ error: "Falta configurar Mercado Pago" }, 500);
+  const precioNormal = Number(Deno.env.get(anual ? "PRECIO_ANUAL" : "PRECIO_MENSUAL") ?? (anual ? 599 : 79));
+  const accessToken = Deno.env.get("MP_ACCESS_TOKEN");
+  if (!accessToken) return json({ error: "Falta configurar Mercado Pago" }, 500);
+
+  // Cupón de descuento: se aparta antes de cobrar (así no se pasa del número de usos) y se devuelve si el pago falla.
+  // El precio rebajado queda fijo en la suscripción mientras siga activa.
+  const db = createClient(url, clave("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY"));
+  let precio = precioNormal;
+  if (conCupon) {
+    const { data: porcentaje, error } = await db.rpc("reservar_cupon", { uid: user.id, codigo_escrito: cupon, plan_elegido: anual ? "anual" : "mensual" });
+    if (error) console.error("cupón", error);
+    if (error || !porcentaje) return json({ error: "Ese cupón ya no se puede usar. No se hizo ningún cobro." }, 409);
+    precio = Math.round(precioNormal * (100 - porcentaje) / 100);
+  }
+  const soltarCupon = async () => { if (conCupon) await db.rpc("soltar_cupon", { uid: user.id, codigo_escrito: cupon }); };
 
   const correoPagador = typeof correo === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : user.email;
   const crear = (email: string) => fetch("https://api.mercadopago.com/preapproval", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`, "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json",
       "X-Idempotency-Key": `${cardToken}-${email}`,          // si se repite la petición, no se cobra dos veces
     },
     body: JSON.stringify({
@@ -73,15 +89,22 @@ Deno.serve(async (req) => {
 
   // En pruebas Mercado Pago exige que quien paga sea su comprador de prueba (si no, CC_VAL_433).
   // MP_PAYER_EMAIL_PRUEBA se borra al pasar a producción.
-  const res = await crear(Deno.env.get("MP_PAYER_EMAIL_PRUEBA") || correoPagador);
+  let res;
+  try {
+    res = await crear(Deno.env.get("MP_PAYER_EMAIL_PRUEBA") || correoPagador);
+  } catch (e) {
+    await soltarCupon();
+    console.error("sin respuesta de Mercado Pago", e);
+    return json({ error: "Mercado Pago no respondió. Inténtalo de nuevo en un momento." }, 502);
+  }
   if (!res.ok || !res.mp?.id) {
     console.error("Mercado Pago respondió", res.status, JSON.stringify(res.mp));
+    await soltarCupon();
     return json({ error: explicar(res.mp), detalle: res.mp?.message ?? null }, 502);
   }
   const pre = res.mp;
 
   // Se guarda ya (sin esperar el aviso de Mercado Pago).
-  const db = createClient(url, clave("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY"));
   const fila: Record<string, unknown> = {
     user_id: user.id, mp_id: pre.id, plan: anual ? "anual" : "mensual",
     estado: pre.status ?? "pending", actualizado: new Date().toISOString(),

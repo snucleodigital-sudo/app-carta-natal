@@ -3,8 +3,8 @@
    exacto de ese día. Sin cuenta vive en el dispositivo; con cuenta, también en la tabla «diario» de Supabase (SQL 010).
    Al cambiar este archivo, cambia su nombre en diario.html y sw.js. */
 import { CARTAS, GRUPOS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
-import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta, enlaceYaPro } from './cuenta.v46.js';
-import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v48.js';
+import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta, enlaceYaPro } from './cuenta.v51.js';
+import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v51.js';
 import { compartirTirada } from './compartir.v48.js';
 import SwissEph from './lib/motor/motor.js';
 

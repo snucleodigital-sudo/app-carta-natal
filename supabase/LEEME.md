@@ -50,3 +50,11 @@ corresponden a la carta de la persona y dice de qué temas salió la respuesta.
 - `ia_creditos.extra`: preguntas extra (para anuncios con recompensa en el futuro); se gastan cuando se acaban las del mes.
 - Gasto del mes: `select count(*), sum(costo_usd) from public.ia_uso where creado >= public.ia_inicio_mes();`
 - Tipos de pregunta (campo `carta.tipo`): 'natal' (carta natal), 'cielo' (Clima astrológico del día, temas /clima/) y 'numerologia' (números de la persona, temas /numerologia/). Cada tipo usa sus propias instrucciones.
+
+## Cupones (SQL 015 + función `crear-suscripcion` actualizada)
+Se administran en `cupones.html` (solo cuentas de la tabla `administradores`). Dos tipos:
+- Acceso gratis: `canjear_cupon()` abre Pro escribiendo en `regalos` (se suma a lo que la persona ya tenga; sin días = hasta 2099).
+- Descuento: `crear-suscripcion` aparta el uso (`reservar_cupon`), crea la suscripción con el precio rebajado y lo
+  devuelve (`soltar_cupon`) si el pago falla. El precio rebajado dura mientras la suscripción siga activa.
+Enlace para compartir: `https://cielo.nucleodigital.studio/?cupon=CODIGO`. Límite: 10 códigos equivocados por hora y persona.
+Orden para publicar: 1) SQL 015, 2) función `crear-suscripcion`, 3) paquete de la app.
