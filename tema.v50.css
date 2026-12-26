@@ -139,8 +139,27 @@ input[type=text],input[type=date],input[type=time],input[type=number]{border-rad
 .tabs button{text-transform:uppercase;font-size:12px;letter-spacing:.12em;font-weight:700}
 .tabs button[aria-selected=true]{border-bottom-color:var(--dorado);color:var(--fg)}
 .rslbl,.dgroup .lbl,.completa .lbl,h3.sec,h2.sec{font:400 22px/1.1 var(--f-display);letter-spacing:0;text-transform:none;color:var(--accent);margin-top:28px}
-.rsrow .rv{font-size:22px}
-.rsrow .rgo{color:var(--dorado)}
+/* Filas del Clima y del Resumen: símbolos · título y una línea corta · flecha. Compactas, con 44px como mínimo para el dedo */
+.rslbl{font-size:20px;margin:24px 0 2px}
+.rsrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;column-gap:12px;align-items:center;min-height:52px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;width:100%}
+.rsrow .rk{grid-column:2;font-size:12px;line-height:1.35;color:var(--muted)}
+.rsrow .rv{grid-column:2;font:600 15px/1.35 var(--f-text)}
+.rsrow .rv b{font-weight:600}
+.rsrow .rv small{display:block;font:400 13px/1.4 var(--f-text);color:var(--muted);font-variant-numeric:tabular-nums}
+.rsrow .rgo{grid-column:3;color:var(--dorado);font-size:18px;line-height:1}
+.rsrow.con-k .rgo,.rsrow.con-k .rs-sb{grid-row:1/span 2}
+button.rsrow{cursor:pointer}button.rsrow:hover .rv{color:var(--accent)}
+.rs-sb{grid-column:1;display:flex;align-items:center;gap:5px;font-size:18px;line-height:1;color:var(--fg);white-space:nowrap}
+.rs-sb>span{display:inline-flex;justify-content:center;min-width:18px}
+.rs-sb>span:not(.g){font:700 13px/1 var(--f-text);position:relative;top:1px;color:var(--accent)}
+.rs-sb>span:nth-child(4),.rs-sb:has(>span:nth-child(4))>span{min-width:0;font-size:14px}
+.rs-sb:has(>span:nth-child(4)){gap:3px}
+.rs-sb .sb-luna{width:20px;height:20px;display:block;overflow:visible}
+.rs-sb .sb-luna circle[r="28"]{stroke:#BDB0A0;stroke-width:4}
+.rs-sb>.sb-fuego{color:#F0906F}.rs-sb>.sb-tierra{color:#8CC2A0}.rs-sb>.sb-aire{color:#F2D79A}.rs-sb>.sb-agua{color:#B3A6F2}
+.rs-sb>span.sb-rx{color:#E38B6C}.rs-sb>span.sb-dir{color:#93B5A6}
+.rs-sb>span.sb-rom{font:400 19px/1 var(--f-display)}
+.rs-sb>.sb-falta{opacity:.5}
 .more{border-radius:2px}
 
 /* ---------- Lectura: panel crema, cómodo para leer ---------- */
@@ -330,8 +349,9 @@ ul.vin li::marker{color:#8C5A2C}
 /* Botón de compartir junto a cada evento por venir */
 .rscomp{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--line)}
 .rscomp .rsrow{border-bottom:0}
+.rscomp .rgo{display:none}
 .rs-share{width:44px;height:44px;border:0;background:none;color:var(--dorado);cursor:pointer;display:grid;place-items:center}
-.rs-share svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rs-share svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 /* Compartir una lectura */
 #shComp{margin:-6px 0 -4px -4px}#shComp:empty{display:none}

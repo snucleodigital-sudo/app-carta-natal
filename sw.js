@@ -17,6 +17,8 @@ const ARCHIVOS = [
   './fonts/fuentes.css',
   './tema.v49.css',
   './cuenta.v51.js',
+  './tema.v50.css',
+  './cuenta.v46.js',
   './fecha.v46.js',
   './asistente.v51.js',
   './guardar.v41.js',
