@@ -175,13 +175,6 @@ details.adv summary{cursor:pointer}
 .tabs{overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap}
 .resumen{display:flex;flex-direction:column;margin-top:6px}
 .rslbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:20px 0 4px}
-.rsrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;width:100%}
-button.rsrow{cursor:pointer}button.rsrow:hover .rv{color:var(--accent)}
-.rsrow .rk{font-size:12.5px;color:var(--muted)}
-.rsrow .rv{font:400 18px/1.3 var(--f-display)}
-.rsrow .rv small{display:block;font:400 12.5px/1.45 var(--f-text);color:var(--muted);margin-top:3px}
-.rsrow .rgo{color:var(--accent);font-size:20px;line-height:1}
-@media (max-width:420px){.rsrow{grid-template-columns:minmax(0,1fr) auto}.rsrow .rk{grid-column:1/-1}.rsrow .rv{grid-column:1}}
 .prow{cursor:pointer}
 .prow .sub .dig{color:var(--accent)}
 .pdet{padding:4px 2px 16px 44px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
@@ -290,7 +283,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .cuenta-cerrar{position:absolute;top:10px;right:10px;margin:0}
 .cuenta-cerrar .x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
 </style>
-<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="tema.v50.css">
 </head>
 <body>
 <div class="wrap">
@@ -428,10 +421,10 @@ import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Eng
 import { abrirPDF, centroCarta, centroEnergia, centroEvento, letrasListas } from './guardar.v41.js';
 import * as Tarjeta from './tarjeta.v40.js';
 import { botonCompartir } from './compartir.v48.js';
-import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v46.js';
+import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v51.js';
 import { fechaEnPartes } from './fecha.v46.js';
-import { iniciarReporte, pintarReporte } from './reporte.v49.js';
-import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v46.js';
+import { iniciarReporte, pintarReporte } from './reporte.v52.js';
+import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v51.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4
@@ -445,7 +438,7 @@ const PLANETAS = [
   {id:5,n:'Júpiter',g:'♃'},{id:6,n:'Saturno',g:'♄'},{id:7,n:'Urano',g:'♅'},{id:8,n:'Neptuno',g:'♆'},{id:9,n:'Plutón',g:'♇'},
   {id:11,n:'Nodo Norte',g:'☊'},{id:15,n:'Quirón',g:'⚷'}].map(p=>({...p,g:p.g+'\uFE0E'}));
 const ELEM=['Fuego','Tierra','Aire','Agua'], MODAL=['Cardinal','Fijo','Mutable'];
-// Estilo: clase de color por elemento (tema.css) y título del cielo con una palabra caligráfica
+// Estilo: clase de color por elemento (tema.v50.css) y título del cielo con una palabra caligráfica
 const ELEM_CLASE=['fuego','tierra','aire','agua'];
 function ponerTituloCielo(h,txt){const m=/^El cielo (de hoy|de ayer|de mañana)$/.exec(txt);
   if(!m){h.textContent=txt;return}h.textContent='El cielo ';const sp=document.createElement('span');sp.className='script';sp.textContent=m[1];h.appendChild(sp)}
@@ -680,17 +673,17 @@ function pintarIntegra(c){const box=$('integra');box.hidden=c.tipo!=='retorno';i
   if(tp)body.appendChild(nodoPro(tp,true,null));else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
   // 2. Lo principal de este año, armado con las frases cortas de la enciclopedia (sin IA)
   const items=[];const sg=l=>SIGNOS[signOf(l)];
-  if(c.asc!=null)items.push(['El tono del año',RUTA.retAsc(sg(c.asc)),`Ascendente del retorno en ${sg(c.asc)}`,{id:'AC',n:'Ascendente',g:'AC',lon:c.asc}]);
-  const sol=c.planetas[0];if(sol.casa)items.push(['Dónde pones tu energía',RUTA.retCasa(sol.n,sol.casa),`Sol en casa ${sol.casa} del retorno`,sol]);
+  if(c.asc!=null)items.push(['El tono del año',RUTA.retAsc(sg(c.asc)),`Ascendente del retorno en ${sg(c.asc)}`,{id:'AC',n:'Ascendente',g:'AC',lon:c.asc},[sbTx('AC'),sbSg(signOf(c.asc))]]);
+  const sol=c.planetas[0];if(sol.casa)items.push(['Dónde pones tu energía',RUTA.retCasa(sol.n,sol.casa),`Sol en casa ${sol.casa} del retorno`,sol,[sbPl(sol),sbTx(ROMANO[sol.casa],'sb-rom')]]);
   // Encuentros más fuertes: los que tocan al Sol, la Luna, Mercurio, Venus, Marte o el Ascendente, con el orbe más cerrado (máx. 3)
   const PERS=[0,1,2,3,4,'AC'];
   c.aspectos.filter(x=>PERS.includes(x.a.id)||PERS.includes(x.b.id)).sort((x,y)=>x.orbe-y.orbe).slice(0,3)
-    .forEach(x=>items.push(['Encuentro clave',RUTA.retEncuentro(x.a.n,x.nom,x.b.n),`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`,typeof x.a.id==='number'?c.planetas.find(p=>p.id===x.a.id):x.b.id!=null&&typeof x.b.id==='number'?c.planetas.find(p=>p.id===x.b.id):null]));
+    .forEach(x=>items.push(['Encuentro clave',RUTA.retEncuentro(x.a.n,x.nom,x.b.n),`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`,typeof x.a.id==='number'?c.planetas.find(p=>p.id===x.a.id):x.b.id!=null&&typeof x.b.id==='number'?c.planetas.find(p=>p.id===x.b.id):null,[x.a,null,x.b].map(p=>p?(typeof p.id==='number'?sbPl(p):sbTx(p.id)):sbAsp(x.nom))]));
   const lbl=document.createElement('div');lbl.className='rslbl';lbl.textContent='Lo principal de tu año';body.appendChild(lbl);
-  for(const [k,r,titulo,pl] of items){const tm=tema(r);const frase=tm&&tm.g?partes(tm.g).texto[0]:'';
-    const row=document.createElement(pl?'button':'div');row.className='rsrow';if(pl){row.type='button';row.onclick=()=>leerMas(c,pl)}
+  for(const [k,r,titulo,pl,sb] of items){const tm=tema(r);const frase=tm&&tm.g?partes(tm.g).texto[0]:'';
+    const row=document.createElement(pl?'button':'div');row.className='rsrow con-k';if(pl){row.type='button';row.onclick=()=>leerMas(c,pl)}
     row.innerHTML='<span class="rk"></span><span class="rv"></span>'+(pl?'<span class="rgo" aria-hidden="true">›</span>':'');
-    row.querySelector('.rk').textContent=k;const rv=row.querySelector('.rv');const b=document.createElement('b');b.textContent=(tm&&tm.t)||titulo;rv.appendChild(b);
+    row.prepend(simbolos(sb));row.querySelector('.rk').textContent=k;const rv=row.querySelector('.rv');const b=document.createElement('b');b.textContent=(tm&&tm.t)||titulo;rv.appendChild(b);
     const sm=document.createElement('small');sm.style.display='block';sm.style.color='var(--muted)';sm.textContent=frase||'Aún no está escrito.';rv.appendChild(sm);body.appendChild(row)}
   if(!(tp||(t&&t.g))){const p=document.createElement('p');p.className='hint';p.textContent='Pronto: una guía para unir estas piezas y, en la versión Pro, una síntesis personal de tu año.';body.appendChild(p)}}
 function tab(on){for(const [b,pn] of [['tab-rs','pan-rs'],['tab-pl','pan-pl'],['tab-en','pan-en'],['tab-ia','pan-ia']]){const sel=b===on;$(b).setAttribute('aria-selected',sel);$(pn).hidden=!sel}
@@ -857,6 +850,18 @@ function buscar0(f,jd0,pasoH,maxD){let a=jd0,fa=f(a);for(let t=jd0+pasoH/24;t<=j
 const dif=(x,y)=>{let d=nrm(x-y);return d>180?d-360:d}; // diferencia firmada en (-180,180]
 function cuandoTxt(c,jd){const ms=jdToMs(jd);const off=c.lugar?offsetSec(c.lugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;const L=new Date(ms+off*1000);
   return L.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})+', '+String(L.getUTCHours()).padStart(2,'0')+':'+String(L.getUTCMinutes()).padStart(2,'0')}
+/* Símbolos de cada fila (planeta, aspecto, signo), a la izquierda y siempre en la misma columna.
+   El texto de la fila ya dice lo mismo, así que para los lectores de pantalla van ocultos. */
+const sbPl=p=>({g:p.g}),sbSg=i=>({g:SG[i],c:'sb-'+ELEM_CLASE[i%4]}),sbTx=(t,c='')=>({x:t,c}),sbLuna=e=>({svg:dibujoLuna(e,false).replace(/class="[^"]*"/,'class="sb-luna"')});
+const sbMov=retro=>retro?sbTx('R','sb-rx'):sbTx('D','sb-dir');
+const sbAsp=nom=>{const a=ASPECTOS.find(x=>x[2]===nom);return a?{g:a[3],color:ASP_COL[a[4]]}:null};
+const SB_ECLIPSE={svg:'<svg class="sb-luna" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#120A09" stroke="#F2C97E" stroke-width="2"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M19.8 4.2l-1.4 1.4M5.6 18.4l-1.4 1.4" stroke="#F2C97E" stroke-width="1.4" stroke-linecap="round"/></svg>'};
+function simbolos(lista){const s=document.createElement('span');s.className='rs-sb';s.setAttribute('aria-hidden','true');
+  for(const x of (lista||[]).filter(Boolean)){const e=document.createElement('span');e.className=(x.g?'g ':'')+(x.c||'');if(x.color)e.style.color=x.color;
+    if(x.svg)e.innerHTML=x.svg;else e.textContent=x.g?x.g.replace('\uFE0E','')+'\uFE0E':x.x;s.appendChild(e)}
+  return s}
+// «dom, 27 dic, de 10:38 a 16:12», o las dos fechas si no es el mismo día
+const tramoTxt=(c,a,b)=>{const A=cuandoTxt(c,a),B=cuandoTxt(c,b);return A.slice(0,-7)===B.slice(0,-7)?`${A.slice(0,-5)}de ${A.slice(-5)} a ${B.slice(-5)}`:`${A} a ${B}`};
 let climaFilas=[];   // filas del último «Clima de hoy» pintado (las usa el asistente)
 // Tarjeta «¿Ya viste lo que viene?» de un evento: su día, qué pasa y la frase corta de la enciclopedia
 function compartirEvento(c,{v,ruta,t}){const ms=jdToMs(t),off=c.lugar?offsetSec(c.lugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;
@@ -867,9 +872,10 @@ function compartirEvento(c,{v,ruta,t}){const ms=jdToMs(t),off=c.lugar?offsetSec(
 function pintarClima(c){
   const box=$('resumen');box.replaceChildren();const jd=c.jd;climaFilas=[];let seccion='';
   const sec=t=>{seccion=t;const h=document.createElement('div');h.className='rslbl';h.textContent=t;box.appendChild(h)};
-  const fila=(k,v,det,ruta,titulo,t)=>{climaFilas.push({sec:seccion,k,v,det,ruta,titulo:titulo||v});const r=document.createElement('button');r.type='button';r.className='rsrow';r.onclick=()=>leerTema(ruta,titulo||v,'Clima colectivo');
-    r.innerHTML='<span class="rk"></span><span class="rv"></span><span class="rgo" aria-hidden="true">›</span>';r.querySelector('.rk').textContent=k;
-    const v1=r.querySelector('.rv');v1.textContent=v;if(det){const sm=document.createElement('small');sm.textContent=det;v1.appendChild(sm)}
+  // v y det van tal cual al asistente y a la tarjeta de compartir; op = lo que se ve: sb (símbolos), ver (título) y sub (segunda línea)
+  const fila=(k,v,det,ruta,titulo,t,op={})=>{climaFilas.push({sec:seccion,k,v,det,ruta,titulo:titulo||v});const r=document.createElement('button');r.type='button';r.className='rsrow';r.onclick=()=>leerTema(ruta,titulo||v,'Clima colectivo');
+    r.innerHTML='<span class="rv"></span><span class="rgo" aria-hidden="true">›</span>';r.prepend(simbolos(op.sb));
+    const v1=r.querySelector('.rv');v1.textContent=op.ver||v;const sub=op.sub||det;if(sub){const sm=document.createElement('small');sm.textContent=sub;v1.appendChild(sm)}
     if(!t){box.appendChild(r);return}
     // Lo que está por venir lleva su botón de compartir al lado
     const w=document.createElement('div');w.className='rscomp';const b=document.createElement('button');b.type='button';b.className='rs-share';b.setAttribute('aria-label',`Compartir: ${/^en /.test(v)?titulo:v}, ${det}`);
@@ -879,38 +885,38 @@ function pintarClima(c){
   sec('La Luna de hoy');
   const luna=c.planetas[1],sgL=signOf(luna.lon);
   const finSigno=buscar0(t=>dif(lonEn(t,1)[0],(sgL+1)*30),jd,2,4);
-  fila('Luna en',SIGNOS[sgL],finSigno?`Pasa a ${SIGNOS[(sgL+1)%12]} el ${cuandoTxt(c,finSigno)}`:'',`/clima/luna-en-${slug(SIGNOS[sgL])}`,`Luna en ${SIGNOS[sgL]}`);
+  fila('Luna en',SIGNOS[sgL],finSigno?`Pasa a ${SIGNOS[(sgL+1)%12]} el ${cuandoTxt(c,finSigno)}`:'',`/clima/luna-en-${slug(SIGNOS[sgL])}`,`Luna en ${SIGNOS[sgL]}`,0,{sb:[sbPl(luna),sbSg(sgL)],ver:`Luna en ${SIGNOS[sgL]}`});
   const e=elong(jd),fase=FASES[Math.floor(e/45)%8],ilum=Math.round((1-Math.cos(e*Math.PI/180))/2*100);
-  fila('Fase',fase,`${ilum}% iluminada`,`/clima/${slug(fase)}`);
+  fila('Fase',fase,`${ilum}% iluminada`,`/clima/${slug(fase)}`,'',0,{sb:[sbLuna(e)]});
   // Luna vacía de curso: sin aspectos mayores exactos con los planetas hasta cambiar de signo
   if(finSigno){let ultimo=null;
     for(const id of [0,2,3,4,5,6,7,8,9])for(const [ang] of ASP_CIELO.filter(a=>a[0]!==150)){for(const A of ang===0||ang===180?[ang]:[ang,-ang]){
       const t=buscar0(x=>dif(lonEn(x,1)[0]-lonEn(x,id)[0],A),jd,1,finSigno-jd);if(t&&t<finSigno&&(!ultimo||t>ultimo))ultimo=t}}
-    if(!ultimo)fila('Luna vacía de curso','Ahora mismo',`Hasta el ${cuandoTxt(c,finSigno)}, cuando entra en ${SIGNOS[(sgL+1)%12]}`,'/clima/luna-vacia-de-curso','Luna vacía de curso');
-    else fila('Luna vacía de curso','Más tarde',`Desde el ${cuandoTxt(c,ultimo)} hasta el ${cuandoTxt(c,finSigno)}`,'/clima/luna-vacia-de-curso','Luna vacía de curso')}
+    if(!ultimo)fila('Luna vacía de curso','Ahora mismo',`Hasta el ${cuandoTxt(c,finSigno)}, cuando entra en ${SIGNOS[(sgL+1)%12]}`,'/clima/luna-vacia-de-curso','Luna vacía de curso',0,{sb:[sbPl(luna)],ver:'Luna vacía de curso',sub:`Ahora mismo, hasta el ${cuandoTxt(c,finSigno)}`});
+    else fila('Luna vacía de curso','Más tarde',`Desde el ${cuandoTxt(c,ultimo)} hasta el ${cuandoTxt(c,finSigno)}`,'/clima/luna-vacia-de-curso','Luna vacía de curso',0,{sb:[sbPl(luna)],ver:'Luna vacía de curso',sub:tramoTxt(c,ultimo,finSigno)})}
   // 2. Próxima lunación (y eclipse si cae cerca de los nodos)
   const nodo=lonEn(jd,11)[0];
   const lun=[0,180].map(A=>({A,t:buscar0(x=>dif(elong(x),A),jd,6,31)})).filter(x=>x.t).sort((a,b)=>a.t-b.t)[0];
   if(lun){const lonL=lonEn(lun.t,1)[0],sg=SIGNOS[signOf(lonL)],tipo=lun.A===0?'Luna nueva':'Luna llena';
     const dn=Math.min(Math.abs(dif(lonL,nodo)),Math.abs(dif(lonL,nodo+180)));const ecl=lun.A===0?dn<=17:dn<=11;
     sec('Próxima lunación');
-    if(ecl)fila(lun.A===0?'Eclipse solar':'Eclipse lunar',`en ${sg}`,cuandoTxt(c,lun.t),`/clima/eclipse-${lun.A===0?'solar':'lunar'}-en-${slug(sg)}`,`Eclipse ${lun.A===0?'solar':'lunar'} en ${sg}`,lun.t);
-    else fila(tipo,`en ${sg}`,cuandoTxt(c,lun.t),`/clima/${slug(tipo)}-en-${slug(sg)}`,`${tipo} en ${sg}`,lun.t)}
+    if(ecl)fila(lun.A===0?'Eclipse solar':'Eclipse lunar',`en ${sg}`,cuandoTxt(c,lun.t),`/clima/eclipse-${lun.A===0?'solar':'lunar'}-en-${slug(sg)}`,`Eclipse ${lun.A===0?'solar':'lunar'} en ${sg}`,lun.t,{sb:[SB_ECLIPSE,sbSg(signOf(lonL))],ver:`Eclipse ${lun.A===0?'solar':'lunar'} en ${sg}`});
+    else fila(tipo,`en ${sg}`,cuandoTxt(c,lun.t),`/clima/${slug(tipo)}-en-${slug(sg)}`,`${tipo} en ${sg}`,lun.t,{sb:[sbLuna(lun.A),sbSg(signOf(lonL))],ver:`${tipo} en ${sg}`})}
   const dSol=Math.min(Math.abs(dif(c.planetas[0].lon,nodo)),Math.abs(dif(c.planetas[0].lon,nodo+180)));
-  if(dSol<=18)fila('Temporada','de eclipses','El Sol está cerca de los nodos lunares','/clima/temporada-de-eclipses','Temporada de eclipses');
+  if(dSol<=18)fila('Temporada','de eclipses','El Sol está cerca de los nodos lunares','/clima/temporada-de-eclipses','Temporada de eclipses',0,{sb:[SB_ECLIPSE],ver:'Temporada de eclipses'});
   // 3. Destacados: aspectos casi exactos, ingresos y estaciones (±2 días)
   sec('Destacados');let hay=0;
   const P=c.planetas.filter(p=>CIELO_IDS.includes(p.id));
   const asp=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.abs(dif(P[i].lon,P[j].lon));
     for(const [ang,nom] of ASP_CIELO){const o=Math.abs(d-ang);if(o<=1)asp.push({a:P[i],b:P[j],nom,o})}}
-  asp.sort((x,y)=>x.o-y.o).forEach(x=>{hay++;fila('Encuentro',`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`,`orbe ${degStr(x.o)}`,`/clima/${slug(x.a.n)}-${slug(x.nom)}-${slug(x.b.n)}`,`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n} en el cielo`)});
+  asp.sort((x,y)=>x.o-y.o).forEach(x=>{hay++;fila('Encuentro',`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`,`orbe ${degStr(x.o)}`,`/clima/${slug(x.a.n)}-${slug(x.nom)}-${slug(x.b.n)}`,`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n} en el cielo`,0,{sb:[sbPl(x.a),sbAsp(x.nom),sbPl(x.b)]})});
   for(const p of c.planetas.filter(p=>p.id!==1)){
     const sgDe=x=>signOf(lonEn(x,p.id)[0]);
     const corte=(x0,x1)=>{const s0=sgDe(x0);for(let k=0;k<30;k++){const m=(x0+x1)/2;if(sgDe(m)===s0)x0=m;else x1=m}return x1};
     for(const [x0,x1,k] of [[jd-2,jd,'Ingreso reciente'],[jd,jd+2,'Ingreso']])if(sgDe(x0)!==sgDe(x1)){const t=corte(x0,x1);const sgN=SIGNOS[sgDe(t+1e-4)];hay++;
-      fila(k,`${p.n} entra en ${sgN}`,cuandoTxt(c,t),`/clima/${slug(p.n)}-entra-en-${slug(sgN)}`)}
+      fila(k,`${p.n} entra en ${sgN}`,cuandoTxt(c,t),`/clima/${slug(p.n)}-entra-en-${slug(sgN)}`,'',0,{sb:[sbPl(p),sbSg(sgDe(t+1e-4))]})}
     if(p.id>=2&&p.id!==11){const st=buscar0(x=>lonEn(x,p.id)[3],jd-2,6,4);
-      if(st){const aRetro=lonEn(st+0.5,p.id)[3]<0;hay++;fila('Estación',`${p.n} ${aRetro?'pasa a retrógrado':'retoma directo'}`,cuandoTxt(c,st),`/clima/${slug(p.n)}-estacion-${aRetro?'retrograda':'directa'}`,`${p.n} se detiene y ${aRetro?'pasa a retrógrado':'retoma directo'}`)}}}
+      if(st){const aRetro=lonEn(st+0.5,p.id)[3]<0;hay++;fila('Estación',`${p.n} ${aRetro?'pasa a retrógrado':'retoma directo'}`,cuandoTxt(c,st),`/clima/${slug(p.n)}-estacion-${aRetro?'retrograda':'directa'}`,`${p.n} se detiene y ${aRetro?'pasa a retrógrado':'retoma directo'}`,0,{sb:[sbPl(p),sbMov(aRetro)],ver:`${p.n} ${aRetro?'pasa a retrógrado':'vuelve a directo'}`})}}}
   if(!hay)nada('Hoy no hay aspectos exactos, cambios de signo ni estaciones entre los planetas.');
   // 4. Lo que viene: próximos cambios de signo y estaciones (de 2 a 45 días) y el siguiente eclipse (hasta 6 meses)
   const viene=[];const DESDE=jd+2,HASTA=jd+45;
@@ -919,21 +925,21 @@ function pintarClima(c){
     let x0=DESDE,s0=sgDe(x0),v0=vDe(x0);
     for(let x1=DESDE+1;x1<=HASTA;x1++){const s1=sgDe(x1),v1=vDe(x1);
       if(s1!==s0){let lo=x0,hi=x1;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(sgDe(m)===s0)lo=m;else hi=m}
-        const sgN=SIGNOS[s1];viene.push({t:hi,k:'Cambio de signo',v:`${p.n} entra en ${sgN}`,ruta:`/clima/${slug(p.n)}-entra-en-${slug(sgN)}`})}
+        const sgN=SIGNOS[s1];viene.push({t:hi,sb:[sbPl(p),sbSg(s1)],k:'Cambio de signo',v:`${p.n} entra en ${sgN}`,ruta:`/clima/${slug(p.n)}-entra-en-${slug(sgN)}`})}
       if(p.id>=2&&p.id!==11&&v0*v1<0){let lo=x0,hi=x1;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(vDe(m)*v0>0)lo=m;else hi=m}
-        const aR=v1<0;viene.push({t:hi,k:aR?'Empieza retrógrado':'Vuelve a directo',v:`${p.n} ${aR?'pasa a retrógrado':'retoma directo'}`,ruta:`/clima/${slug(p.n)}-estacion-${aR?'retrograda':'directa'}`,titulo:`${p.n} se detiene y ${aR?'pasa a retrógrado':'retoma directo'}`})}
+        const aR=v1<0;viene.push({t:hi,sb:[sbPl(p),sbMov(aR)],ver:`${p.n} ${aR?'pasa a retrógrado':'vuelve a directo'}`,k:aR?'Empieza retrógrado':'Vuelve a directo',v:`${p.n} ${aR?'pasa a retrógrado':'retoma directo'}`,ruta:`/clima/${slug(p.n)}-estacion-${aR?'retrograda':'directa'}`,titulo:`${p.n} se detiene y ${aR?'pasa a retrógrado':'retoma directo'}`})}
       x0=x1;s0=s1;v0=v1}}
   { let t0=jd;const yaMostrada=lun&&lun.t;
     for(let n=0;n<14;n++){const sig=[0,180].map(A=>({A,t:buscar0(x=>dif(elong(x),A),t0,6,20)})).filter(x=>x.t).sort((a,b)=>a.t-b.t)[0];if(!sig)break;t0=sig.t+1;
       const lonL=lonEn(sig.t,1)[0],nd=lonEn(sig.t,11)[0];const dn=Math.min(Math.abs(dif(lonL,nd)),Math.abs(dif(lonL,nd+180)));
       if(sig.A===0?dn<=17:dn<=11){if(yaMostrada&&Math.abs(sig.t-yaMostrada)<1)break;const sg=SIGNOS[signOf(lonL)],tp=sig.A===0?'solar':'lunar';
-        viene.push({t:sig.t,k:'Próximo eclipse',v:`Eclipse ${tp} en ${sg}`,ruta:`/clima/eclipse-${tp}-en-${slug(sg)}`});break}}}
+        viene.push({t:sig.t,sb:[SB_ECLIPSE,sbSg(signOf(lonL))],k:'Próximo eclipse',v:`Eclipse ${tp} en ${sg}`,ruta:`/clima/eclipse-${tp}-en-${slug(sg)}`});break}}}
   sec('Lo que viene');
-  if(viene.length)viene.sort((a,b)=>a.t-b.t).forEach(x=>fila(x.k,x.v,cuandoTxt(c,x.t),x.ruta,x.titulo||x.v,x.t));
+  if(viene.length)viene.sort((a,b)=>a.t-b.t).forEach(x=>fila(x.k,x.v,cuandoTxt(c,x.t),x.ruta,x.titulo||x.v,x.t,{sb:x.sb,ver:x.ver}));
   else nada('No hay cambios de signo ni estaciones en las próximas semanas.');
   // 5. Retrógrados
   const rx=c.planetas.filter(p=>p.vel<0&&p.id!==11);
-  sec('Retrógrados');if(rx.length)rx.forEach(p=>fila('Retrógrado',p.n,`en ${SIGNOS[signOf(p.lon)]} ${degStr(p.lon)}`,`/clima/${slug(p.n)}-retrogrado`,`${p.n} retrógrado en el cielo`));
+  sec('Retrógrados');if(rx.length)rx.forEach(p=>fila('Retrógrado',p.n,`en ${SIGNOS[signOf(p.lon)]} ${degStr(p.lon)}`,`/clima/${slug(p.n)}-retrogrado`,`${p.n} retrógrado en el cielo`,0,{sb:[sbPl(p),sbSg(signOf(p.lon))]}));
   else nada('Ningún planeta está retrógrado.');
   const n=document.createElement('p');n.className='hint';n.textContent='El clima es el ambiente del día para todos, no una lectura personal. Toca una fila para leer su tema en la enciclopedia.';box.appendChild(n);
   tarjetaMarca(box);
@@ -1025,35 +1031,36 @@ function pintarResumen(c){
   const box=$('resumen');box.replaceChildren();
   const P10=c.planetas.filter(x=>x.id<=9);
   const sec=t=>{const h=document.createElement('div');h.className='rslbl';h.textContent=t;box.appendChild(h)};
-  const fila=(k,v,det,accion)=>{const r=document.createElement(accion?'button':'div');r.className='rsrow';if(accion){r.type='button';r.onclick=accion}
-    r.innerHTML='<span class="rk"></span><span class="rv"></span>'+(accion?'<span class="rgo" aria-hidden="true">›</span>':'');r.querySelector('.rk').textContent=k;
+  const fila=(k,v,det,accion,sb)=>{const r=document.createElement(accion?'button':'div');r.className='rsrow';if(accion){r.type='button';r.onclick=accion}
+    r.innerHTML='<span class="rk"></span><span class="rv"></span>'+(accion?'<span class="rgo" aria-hidden="true">›</span>':'');r.prepend(simbolos(sb||[sbTx('–')]));r.classList.add('con-k');r.querySelector('.rk').textContent=k;
     const v1=r.querySelector('.rv');v1.textContent=v;if(det){const s=document.createElement('small');s.textContent=det;v1.appendChild(s)}box.appendChild(r)};
   // Lo que más pesa
   sec('Lo que más pesa');
   if(c.asc!=null){const sa=signOf(c.asc);const rn=REGENTE[sa];const rp=c.planetas.find(x=>x.n===rn);
-    fila('Regente de la carta',rn,`Porque ${c.tipo==='cielo'?'el':'tu'} Ascendente está en ${SIGNOS[sa]} · ${rn} en ${SIGNOS[signOf(rp.lon)]}${rp.casa?', casa '+rp.casa:''}${REGENTE_TRAD[sa]?` · regente tradicional: ${REGENTE_TRAD[sa]}`:''}`,()=>leerMas(c,rp));
+    fila('Regente de la carta',rn,`Porque ${c.tipo==='cielo'?'el':'tu'} Ascendente está en ${SIGNOS[sa]} · ${rn} en ${SIGNOS[signOf(rp.lon)]}${rp.casa?', casa '+rp.casa:''}${REGENTE_TRAD[sa]?` · regente tradicional: ${REGENTE_TRAD[sa]}`:''}`,()=>leerMas(c,rp),[sbPl(rp),sbSg(signOf(rp.lon))]);
     const ang=[];for(const p of P10)for(const [ab,nm,suma,base] of ANGULOS){let d=Math.abs(((p.lon-(c[base]+suma))%360+540)%360-180);if(d<=8)ang.push({p,ab,nm,d})}
-    if(ang.length)ang.sort((a,b)=>a.d-b.d).forEach(a=>fila('Planeta en ángulo',`${a.p.n} junto al ${a.nm}`,`a ${degStr(a.d)}`,()=>leerMas(c,a.p)));
+    if(ang.length)ang.sort((a,b)=>a.d-b.d).forEach(a=>fila('Planeta en ángulo',`${a.p.n} junto al ${a.nm}`,`a ${degStr(a.d)}`,()=>leerMas(c,a.p),[sbPl(a.p),sbTx(a.ab)]));
     else fila('Planetas en ángulos','Ninguno a menos de 8°','');
   }else fila('Regente y ángulos',c.tipo==='cielo'?'Necesitan un lugar':'Necesitan la hora de nacimiento','');
-  const grupos=(fn,nom)=>{const m={};P10.forEach(p=>{const k=fn(p);if(k!=null)(m[k]=m[k]||[]).push(p)});return Object.entries(m).filter(([,v])=>v.length>=3).map(([k,v])=>({k:nom(k),v}))};
+  const grupos=(fn,nom)=>{const m={};P10.forEach(p=>{const k=fn(p);if(k!=null)(m[k]=m[k]||[]).push(p)});return Object.entries(m).filter(([,v])=>v.length>=3).map(([k,v])=>({k:nom(k),v,n:+k}))};
   const st=[...grupos(p=>signOf(p.lon),k=>SIGNOS[k]),...grupos(p=>p.casa??null,k=>'casa '+k)];
-  if(st.length)st.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.k}`,s.v.map(p=>p.n).join(', ')));
+  if(st.length)st.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.k}`,s.v.map(p=>p.n).join(', '),null,/^casa /.test(s.k)?[sbTx(ROMANO[s.n],'sb-rom')]:[sbSg(s.n)]));
   else fila('Stellium','No hay','Tres o más planetas en un mismo signo o casa');
   // Balance
   sec('Balance de energías');
   const pts=P10.map(x=>({lon:x.lon,w:x.id<=1?2:1}));if(c.asc!=null)pts.push({lon:c.asc,w:2});
+  const sbGrupo=(titulo,i)=>[...Array(12).keys()].filter(s=>s%(titulo==='Elemento'?4:3)===i).map(sbSg);
   const cuenta=(n,fn)=>{const t=Array(n).fill(0);pts.forEach(p=>t[fn(signOf(p.lon))]+=p.w);return t};
   const bal=(titulo,nombres,t,rutaPred,rutaFalta)=>{const de=titulo==='Elemento'?'de ':'';const mx=Math.max(...t);const pred=nombres.filter((_,i)=>t[i]===mx);const falta=nombres.filter((_,i)=>t[i]===0);
-    fila(`${titulo} que predomina`,pred.join(' y '),nombres.map((n,i)=>`${n} ${t[i]}`).join(' · '),pred.length===1?()=>leerTema(rutaPred(pred[0]),`Predominio ${de}${pred[0]}`,titulo):null);
-    falta.forEach(f=>fila(`${titulo} que falta`,f,'Ningún punto en este grupo',()=>leerTema(rutaFalta(f),`Falta ${de}${f}`,titulo)))};
+    fila(`${titulo} que predomina`,pred.join(' y '),nombres.map((n,i)=>`${n} ${t[i]}`).join(' · '),pred.length===1?()=>leerTema(rutaPred(pred[0]),`Predominio ${de}${pred[0]}`,titulo):null,sbGrupo(titulo,nombres.indexOf(pred[0])));
+    falta.forEach(f=>fila(`${titulo} que falta`,f,'Ningún punto en este grupo',()=>leerTema(rutaFalta(f),`Falta ${de}${f}`,titulo),sbGrupo(titulo,nombres.indexOf(f)).map(x=>({...x,c:x.c+' sb-falta'}))))};
   bal('Elemento',ELEM,cuenta(4,s=>s%4),e=>`/predominio-${slug(e)}`,e=>`/falta-${slug(e)}`);
   bal('Modalidad',MODAL,cuenta(3,s=>s%3),m=>`/predominio-${slug(m)}`,m=>`/falta-${slug(m)}`);
-  const pol=cuenta(2,s=>s%2);if(pol[0]!==pol[1]){const y=pol[0]>pol[1];fila('Polaridad',y?'Positiva (yang)':'Negativa (yin)',`Yang ${pol[0]} · Yin ${pol[1]}`,()=>leerTema(y?'/predominio-yang':'/predominio-yin',y?'Predominio yang':'Predominio yin','Polaridad'))}
-  else fila('Polaridad','Equilibrada',`Yang ${pol[0]} · Yin ${pol[1]}`);
+  const pol=cuenta(2,s=>s%2);if(pol[0]!==pol[1]){const y=pol[0]>pol[1];fila('Polaridad',y?'Positiva (yang)':'Negativa (yin)',`Yang ${pol[0]} · Yin ${pol[1]}`,()=>leerTema(y?'/predominio-yang':'/predominio-yin',y?'Predominio yang':'Predominio yin','Polaridad'),[{g:'☯'}])}
+  else fila('Polaridad','Equilibrada',`Yang ${pol[0]} · Yin ${pol[1]}`,null,[{g:'☯'}]);
   // Aspecto más exacto
   const asp=c.aspectos.filter(a=>typeof a.a.id==='number'&&typeof a.b.id==='number'&&a.a.id<=9&&a.b.id<=9).sort((a,b)=>a.orbe-b.orbe)[0];
-  if(asp){sec('El encuentro más exacto entre planetas');fila(asp.nom,`${asp.a.n} y ${asp.b.n}`,`orbe ${degStr(asp.orbe)} · ${asp.aplica?'aplicativo':'separativo'}`,()=>leerTema(RUTA.encuentro(asp.a.n,asp.nom,asp.b.n),`${asp.a.n} ${asp.nom.toLowerCase()} ${asp.b.n}`,'Encuentro'))}
+  if(asp){sec('El encuentro más exacto entre planetas');fila(asp.nom,`${asp.a.n} y ${asp.b.n}`,`orbe ${degStr(asp.orbe)} · ${asp.aplica?'aplicativo':'separativo'}`,()=>leerTema(RUTA.encuentro(asp.a.n,asp.nom,asp.b.n),`${asp.a.n} ${asp.nom.toLowerCase()} ${asp.b.n}`,'Encuentro'),[sbPl(asp.a),sbAsp(asp.nom),sbPl(asp.b)])}
   const n=document.createElement('p');n.className='hint';n.textContent='Cuentan los 10 planetas y el Ascendente; Sol, Luna y Ascendente valen doble. Toca una fila para leer su tema en la enciclopedia.';box.appendChild(n);
   tarjetaMarca(box);
 }

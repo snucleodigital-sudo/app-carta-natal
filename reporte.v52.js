@@ -2,8 +2,8 @@
 /* ===== «Tu carta natal, el reporte» (PDF de pago único) =====
    El PDF se arma en el dispositivo con los textos de la enciclopedia que corresponden a esa carta.
    El servidor (función «reporte») cobra y entrega esos textos solo a quien pagó.
-   Qué se vende y dónde se ve lo decide el ajuste reporte_activo en Supabase (SQL 015). */
-import { CUENTAS, abrirCuenta, esperarSesion, sesion } from './cuenta.v46.js';
+   Qué se vende y dónde se ve lo decide el ajuste reporte_activo en Supabase (SQL 016). */
+import { CUENTAS, abrirCuenta, esperarSesion, sesion } from './cuenta.v51.js';
 import { PAPEL, letrasListas, pintarRueda } from './guardar.v41.js';
 
 /* Texto de bienvenida de Lorena. Mientras esté vacío, el reporte sale sin esa parte. Un párrafo por línea. */
@@ -84,7 +84,7 @@ function bloques(txt, modo, grado, frase) {
 /* ---------- PDF con texto real (se puede buscar, copiar y leer en voz alta) ---------- */
 const W = 612, H = 792, MX = 57, ARRIBA = 66, ABAJO = 62, ANCHO = W - 2 * MX;
 export async function crearPDF(c, carta, textos) {
-  const [{ PDFDocument, rgb, fontkit }, ...ttf] = await Promise.all([import('./lib/pdf/pdf.v49.js'),
+  const [{ PDFDocument, rgb, fontkit }, ...ttf] = await Promise.all([import('./lib/pdf/pdf.v52.js'),
     ...['nunito-400', 'nunito-700', 'serif', 'serif-i'].map(f => fetch(`./fonts/pdf/${f}.ttf`).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); })), letrasListas()]);
   const doc = await PDFDocument.create(); doc.registerFontkit(fontkit);
   const [tx, tb, se, si] = await Promise.all(ttf.slice(0, 4).map(b => doc.embedFont(b)));

@@ -1,26 +1,26 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v49-prueba';
+const VERSION = 'v52-prueba';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
   './index.html',
   './numerologia.html',
   './diario.html',
-  './diario.v48.js',
+  './diario.v51.js',
   './baraja.v43.js',
-  './cartadia.v48.js',
+  './cartadia.v51.js',
   './data/tarot.json',
   './privacidad.html',
   './terminos.html',
   './manifest.webmanifest',
   './fonts/fuentes.css',
-  './tema.css',
-  './cuenta.v46.js',
+  './cuenta.v51.js',
+  './tema.v50.css',
   './fecha.v46.js',
-  './asistente.v46.js',
+  './asistente.v51.js',
   './guardar.v41.js',
-  './reporte.v49.js',
+  './reporte.v52.js',
   './tarjeta.v40.js',
   './compartir.v48.js',
   './lib/supabase/supabase.js',
@@ -51,8 +51,11 @@ const ARCHIVOS = [
 // Los textos Pro no van en la lista: sin cobro se guardan la primera vez que se piden
 // (data/enciclopedia-pro.json) y con cobro llegan del servidor solo a quien es Pro.
 
+// Al abrir la app tras una actualización, la página llega nueva pero lo demás aún sale de la copia anterior:
+// por eso los .js y tema.vXX.css cambian de nombre cada vez que cambia su contenido.
+// 'reload' = pedir cada archivo al servidor, sin usar la copia del navegador.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -66,6 +69,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // La página: primero internet (para ver cambios), si no hay, la copia guardada.
   if (req.mode === 'navigate') {
+    if (/\/(cupones|estadisticas)\.html$/.test(new URL(req.url).pathname)) return;   // páginas de administración: siempre de internet
     // Cada página se guarda con su propio nombre (index.html, numerologia.html, privacidad.html o terminos.html).
     const m = new URL(req.url).pathname.match(/\/(numerologia|diario|privacidad|terminos)\.html$/);
     const pagina = m ? `./${m[1]}.html` : './index.html';

@@ -100,7 +100,7 @@ details.ref{margin-top:24px}
 details.ref summary{cursor:pointer;font-size:13px;color:var(--muted)}
 details.ref .gridwrap{overflow-x:auto;margin-top:10px}
 </style>
-<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="tema.v50.css">
 </head>
 <body>
 <div class="wrap">
@@ -224,7 +224,7 @@ fetch('./data/numerologia.json').then(r => r.ok ? r.json() : null).then(async d 
   TEXTOS = d.temas; todo();
   if (!Object.values(TEXTOS).some(t => t.p)) return;
   /* Textos extendidos: solo para quien es Pro; son los mismos que guarda la página principal */
-  const m = await import('./cuenta.v46.js'); esPro = m.planInicial() === 'pro';
+  const m = await import('./cuenta.v51.js'); esPro = m.planInicial() === 'pro';
   if (esPro) m.cargarTextosPro(t => { TEXTOS_PRO = t; });
 }).catch(() => {});
 
@@ -480,8 +480,8 @@ fechaEnPartes(document.getElementById('fecha'));
 /* ===== «Pregúntale a tus números» (asistente de IA, Pro) =====
    El mismo asistente de la carta natal, con los números de la persona y los textos de /numerologia/.
    Al servidor solo van los números y sus temas: ni el nombre ni la fecha de nacimiento. */
-const { iniciarCuentas } = await import('./cuenta.v46.js');
-const { iniciarAsistente, pintarAsistente, asistenteVisible } = await import('./asistente.v46.js');
+const { iniciarCuentas } = await import('./cuenta.v51.js');
+const { iniciarAsistente, pintarAsistente, asistenteVisible } = await import('./asistente.v51.js');
 const ORDEN = [['camino-de-vida', 'camino'], ['actitud', 'actitud'], ['generacion', 'generacion'], ['don', 'don'],
   ['expresion', 'expresion'], ['alma', 'alma'], ['personalidad', 'personalidad'], ['madurez', 'madurez']];
 function fichaNumeros() {
