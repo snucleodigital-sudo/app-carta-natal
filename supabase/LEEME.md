@@ -59,7 +59,7 @@ corresponden a la carta de la persona y dice de qué temas salió la respuesta.
 4. `reporte_activo`: 'prueba' = solo en prueba.nucleodigital.studio y solo para administradoras · 'si' = a la venta en cielo · 'no' = apagado.
    El precio que se cobra está en `reporte_precio`.
 - El PDF se arma en el dispositivo (`reporte.vXX.js`); el servidor solo entrega los textos de esa carta a quien la pagó.
-- Las escenas que aún siguen una fórmula (Júpiter de Libra a Piscis, Neptuno, Plutón, Nodo Norte y Quirón) se sustituyen por signo + casa: lista `SIN_ESCENA`.
+- Las escenas que aún siguen una fórmula (Júpiter de Libra a Piscis, Plutón, Nodo Norte y Quirón) se sustituyen por signo + casa: lista `SIN_ESCENA`.
 
 ## Cupones (SQL 015 + función `crear-suscripcion` actualizada)
 Se administran en `cupones.html` (solo cuentas de la tabla `administradores`). Dos tipos:

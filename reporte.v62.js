@@ -10,7 +10,7 @@ import { PAPEL, letrasListas, pintarRueda } from './guardar.v41.js';
 const BIENVENIDA = '';
 /* Escenas que todavía siguen una misma fórmula: en su lugar se usan el texto del signo y el de la casa.
    Cuando se reescriban en la enciclopedia, quítalas de aquí. (Signos: 0 Aries … 11 Piscis.) */
-const SIN_ESCENA = { 5: [6, 7, 8, 9, 10, 11], 8: 'todos', 9: 'todos', 11: 'todos', 15: 'todos' };
+const SIN_ESCENA = { 5: [6, 7, 8, 9, 10, 11], 9: 'todos', 11: 'todos', 15: 'todos' };
 
 const MODO_PRUEBA = /^(prueba\.|localhost$|127\.)/.test(location.hostname);
 let D = null, estado = null;   // D: lo que presta la app (calcular, rueda, RUTA…)
