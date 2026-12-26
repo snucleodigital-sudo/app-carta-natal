@@ -235,6 +235,8 @@ h3.sec{font-size:20px;margin:22px 0 10px}
 .completa .txt{padding:0 2px 14px;font-size:14px;display:flex;flex-direction:column;gap:6px}
 .completa .txt p{margin:0}
 .lectura h4{font:400 18px/1.25 var(--f-display);margin:12px 0 0;color:var(--accent)}
+.sheet h3.parte{font-size:26px;text-transform:none;margin:14px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.sheet h3.parte:first-child{margin-top:0;padding-top:0;border-top:0}
 .lectura p{margin:0;font-size:14.5px;line-height:1.6}
 .lectura p.frase{font:400 clamp(18px,4.4vw,21px)/1.4 var(--f-display)}
 .lectura b{font-weight:600}
@@ -720,6 +722,10 @@ const RUTA={
   retIntegra:'/retorno-solar/como-integramos-todo-esto',
   pieza:x=>`/${slug(x)}`
 };
+// Escenas cuyo texto aún repite la misma fórmula: mientras se corrigen, la app muestra en su lugar los textos de signo y de casa.
+// Cada planeta lleva los signos afectados. Al cargar escenas corregidas, quita aquí su planeta o su signo.
+const SIN_ESCENA={'Júpiter':SIGNOS.slice(6),'Saturno':SIGNOS,'Urano':SIGNOS,'Neptuno':SIGNOS,'Plutón':SIGNOS,'Nodo Norte':SIGNOS,'Quirón':SIGNOS};
+const sinEscena=(p,s)=>!!SIN_ESCENA[p]&&SIN_ESCENA[p].includes(s);
 const ROMANO=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 // Separa "frase\nPalabras clave: ..." en dos partes
 function partes(txt){const lineas=txt.split('\n').map(x=>x.trim()).filter(Boolean);let kw='';
@@ -765,7 +771,8 @@ function leerMas(c,pl){
     if(esAC){principal={ruta:RUTA.retAsc(signo),titulo:`Ascendente del retorno en ${signo}`};tipo='Retorno solar'}
     else{principal={ruta:RUTA.retCasa(pl.n,casa),titulo:`${pl.n} en casa ${casa} del retorno`};tipo='Retorno solar'}
   }else if(esAC||!casa){principal={ruta:RUTA.energia(pl.n,signo),titulo:`${pl.n} en ${signo}`};tipo=cielo?tituloCielo(c.dias,c.local):esAC?pl.n:'Personaje en energía'}
-  else{principal={ruta:RUTA.escena(pl.n,signo,casa),titulo:`${pl.n} en ${signo} en casa ${casa}`};tipo='Escena'}
+  else{principal={ruta:RUTA.escena(pl.n,signo,casa),titulo:`${pl.n} en ${signo} en casa ${casa}`};tipo='Escena';
+    if(sinEscena(pl.n,signo))principal.partes=[{ruta:RUTA.energia(pl.n,signo),titulo:`En ${signo}`},{ruta:RUTA.escenario(pl.n,casa),titulo:`En casa ${casa}`}]}
   // 2. Lo que completa la lectura
   const mas=[];const add=(grupo,ruta,titulo)=>mas.push({grupo,ruta,titulo});
   if(ret){
@@ -779,7 +786,7 @@ function leerMas(c,pl){
   }else{
     for(const x of c.aspectos.filter(x=>x.a.id===pl.id||x.b.id===pl.id).sort((x,y)=>x.orbe-y.orbe))
       add('Encuentros',RUTA.encuentro(x.a.n,x.nom,x.b.n),`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`);
-    if(!esAC&&casa){add('Las piezas de la escena',RUTA.energia(pl.n,signo),`${pl.n} en ${signo}`);add('Las piezas de la escena',RUTA.escenario(pl.n,casa),`${pl.n} en casa ${casa}`)}
+    if(!esAC&&casa&&!principal.partes){add('Las piezas de la escena',RUTA.energia(pl.n,signo),`${pl.n} en ${signo}`);add('Las piezas de la escena',RUTA.escenario(pl.n,casa),`${pl.n} en casa ${casa}`)}
     if(!esAC){for(const d of dignidades(pl.id,sg))add('Dignidad y movimiento',RUTA.dignidad(pl.n,d),`${pl.n} en ${d}`);
       if(pl.vel<0&&pl.id!==11)add('Dignidad y movimiento',RUTA.retrogrado(pl.n),`${pl.n} retrógrado`)}
   }
@@ -790,9 +797,12 @@ function leerMas(c,pl){
   const pz=[['Personaje',pl.n,esAC?'':pl.g]];pz.push(['Energía',signo,SG[sg]]);if(casa)pz.push(['Escenario',`Casa ${ROMANO[casa]}${ret?' del retorno':''}`,'']);
   pz.push(['Grado',`${degStr(pl.lon)}${!esAC&&pl.vel<0&&pl.id!==11?' R':''}`,'']);pz.push(['Decanato',`${['1.º','2.º','3.º'][dec]} · ${SIGNOS[(sg+4*dec)%12]}`,'']);
   $('shPiezas').replaceChildren(...pz.map(([k,v,g])=>{const s=document.createElement('span');s.className='pieza';s.innerHTML=`${k}${g?' <span class="g" aria-hidden="true"></span>':''} <b></b>`;if(g)s.querySelector('.g').textContent=g;s.querySelector('b').textContent=v;return s}));
-  const body=$('shBody');body.replaceChildren();const t=tema(principal.ruta);const tp=textoPro(principal.ruta);
+  const body=$('shBody');body.replaceChildren();const partesEsc=principal.partes;
+  const t=tema(partesEsc?partesEsc[0].ruta:principal.ruta);const tp=partesEsc?partesEsc.every(x=>textoPro(x.ruta)):textoPro(principal.ruta);
   body.classList.toggle('lectura',!!tp);
-  if(tp&&sinFrase(tp)&&t&&t.g){body.appendChild(nodoTexto(t.g,true));body.appendChild(nodoPro(tp,false,grado))}
+  if(partesEsc)for(const x of partesEsc){const tx=tema(x.ruta),txp=textoPro(x.ruta);const h=document.createElement('h3');h.className='parte';h.textContent=x.titulo;body.appendChild(h);
+    if(tx&&tx.g)body.appendChild(nodoTexto(tx.g,true));if(txp)body.appendChild(nodoPro(txp,false,grado))}
+  else if(tp&&sinFrase(tp)&&t&&t.g){body.appendChild(nodoTexto(t.g,true));body.appendChild(nodoPro(tp,false,grado))}
   else if(tp)body.appendChild(nodoPro(tp,true,grado));
   else if(t&&t.g)body.appendChild(nodoTexto(t.g,true));
   else if(!(t&&t.s)){const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
@@ -826,7 +836,8 @@ function leerMas(c,pl){
   box.hidden=!mas.length;
   $('shFoot').replaceChildren();
   if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+principal.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';$('shFoot').appendChild(a)}
-  ponerCompartir(principal.ruta,ENCABEZADO[c.tipo]||ENCABEZADO.natal);
+  if(partesEsc){const x=partesEsc[1],tx=tema(x.ruta);$('shComp').replaceChildren(...(tx&&tx.g?[botonCompartir({encabezado:ENCABEZADO.natal,titulo:tx.t,texto:tx.g})]:[]))}
+  else ponerCompartir(principal.ruta,ENCABEZADO[c.tipo]||ENCABEZADO.natal);
   marcarElementoHoja();$('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
 }
 
@@ -1164,11 +1175,12 @@ function fichaCarta(){const c=natal;if(!c)return null;const p=c.p;const datos=[]
   if(c.asc!=null){datos.push(`Ascendente en ${SIGNOS[signOf(c.asc)]} ${degStr(c.asc)}`,`Medio Cielo en ${SIGNOS[signOf(c.mc)]} ${degStr(c.mc)}`);add(RUTA.energia('Ascendente',SIGNOS[signOf(c.asc)]),`Ascendente en ${SIGNOS[signOf(c.asc)]}`)}
   for(const pl of c.planetas){const sg=signOf(pl.lon),signo=SIGNOS[sg],rx=pl.vel<0&&pl.id!==11;
     datos.push(`${pl.n} en ${signo} ${degStr(pl.lon)}${pl.casa?`, casa ${pl.casa}`:''}${rx?', retrógrado':''}`);
-    if(pl.casa)add(RUTA.escena(pl.n,signo,pl.casa),`${pl.n} en ${signo} en casa ${pl.casa}`);else add(RUTA.energia(pl.n,signo),`${pl.n} en ${signo}`)}
+    if(pl.casa&&sinEscena(pl.n,signo)){add(RUTA.energia(pl.n,signo),`${pl.n} en ${signo}`);add(RUTA.escenario(pl.n,pl.casa),`${pl.n} en casa ${pl.casa}`)}
+    else if(pl.casa)add(RUTA.escena(pl.n,signo,pl.casa),`${pl.n} en ${signo} en casa ${pl.casa}`);else add(RUTA.energia(pl.n,signo),`${pl.n} en ${signo}`)}
   if(c.asc!=null)add(RUTA.energia('Medio Cielo',SIGNOS[signOf(c.mc)]),`Medio Cielo en ${SIGNOS[signOf(c.mc)]}`);
   for(const x of [...c.aspectos].sort((a,b)=>a.orbe-b.orbe)){datos.push(`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n} (orbe ${degStr(x.orbe)})`);add(RUTA.encuentro(x.a.n,x.nom,x.b.n),`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`)}
   for(const pl of c.planetas){const sg=signOf(pl.lon);for(const d of dignidades(pl.id,sg))add(RUTA.dignidad(pl.n,d),`${pl.n} en ${d}`);if(pl.vel<0&&pl.id!==11)add(RUTA.retrogrado(pl.n),`${pl.n} retrógrado`)}
-  for(const pl of c.planetas){if(pl.casa){add(RUTA.energia(pl.n,SIGNOS[signOf(pl.lon)]),`${pl.n} en ${SIGNOS[signOf(pl.lon)]}`);add(RUTA.escenario(pl.n,pl.casa),`${pl.n} en casa ${pl.casa}`)}}
+  for(const pl of c.planetas){if(pl.casa&&!sinEscena(pl.n,SIGNOS[signOf(pl.lon)])){add(RUTA.energia(pl.n,SIGNOS[signOf(pl.lon)]),`${pl.n} en ${SIGNOS[signOf(pl.lon)]}`);add(RUTA.escenario(pl.n,pl.casa),`${pl.n} en casa ${pl.casa}`)}}
   return {tipo:'natal',clave:[p.fecha,p.hora,p.sinHora?1:0,p.lugar.name,(p.nombre||'')].join('|'),nombre:p.nombre||'',datos:datos.slice(0,60),temas:temas.slice(0,160)}}
 // Lo mismo para el Clima astrológico: lo que pasa ese día en el cielo (para todos) y sus temas /clima/ de la enciclopedia.
 function fichaCielo(c){const datos=[],temas=[];const vistos=new Set();const add=(ruta,titulo)=>{if(ruta&&!vistos.has(ruta)){vistos.add(ruta);temas.push({ruta,titulo})}};
