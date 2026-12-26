@@ -281,3 +281,41 @@ ul.vin li::marker{color:#8C5A2C}
 .en-fuentes button{background:none;border:0;padding:0;min-height:44px;font:700 14px var(--f-text);color:#8C5A2C;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .en-fuentes button:focus-visible{outline:2px solid #8C5A2C;outline-offset:2px}
 @media (min-width:760px){.energia{grid-template-columns:minmax(250px,1fr) 2.2fr}.en-cab{padding:24px 100px 24px 24px}.en-cu{padding:24px 28px}}
+
+/* ---------- Tarjeta para compartir (tarjeta.vXX.js) ---------- */
+.tj{border:1px solid #4a382f;border-radius:10px;background:var(--surface);color:var(--fg);width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px;overflow-y:auto;overscroll-behavior:contain}
+.tj::backdrop{background:rgba(10,5,4,.8)}
+.tj-cab{display:flex;align-items:center;justify-content:space-between}
+.tj-cab h2{font:400 30px/1 var(--f-display);margin:0}
+.tj-x{width:44px;height:44px;margin:-8px -8px -8px 0;border:0;background:none;color:var(--muted);font-size:26px;line-height:1;cursor:pointer}
+.tj .seg{display:flex;margin:12px 0}
+.tj .seg button{flex:1;min-height:44px}
+.tj .seg button[aria-pressed=true]{background:var(--dorado);color:#120A09}
+.tj-vista{display:grid;place-items:center;height:min(50dvh,460px)}
+.tj-vista img{max-width:100%;max-height:min(50dvh,460px);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tj-op{display:grid;gap:10px;margin-top:14px}
+.tj-texto{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.tj-texto input{font-size:16px;color:var(--fg)}
+.tj-casilla{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--fg)}
+.tj-casilla input{width:20px;height:20px;accent-color:var(--dorado)}
+.tj-acc{display:flex;gap:10px;margin-top:14px}
+.tj-acc>*{flex:1;min-height:46px}
+.tj-acc button:disabled{opacity:.5}
+.tj-nota{margin:10px 0 0;font-size:13px;color:var(--muted);min-height:1.4em}
+
+/* ---------- Numerología: compartir y leer cada número ---------- */
+.num-compartir{width:100%;margin-top:18px}
+@media (min-width:620px){.num-compartir{width:auto}}
+.nums button.num{font:inherit;text-align:left;cursor:pointer;width:100%}
+.nums button.num:hover,.nums button.num:focus-visible{outline:2px solid var(--dorado);outline-offset:2px}
+.nums .num .leer{display:block;margin-top:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.nl{border:0;border-radius:10px;background:#F9F7EF;color:#2A201C;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:22px;overflow-y:auto;overscroll-behavior:contain;--accent:#8C5A2C;--fg:#2A201C;--muted:#6E6158}
+.nl::backdrop{background:rgba(10,5,4,.7)}
+.nl-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.nl-cab h2{font:400 clamp(30px,8vw,38px)/1 var(--f-display);margin:0}
+.nl .tj-x{color:#6E6158}
+.nl h3{font:400 22px/1.2 var(--f-display);color:#9A4E30;margin:22px 0 6px}
+.nl p{margin:12px 0 0;font-size:16px;line-height:1.7}
+.nl p.frase{font:italic 400 23px/1.35 var(--f-display)}
+.nl .kw{font-size:14px;color:#6E6158}
+.nl a{color:#8C5A2C;font-weight:700}
