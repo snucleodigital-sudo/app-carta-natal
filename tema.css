@@ -306,7 +306,7 @@ ul.vin li::marker{color:#8C5A2C}
 /* ---------- Numerología: compartir y leer cada número ---------- */
 .num-compartir{width:100%;margin-top:18px}
 @media (min-width:620px){.num-compartir{width:auto}}
-.nums button.num{font:inherit;text-align:left;cursor:pointer;width:100%}
+.nums button.num{font:inherit;text-align:left;cursor:pointer;width:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 .nums button.num:hover,.nums button.num:focus-visible{outline:2px solid var(--dorado);outline-offset:2px}
 .nums .num .leer{display:block;margin-top:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff}
 .nl{border:0;border-radius:10px;background:#F9F7EF;color:#2A201C;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:22px;overflow-y:auto;overscroll-behavior:contain;--accent:#8C5A2C;--fg:#2A201C;--muted:#6E6158}
@@ -314,7 +314,10 @@ ul.vin li::marker{color:#8C5A2C}
 .nl-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .nl-cab h2{font:400 clamp(30px,8vw,38px)/1 var(--f-display);margin:0}
 .nl .tj-x{color:#6E6158}
-.nl h3{font:400 22px/1.2 var(--f-display);color:#9A4E30;margin:22px 0 6px}
+.nl details{border-top:1px solid #E3DCCD;margin-top:16px;padding-bottom:2px}
+.nl details+details{margin-top:14px}
+.nl summary{font:400 22px/1.2 var(--f-display);color:#9A4E30;cursor:pointer;padding:14px 0 4px;min-height:44px}
+.nl-pro{border-top:1px solid #E3DCCD;padding-top:14px}
 .nl p{margin:12px 0 0;font-size:16px;line-height:1.7}
 .nl p.frase{font:italic 400 23px/1.35 var(--f-display)}
 .nl .kw{font-size:14px;color:#6E6158}

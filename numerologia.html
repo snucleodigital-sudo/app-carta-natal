@@ -209,13 +209,12 @@ function tarjeta(t, pasos, extra, lugar){
    La app no escribe interpretaciones: solo muestra lo que ya está escrito. Direcciones, iguales que en el Excel:
      /numerologia/numero-6           el número, sirve para cualquier lugar
      /numerologia/alma               qué es ese lugar
-     /numerologia/alma-6             ese número en ese lugar (opcional; si existe, sustituye al general) */
+     /numerologia/alma-6             ese número en ese lugar (opcional; si existe, se lee primero) */
 let TEXTOS = {}, TEXTOS_PRO = {};
 const LUGARES = {'camino-de-vida':'Camino de vida', actitud:'Actitud', generacion:'Generación', don:'Don', expresion:'Expresión', alma:'Alma', personalidad:'Personalidad', madurez:'Madurez', 'ano-personal':'Año personal'};
 const dir = x => '/numerologia/' + x;
 const escrito = ruta => !!(TEXTOS[ruta] && (TEXTOS[ruta].g || TEXTOS[ruta].p));
-const rutaNumero = (lugar, n) => escrito(dir(`${lugar}-${n}`)) ? dir(`${lugar}-${n}`) : dir(`numero-${n}`);
-const hayLectura = (lugar, n) => !!lugar && (escrito(rutaNumero(lugar, n)) || escrito(dir(lugar)));
+const hayLectura = (lugar, n) => !!lugar && [`${lugar}-${n}`, `numero-${n}`, lugar].some(x => escrito(dir(x)));
 let esPro = false;
 fetch('./data/numerologia.json').then(r => r.ok ? r.json() : null).then(async d => {
   if (!d || !d.temas || !Object.keys(d.temas).length) return;
@@ -226,37 +225,41 @@ fetch('./data/numerologia.json').then(r => r.ok ? r.json() : null).then(async d 
   if (esPro) m.cargarTextosPro(t => { TEXTOS_PRO = t; });
 }).catch(() => {});
 
-function parrafos(txt, conFrase){
+/* extendido: los textos Pro llevan título en cada parte («Su luz: …»); en los breves solo «Palabras clave:» */
+function parrafos(txt, conFrase, extendido){
   const f = document.createDocumentFragment();
   txt.split('\n').map(l => l.trim()).filter(Boolean).forEach((l, i) => {
-    const p = document.createElement('p'), m = /^([^:.]{2,48}):\s*(.+)$/.exec(l);
+    const p = document.createElement('p'), m = (extendido ? /^([^:.]{2,48}):\s*(.+)$/ : /^(palabras clave):\s*(.+)$/i).exec(l);
     if (/^palabras clave:/i.test(l)) p.className = 'kw'; else if (conFrase && i === 0 && !m) p.className = 'frase';
     if (m) { const b = document.createElement('b'); b.textContent = m[1] + ': '; p.append(b, m[2]); } else p.textContent = l;
     f.appendChild(p);
   });
   return f;
 }
+/* Pone la parte gratuita y, si es Pro, la extendida */
 function ponerTema(caja, ruta, principal){
-  const t = TEXTOS[ruta]; if (!escrito(ruta)) return;
-  const pro = esPro ? TEXTOS_PRO[ruta] : null;
+  const t = TEXTOS[ruta], pro = esPro ? TEXTOS_PRO[ruta] : null;
   if (t.g) caja.appendChild(parrafos(t.g, principal));
-  if (pro) caja.appendChild(parrafos(pro, false));
-  else if (t.p) {
-    const p = document.createElement('p'); p.className = 'kw';
-    if (esPro) p.textContent = 'El texto completo se descarga al abrir la carta natal con conexión.';
-    else { const a = document.createElement('a'); a.href = './'; a.textContent = 'Ir a la app para hacerte Pro'; p.append('El texto completo está en la versión Pro. ', a); }
-    caja.appendChild(p);
-  }
+  if (pro) caja.appendChild(parrafos(pro, false, true));
 }
+/* Lectura de un número: primero ese número en ese lugar; el número en general y el lugar quedan
+   plegados debajo, para no llenar la pantalla de texto. */
 function leerNumero(lugar, n){
   const d = document.createElement('dialog'); d.className = 'nl'; d.setAttribute('aria-labelledby', 'nlTit');
   d.innerHTML = '<div class="nl-cab"><h2 id="nlTit"></h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div><div></div>';
   d.querySelector('h2').textContent = `${LUGARES[lugar]} ${n}`;
-  const caja = d.lastElementChild, numero = rutaNumero(lugar, n);
-  ponerTema(caja, numero, true);
-  if (escrito(dir(lugar))) {
-    const h = document.createElement('h3'); h.textContent = `Sobre ${LUGARES[lugar]}`; caja.appendChild(h);
-    ponerTema(caja, dir(lugar), false);
+  const caja = d.lastElementChild;
+  const partes = [[dir(`${lugar}-${n}`), ''], [dir(`numero-${n}`), `El número ${n}`], [dir(lugar), `Qué es: ${LUGARES[lugar]}`]].filter(([ruta]) => escrito(ruta));
+  partes.forEach(([ruta, titulo], i) => {
+    if (i === 0) { ponerTema(caja, ruta, true); return; }
+    const de = document.createElement('details'), su = document.createElement('summary');
+    su.textContent = titulo; de.appendChild(su); ponerTema(de, ruta, false); caja.appendChild(de);
+  });
+  if (partes.some(([ruta]) => TEXTOS[ruta].p && !(esPro && TEXTOS_PRO[ruta]))) {
+    const p = document.createElement('p'); p.className = 'kw nl-pro';
+    if (esPro) p.textContent = 'Los textos completos se descargan al abrir la carta natal con conexión. Si son nuevos, pueden tardar un día en llegar.';
+    else { const a = document.createElement('a'); a.href = './'; a.textContent = 'Ir a la app para hacerte Pro'; p.append('Hay un texto más completo de cada parte en la versión Pro. ', a); }
+    caja.appendChild(p);
   }
   d.querySelector('.tj-x').onclick = () => d.close();
   d.onclick = e => { if (e.target === d) d.close(); };
