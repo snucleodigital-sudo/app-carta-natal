@@ -4,6 +4,7 @@
    Al cambiar este archivo, cambia su nombre en diario.html y sw.js. */
 import { CARTAS, GRUPOS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
 import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta } from './cuenta.v36.js';
+import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v45.js';
 import SwissEph from './lib/motor/motor.js';
 
 const $ = id => document.getElementById(id), K = 'nucleo.diario', KB = 'nucleo.diarioBorrador', LIMITE = 10;
@@ -75,6 +76,7 @@ const cieloTxt = c => c ? [`${c.fase} en ${c.signo}`, c.enc].filter(Boolean).joi
 const fechaTxt = dia => { const [y, m, d] = dia.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); };
 
 /* ---------- Lista ---------- */
+let pintarCartaDia = () => {};
 const nombreCartas = t => t.cartas.filter(k => k.id).map(k => cartaDe(k.id)?.nombre).filter(Boolean).join(', ');
 function pintarLista() {
   const l = mias(); $('hueca').hidden = l.length > 0;
@@ -88,7 +90,7 @@ function pintarLista() {
   if (!esPro()) d.append(`${l.length} de ${LIMITE} tiradas gratis. `);
   if (usuario) d.append('Solo tú puedes verlas en la app. Se guardan en tu cuenta.');
   else { d.append('Se guardan solo en este dispositivo. '); if (CUENTAS.activa) { const b = el('button', '', 'Entra para no perderlas'); b.type = 'button'; b.onclick = abrirCuenta; d.append(b); } }
-  pintarRepetidas(l);
+  pintarRepetidas(l); pintarCartaDia();
 }
 function pintarRepetidas(l) {
   const box = $('rep'), n = new Map(); l.forEach(t => new Set(t.cartas.map(k => k.id).filter(Boolean)).forEach(id => n.set(id, (n.get(id) || 0) + 1)));
@@ -140,8 +142,7 @@ function cambiarForma(k) {
 }
 function alAzar() {
   const usadas = new Set(act.cartas.map(k => k.id)), mazo = CARTAS.filter(k => !usadas.has(k.id));
-  const az = n => { const u = new Uint32Array(1); crypto.getRandomValues(u); return Math.floor(u[0] / 4294967296 * n); };
-  act.cartas.forEach(k => { if (!k.id) k.id = mazo.splice(az(mazo.length), 1)[0].id; }); pintarMesa(); borrador();
+  act.cartas.forEach(k => { if (!k.id) k.id = mazo.splice(numAzar(mazo.length), 1)[0].id; }); pintarMesa(); borrador();
 }
 let grupo = 'Mayores';
 function elegir(i) { casilla = i; const k = act.cartas[i]; if (k.id) grupo = cartaDe(k.id).grupo; pintarMazo(); if (!$('elige').open) $('elige').showModal(); }
@@ -153,10 +154,11 @@ $('eX').onclick = () => $('elige').close(); $('elige').onclick = e => { if (e.ta
 $('azar').onclick = alAzar;
 for (const [id, k] of [['preg', 'preg'], ['inter', 'inter'], ['desp', 'desp']]) $(id).oninput = e => { act[k] = e.target.value; borrador(); };
 $('dia').onchange = e => { if (e.target.value) { act.dia = e.target.value; pintarCielo(); borrador(); } };
-$('nueva').onclick = () => {
+const nuevaTirada = t => {
   if (!esPro() && mias().length >= LIMITE) { $('errLista').textContent = `La versión gratuita guarda ${LIMITE} tiradas. Con Pro no hay límite.`; if (CUENTAS.activa) abrirCuenta(); return; }
-  $('errLista').textContent = ''; abrir(vacia(), true);
+  $('errLista').textContent = ''; abrir(t, true);
 };
+$('nueva').onclick = () => nuevaTirada(vacia());
 $('volver').onclick = () => { act = null; localStorage.removeItem(KB); ver(false); pintarLista(); };
 $('vForm').onsubmit = e => {
   e.preventDefault(); act.cartas = act.cartas.filter((k, i) => k.id || act.forma !== 'libre' || i === 0);
@@ -169,6 +171,8 @@ $('borrar').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.d
 /* ---------- Arranque ---------- */
 $('dorso').innerHTML = svgDorso(); pintarLista();
 const b0 = leer(KB, null); if (b0?.t?.cartas) abrir(b0.t, b0.esNueva);   // lo que quedó a medias
+iniciarCartaDia({ caja: $('cartaDia'), hoy: () => isoLocal(new Date()), esPro, enDiario: dia => mias().find(t => t.cdd === dia) || null,
+  alDiario: (id, ya) => ya ? abrir(ya) : nuevaTirada({ ...vacia(), cdd: isoLocal(new Date()), preg: 'Mi carta del día', forma: 'una', cartas: [{ id, inv: false, lugar: '' }] }) }).then(f => { pintarCartaDia = f; });
 motor.then(() => { if (act) pintarCielo(); }).catch(() => {});
 if (CUENTAS.activa) {
   iniciarCuentas(q => { if (q === 'plan') location.reload(); });
