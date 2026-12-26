@@ -1,6 +1,6 @@
 /* ===== «Pregúntale a tu cielo»: asistente de IA (solo Pro) =====
    La app manda al servidor (función «preguntar» de Supabase) la pregunta, los datos de la carta natal (o del
-   cielo del día, en el Clima astrológico) y la lista de sus temas en la enciclopedia. El servidor elige los textos y responde solo con ellos.
+   cielo del día, en el Clima astrológico, o los números de Numerología) y la lista de sus temas en la enciclopedia. El servidor elige los textos y responde solo con ellos.
    Se enciende y apaga desde Supabase (ajuste ia_activa): 'no', 'prueba' (solo en prueba.) o 'si'.
    Al cambiar este archivo, cambia también su nombre (asistente.vXX.js) en index.html y sw.js. */
 import { CUENTAS, esperarSesion, sesion, abrirCuenta } from './cuenta.v36.js';
@@ -21,6 +21,27 @@ const TEMAS_CIELO = [
   ['℞', 'Retrógrados', '¿Qué retrógrados hay y qué piden?'],
   ['✦', 'Lo que viene', '¿Qué cambios vienen en el cielo próximamente?'],
 ];
+const TEMAS_NUM = [
+  ['✦', 'Mi Camino de vida', '¿Qué dice mi Camino de vida sobre mí?'],
+  ['♡', 'Mi Alma', '¿Qué busca mi Alma según mis números?'],
+  ['☉', 'Mis dones', '¿Qué dones y talentos muestran mis números?'],
+  ['♄', 'Trabajo y vocación', '¿Qué dicen mis números sobre mi trabajo y vocación?'],
+  ['♀', 'Amor y vínculos', '¿Qué dicen mis números sobre cómo me vinculo?'],
+  ['☽', 'Mi Año personal', '¿Qué me propone mi Año personal?'],
+];
+/* Lo que cambia según dónde se pregunte: carta natal, Clima astrológico o Numerología. */
+const SEGUN = {
+  natal: { temas: TEMAS, eyebrow: f => f.nombre ? `Carta de ${f.nombre}` : 'Tu carta natal', de: f => f.nombre ? 'Carta de ' + f.nombre + ' · ' : '',
+    intro: 'Te respondo leyendo tu carta con los textos de la enciclopedia Núcleo.', leyendo: '✦ Tu cielo está leyendo tu carta…',
+    pie: 'Responde solo con la enciclopedia Núcleo y tu carta. No sustituye una consulta.' },
+  cielo: { temas: TEMAS_CIELO, eyebrow: f => `Clima astrológico · ${f.titulo}`, de: f => f.titulo + ' · ',
+    intro: 'Te cuento el clima del día, el mismo para todos, con los textos de la enciclopedia Núcleo.', leyendo: '✦ Tu cielo está leyendo el clima del día…',
+    pie: 'Responde solo con la enciclopedia Núcleo y el cielo de ese día. Es el clima para todos, no una lectura personal.' },
+  numerologia: { temas: TEMAS_NUM, script: 'a tus números', eyebrow: f => `Numerología · ${f.titulo}`, de: () => 'Tus números · ',
+    intro: 'Te respondo leyendo tus números con los textos de numerología de Núcleo.', leyendo: '✦ Tu cielo está leyendo tus números…',
+    pie: 'Responde solo con los textos de Núcleo y tus números. No sustituye una consulta.' },
+};
+const segun = f => SEGUN[f?.tipo] || SEGUN.natal;
 const ESTRELLA = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><ellipse cx="32" cy="32" rx="29" ry="12" transform="rotate(-25 32 32)" opacity=".6"/><ellipse cx="32" cy="32" rx="29" ry="12" transform="rotate(25 32 32)" opacity=".6"/><path d="M32 12 C34 28 36 30 52 32 C36 34 34 36 32 52 C30 36 28 34 12 32 C28 30 30 28 32 12Z" fill="currentColor" stroke="none"/></svg>';
 
 const leer = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
@@ -45,7 +66,8 @@ export async function asistenteVisible() {
   return admin === true;
 }
 
-/** ops: { panel, ficha: () => {tipo:'natal'|'cielo',clave,nombre,titulo?,datos,temas}|null, leer: (ruta,titulo) => void, pedirCarta: () => void } */
+/** ops: { panel, ficha: () => {tipo:'natal'|'cielo'|'numerologia',clave,nombre,titulo?,datos,temas}|null, leer: (ruta,titulo) => void, pedirCarta: () => void,
+    vacio?: {texto, boton} (qué decir mientras no hay datos) } */
 export function iniciarAsistente(o) { ops = o; panel = o.panel; }
 
 /** Pinta la pestaña (se llama al abrirla y al cambiar de carta o de cuenta). */
@@ -68,11 +90,9 @@ async function revisarCupo() {
 function hero(f) {
   const h = el('div', 'ia-hero');
   const s = el('span', 'ia-estrella'); s.innerHTML = ESTRELLA; h.appendChild(s);
-  const cielo = f?.tipo === 'cielo';
-  h.appendChild(el('div', 'ia-eyebrow', cielo ? `Clima astrológico · ${f.titulo}` : f?.nombre ? `Carta de ${f.nombre}` : 'Tu carta natal'));
-  const t = el('h2', 'ia-tit'); t.append('Pregúntale '); t.appendChild(el('span', 'script', 'a tu cielo')); h.appendChild(t);
-  h.appendChild(el('p', null, cielo ? 'Te cuento el clima del día, el mismo para todos, con los textos de la enciclopedia Núcleo.'
-    : 'Te respondo leyendo tu carta con los textos de la enciclopedia Núcleo.'));
+  h.appendChild(el('div', 'ia-eyebrow', f ? segun(f).eyebrow(f) : 'Tu carta natal'));
+  const t = el('h2', 'ia-tit'); t.append('Pregúntale '); t.appendChild(el('span', 'script', segun(f).script || 'a tu cielo')); h.appendChild(t);
+  h.appendChild(el('p', null, segun(f).intro));
   return h;
 }
 
@@ -81,8 +101,8 @@ function pintarEntrada() {
   const caja = el('div', 'ia'); panel.appendChild(caja);
   caja.appendChild(hero(f));
   if (!f) {
-    caja.appendChild(el('p', 'hint', 'Primero calcula tu carta natal y aquí podrás preguntarle.'));
-    const b = el('button', 'btn', 'Calcular mi carta'); b.type = 'button'; b.onclick = ops.pedirCarta; caja.appendChild(b); return;
+    caja.appendChild(el('p', 'hint', ops.vacio?.texto || 'Primero calcula tu carta natal y aquí podrás preguntarle.'));
+    const b = el('button', 'btn', ops.vacio?.boton || 'Calcular mi carta'); b.type = 'button'; b.onclick = ops.pedirCarta; caja.appendChild(b); return;
   }
   const { usuario } = sesion();
   if (!usuario) {
@@ -93,7 +113,7 @@ function pintarEntrada() {
 
   caja.appendChild(el('div', 'ia-lbl', '¿Por dónde empezamos?'));
   const chips = el('div', 'ia-chips');
-  for (const [g, nom, preg] of (f.tipo === 'cielo' ? TEMAS_CIELO : TEMAS)) {
+  for (const [g, nom, preg] of segun(f).temas) {
     const b = el('button', 'ia-chip'); b.type = 'button';
     b.appendChild(el('i', null, g + '\uFE0E')); b.append(nom); b.onclick = () => preguntar(preg); chips.appendChild(b);
   }
@@ -161,15 +181,15 @@ function pintarChat() {
   const caja = el('div', 'ia ia-chat'); panel.appendChild(caja);
   const cab = el('div', 'ia-chathead');
   const v = el('button', 'ia-back', '‹'); v.type = 'button'; v.setAttribute('aria-label', 'Volver'); v.onclick = () => { conversacion = null; pintarEntrada(); };
-  const t = el('div'); const b = el('b'); b.append('Pregúntale '); b.appendChild(el('span', 'script', 'a tu cielo')); t.appendChild(b);
-  const de = f?.tipo === 'cielo' ? f.titulo + ' · ' : f?.nombre ? 'Carta de ' + f.nombre + ' · ' : '';
+  const t = el('div'); const b = el('b'); b.append('Pregúntale '); b.appendChild(el('span', 'script', segun(f).script || 'a tu cielo')); t.appendChild(b);
+  const de = f ? segun(f).de(f) : '';
   if (cupo) t.appendChild(el('small', null, `${de}${cupo.restantes} preguntas restantes`));
   cab.append(v, t); caja.appendChild(cab);
   const log = el('div', 'ia-log'); log.setAttribute('aria-live', 'polite'); caja.appendChild(log);
   for (const x of conversacion.turnos) {
     log.appendChild(el('div', 'ia-yo', x.p));
     const a = el('div', 'ia-ans');
-    if (x.cargando) { a.classList.add('cargando'); a.appendChild(el('div', 'ia-who', f?.tipo === 'cielo' ? '✦ Tu cielo está leyendo el clima del día…' : '✦ Tu cielo está leyendo tu carta…')); a.appendChild(el('div', 'ia-puntos')); }
+    if (x.cargando) { a.classList.add('cargando'); a.appendChild(el('div', 'ia-who', segun(f).leyendo)); a.appendChild(el('div', 'ia-puntos')); }
     else if (x.error) { a.classList.add('error'); a.appendChild(el('p', null, x.error)); if (x.sinCupo) { const h = el('button', 'btn', cupo?.pro ? 'Ver mi cuenta' : 'Hazte Pro'); h.type = 'button'; h.onclick = abrirCuenta; a.appendChild(h); } }
     else {
       a.appendChild(el('div', 'ia-who', '✦ Tu cielo responde'));
@@ -189,8 +209,7 @@ function pintarChat() {
     caja.appendChild(sg);
   }
   caja.appendChild(formulario('Sigue preguntando…'));
-  caja.appendChild(el('p', 'ia-pie', f?.tipo === 'cielo' ? 'Responde solo con la enciclopedia Núcleo y el cielo de ese día. Es el clima para todos, no una lectura personal.'
-    : 'Responde solo con la enciclopedia Núcleo y tu carta. No sustituye una consulta.'));
+  caja.appendChild(el('p', 'ia-pie', segun(f).pie));
   if (enCurso) caja.querySelectorAll('input,button[type=submit]').forEach(x => { x.disabled = true; });
   (log.lastElementChild || caja).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }

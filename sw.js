@@ -17,7 +17,7 @@ const ARCHIVOS = [
   './fonts/fuentes.css',
   './tema.css',
   './cuenta.v36.js',
-  './asistente.v36.js',
+  './asistente.v44.js',
   './guardar.v41.js',
   './tarjeta.v40.js',
   './lib/supabase/supabase.js',
