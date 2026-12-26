@@ -142,6 +142,8 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
     <h2 class="sec">Nombre de nacimiento</h2>
     <div class="nums cuatro" id="numsNombre"></div>
     <button class="btn num-compartir" id="compartir" type="button" hidden>Compartir mis números</button>
+    <button type="button" class="ia-cta" id="iaCta" hidden><span class="ia-cta-g" aria-hidden="true">✦</span><span class="ia-cta-t"><b>Pregúntale <span class="script">a tus números</span></b><small>Resuelve tus dudas sobre lo que dicen de ti</small></span><span class="ia-cta-go" aria-hidden="true">›</span></button>
+    <div id="pan-ia" hidden></div>
     <h2 class="sec" id="desTit" hidden>Suma letra por letra</h2>
     <div class="desglose" id="desglose"></div>
     <p class="ley" id="ley" hidden><span></span>Vocales</p>
@@ -170,6 +172,7 @@ const SISTEMAS = {
 };
 const VOCALES = new Set(['A','E','I','O','U']);
 let NUMEROS = {}; // los números que se ven ahora, para la tarjeta de compartir
+let ANIO = [];    // Año personal con sus dos métodos (para el asistente)
 const $ = id => document.getElementById(id);
 let sis = localStorage.getItem('nucleo.numSistema') === 'cal' ? 'cal' : 'pit';
 
@@ -323,7 +326,7 @@ function calcFecha(){
   $('anioTit').textContent = 'Año personal ' + hoy;
   $('numsAnio').innerHTML = tarjeta('Día + mes + año', ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`, 'ano-personal')
     + tarjeta('Año + camino de vida', ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`, 'ano-personal');
-  $('bloqueAnio').hidden = false;
+  $('bloqueAnio').hidden = false; ANIO = [fin(ap), fin(ap2)];
   Object.assign(NUMEROS, {camino: fin(cv), actitud: fin(act), generacion: fin(ra), don: fin(rd)});
   return cv;
 }
@@ -345,7 +348,7 @@ function tabla(){
 function todo(){
   $('s-pit').setAttribute('aria-checked', sis === 'pit');
   $('s-cal').setAttribute('aria-checked', sis === 'cal');
-  NUMEROS = {};
+  NUMEROS = {}; ANIO = [];
   const exp = calcNombre();
   calcMadurez(exp, calcFecha());
   $('compartir').hidden = !Object.keys(NUMEROS).length;
@@ -462,6 +465,50 @@ pintarPerfiles();
 todo();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script type="module">
+/* ===== «Pregúntale a tus números» (asistente de IA, Pro) =====
+   El mismo asistente de la carta natal, con los números de la persona y los textos de /numerologia/.
+   Al servidor solo van los números y sus temas: ni el nombre ni la fecha de nacimiento. */
+const { iniciarCuentas } = await import('./cuenta.v36.js');
+const { iniciarAsistente, pintarAsistente, asistenteVisible } = await import('./asistente.v44.js');
+const ORDEN = [['camino-de-vida', 'camino'], ['actitud', 'actitud'], ['generacion', 'generacion'], ['don', 'don'],
+  ['expresion', 'expresion'], ['alma', 'alma'], ['personalidad', 'personalidad'], ['madurez', 'madurez']];
+function fichaNumeros() {
+  if (!Object.keys(NUMEROS).length) return null;
+  const datos = [`Sistema ${SISTEMAS[sis].nombre}${$('maestros').checked ? ', con números maestros (11, 22, 33)' : ''}`], temas = [], vistos = new Set();
+  const add = (ruta, titulo) => { if (!vistos.has(ruta)) { vistos.add(ruta); temas.push({ ruta, titulo }); } };
+  const pares = ORDEN.filter(([, k]) => NUMEROS[k] != null).map(([l, k]) => [l, NUMEROS[k]]);
+  ANIO.forEach(v => pares.push(['ano-personal', v]));
+  for (const [l, n] of pares) datos.push(`${LUGARES[l]}: ${n}`);
+  if (ANIO.length) datos.push(`(El Año personal ${new Date().getFullYear()} sale ${ANIO[0]} por día + mes + año y ${ANIO[1]} por año + camino de vida)`);
+  for (const [l, n] of pares) { const r = rutaNumero(l, n); add(r, r === dir(`numero-${n}`) ? `Número ${n}` : `${LUGARES[l]} ${n}`); }
+  for (const [l] of pares) add(dir(l), `Qué es ${LUGARES[l] === 'Don' ? 'el Don' : LUGARES[l]}`);
+  const nombre = $('nombre').value.trim().split(/\s+/)[0] || '';
+  const clave = ['num', sis, $('maestros').checked ? 1 : 0, $('fecha').value, $('nombre').value.trim().toLowerCase()].join('|');
+  return { tipo: 'numerologia', clave, nombre: '', titulo: nombre || 'Tus números', datos, temas };
+}
+// «Leer» en «De dónde sale»: abre ese texto con la misma ventana que los números
+function leerRuta(ruta, titulo) {
+  const d = document.createElement('dialog'); d.className = 'nl'; d.setAttribute('aria-labelledby', 'nlTit');
+  d.innerHTML = '<div class="nl-cab"><h2 id="nlTit"></h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div><div></div>';
+  d.querySelector('h2').textContent = titulo; ponerTema(d.lastElementChild, ruta, true);
+  d.querySelector('.tj-x').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
+  document.body.appendChild(d); d.showModal();
+}
+iniciarCuentas(q => { if (q === 'plan') location.reload(); });
+iniciarAsistente({ panel: $('pan-ia'), ficha: fichaNumeros, leer: leerRuta, pedirCarta: () => $('nombre').focus(),
+  vacio: { texto: 'Escribe tu nombre y tu fecha de nacimiento y aquí podrás preguntarle a tus números.', boton: 'Escribir mis datos' } });
+let visible = false;
+const mostrarBoton = () => { $('iaCta').hidden = !visible || !Object.keys(NUMEROS).length || !$('pan-ia').hidden; };
+$('iaCta').onclick = () => { $('pan-ia').hidden = false; mostrarBoton(); pintarAsistente(); $('pan-ia').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+let espera = null;
+['nombre', 'fecha', 'apodo', 'maestros'].forEach(id => $(id).addEventListener('input', () => {
+  mostrarBoton(); clearTimeout(espera); if (!$('pan-ia').hidden) espera = setTimeout(pintarAsistente, 600);
+}));
+$('s-pit').addEventListener('click', () => { if (!$('pan-ia').hidden) pintarAsistente(); });
+$('s-cal').addEventListener('click', () => { if (!$('pan-ia').hidden) pintarAsistente(); });
+asistenteVisible().then(v => { visible = v; mostrarBoton(); }).catch(() => {});
 </script>
 </body>
 </html>
