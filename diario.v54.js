@@ -4,11 +4,12 @@
    Al cambiar este archivo, cambia su nombre en diario.html y sw.js. */
 import { CARTAS, GRUPOS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
 import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta, enlaceYaPro } from './cuenta.v51.js';
-import { iniciarCartaDia, alAzar as numAzar } from './cartadia.v51.js';
+import { alAzar as numAzar } from './cartadia.v51.js';
+import { iniciarPaginas } from './paginas.v54.js';
 import { compartirTirada } from './compartir.v48.js';
 import SwissEph from './lib/motor/motor.js';
 
-const $ = id => document.getElementById(id), K = 'nucleo.diario', KB = 'nucleo.diarioBorrador', LIMITE = 10;
+const $ = id => document.getElementById(id), K = 'nucleo.diario', KB = 'nucleo.diarioBorrador', KN = 'nucleo.tiradaNueva', LIMITE = 10;
 const leer = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const poner = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const esPro = () => planInicial() === 'pro';
@@ -77,7 +78,6 @@ const cieloTxt = c => c ? [`${c.fase} en ${c.signo}`, c.enc].filter(Boolean).joi
 const fechaTxt = dia => { const [y, m, d] = dia.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); };
 
 /* ---------- Lista ---------- */
-let pintarCartaDia = () => {};
 const nombreCartas = t => t.cartas.filter(k => k.id).map(k => cartaDe(k.id)?.nombre).filter(Boolean).join(', ');
 function pintarLista() {
   const l = mias(); $('hueca').hidden = l.length > 0;
@@ -85,13 +85,13 @@ function pintarLista() {
     const li = el('li'), b = el('button', 'ent'), tx = el('span'), m = el('span', 'minis'); b.type = 'button';
     tx.append(el('small', '', fechaTxt(t.dia)), el('b', '', t.preg || nombreCartas(t) || 'Tirada sin título'), el('small', '', cieloTxt(t.cielo)));
     m.innerHTML = t.cartas.filter(k => k.id).slice(0, 3).map(k => svgCarta(k.id, k.inv)).join('');
-    b.append(tx, m); b.onclick = () => abrir(t); li.appendChild(b); return li;
+    b.append(tx, m); b.onclick = () => { abrir(t); $('fTit').focus({ preventScroll: true }); subir(); }; li.appendChild(b); return li;
   }));
   const d = $('donde'); d.replaceChildren();
   if (!esPro()) d.append(`${l.length} de ${LIMITE} tiradas gratis. `);
   if (usuario) d.append('Solo tú puedes verlas en la app. Se guardan en tu cuenta.');
   else { d.append('Se guardan solo en este dispositivo. '); if (CUENTAS.activa) { const b = el('button', '', 'Entra para no perderlas'); b.type = 'button'; b.onclick = abrirCuenta; d.append(b); } }
-  pintarRepetidas(l); pintarCartaDia();
+  pintarRepetidas(l);
 }
 function pintarRepetidas(l) {
   const box = $('rep'), n = new Map(); l.forEach(t => new Set(t.cartas.map(k => k.id).filter(Boolean)).forEach(id => n.set(id, (n.get(id) || 0) + 1)));
@@ -110,13 +110,30 @@ function pintarRepetidas(l) {
 const FORMAS = { una: ['Una carta', ['']], tres: ['Tres cartas', ['Pasado', 'Presente', 'Futuro']], libre: ['Libre', ['']] };
 let act = null, esNueva = true, casilla = 0;
 const vacia = () => ({ id: crypto.randomUUID?.() || `t${Date.now()}${Math.random().toString(36).slice(2, 8)}`, dia: isoLocal(new Date()), preg: '', forma: 'tres', cartas: FORMAS.tres[1].map(lugar => ({ id: '', inv: false, lugar })), inter: '', desp: '' });
-const borrador = () => { if (act) poner(KB, { t: act, esNueva }); };
-function ver(form) { $('vForm').hidden = !form; $('vLista').hidden = form; window.scrollTo(0, 0); }
+/* Hay dos borradores: la tirada que se está haciendo en la pestaña Tarot (KN) y la que se abrió desde el Diario (KB) */
+let pagina = 'diario';
+const claveB = () => pagina === 'tarot' ? KN : KB;
+const borrador = () => { if (act) poner(claveB(), { t: act, esNueva }); };
+const ver = form => { $('vForm').hidden = !form; $('vLista').hidden = form; };
+const subir = () => $('pagina').scrollIntoView();
+const llena = () => !esPro() && mias().length >= LIMITE;
+function mostrar(p) {
+  pagina = p; const b = leer(claveB(), null);
+  document.title = `${p === 'tarot' ? 'Tarot' : 'Diario de tarot'} · Núcleo Astrológico`;
+  if (b?.t?.cartas) abrir(b.t, b.esNueva); else if (p === 'tarot') abrir(vacia(), true); else { act = null; ver(false); pintarLista(); }
+}
+function cerrar() { act = null; localStorage.removeItem(claveB()); }
 function abrir(t, nueva = false) {
   act = structuredClone(t); esNueva = nueva; $('errForm').textContent = '';
   $('fTit').innerHTML = nueva ? 'Nueva <span class="script">tirada</span>' : 'Tu <span class="script">tirada</span>';
   $('preg').value = act.preg; $('dia').value = act.dia; $('inter').value = act.inter; $('desp').value = act.desp; $('borrar').hidden = nueva; $('borrar').textContent = 'Borrar'; $('borrar').dataset.ok = '';
-  pintarMesa(); pintarCielo(); ver(true); $('fTit').focus({ preventScroll: true });
+  $('volver').textContent = pagina === 'tarot' ? 'Empezar de nuevo' : 'Volver al diario'; pintarNota();
+  pintarMesa(); pintarCielo(); ver(true);
+}
+function pintarNota() {
+  const n = $('fNota'); n.hidden = !(esNueva && llena()); if (n.hidden) return;
+  n.replaceChildren(`Ya tienes ${LIMITE} tiradas guardadas, el máximo de la versión gratuita. Puedes hacer esta tirada, pero para guardarla necesitas Pro. `);
+  if (CUENTAS.activa) { const b = el('button', '', 'Hazte Pro'); b.type = 'button'; b.onclick = abrirCuenta; n.append(b); }
 }
 function pintarCielo() { const c = cieloDe(act.dia) || act.cielo; if (c) act.cielo = c; $('cielo').textContent = c ? `Ese día: ${cieloTxt(c)}` : ''; }
 function pintarMesa() {
@@ -155,29 +172,33 @@ $('eX').onclick = () => $('elige').close(); $('elige').onclick = e => { if (e.ta
 $('azar').onclick = alAzar;
 for (const [id, k] of [['preg', 'preg'], ['inter', 'inter'], ['desp', 'desp']]) $(id).oninput = e => { act[k] = e.target.value; borrador(); };
 $('dia').onchange = e => { if (e.target.value) { act.dia = e.target.value; pintarCielo(); borrador(); } };
-const nuevaTirada = t => {
-  if (!esPro() && mias().length >= LIMITE) { $('errLista').textContent = `La versión gratuita guarda ${LIMITE} tiradas. Con Pro no hay límite.`; if (CUENTAS.activa) abrirCuenta(); return; }
-  $('errLista').textContent = ''; abrir(t, true);
-};
-$('nueva').onclick = () => nuevaTirada(vacia());
+$('nueva').onclick = () => paginas.ir('tarot');
 $('compartir').onclick = () => {
   if (!act.cartas.some(k => k.id)) { $('errForm').textContent = 'Elige al menos una carta.'; return; }
   $('errForm').textContent = ''; compartirTirada({ cartas: act.cartas.map(k => ({ ...k, lugar: act.forma === 'una' ? '' : k.lugar })), preg: act.preg.trim(), fecha: fechaTxt(act.dia) });
 };
-$('volver').onclick = () => { act = null; localStorage.removeItem(KB); ver(false); pintarLista(); };
+$('volver').onclick = () => { cerrar(); mostrar(pagina); subir(); };
 $('vForm').onsubmit = e => {
   e.preventDefault(); act.cartas = act.cartas.filter((k, i) => k.id || act.forma !== 'libre' || i === 0);
   if (!act.cartas.some(k => k.id)) { $('errForm').textContent = 'Elige al menos una carta.'; pintarMesa(); return; }
+  if (esNueva && llena()) { $('errForm').textContent = `La versión gratuita guarda ${LIMITE} tiradas. Con Pro no hay límite. Tu tirada sigue aquí mientras tanto.`; if (CUENTAS.activa) abrirCuenta(); return; }
   if (!guardar(act)) { $('errForm').textContent = 'No se pudo guardar: este dispositivo no tiene espacio o bloquea el guardado.'; return; }
-  act = null; localStorage.removeItem(KB); ver(false); pintarLista(); sincronizar();
+  cerrar(); sincronizar();
+  if (pagina === 'tarot') paginas.ir('diario'); else { mostrar('diario'); subir(); }
 };
-$('borrar').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = 'Sí, borrar para siempre'; return; } borrarTirada(act.id); act = null; localStorage.removeItem(KB); ver(false); pintarLista(); sincronizar(); };
+$('borrar').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = 'Sí, borrar para siempre'; return; } borrarTirada(act.id); cerrar(); mostrar(pagina); subir(); sincronizar(); };
 
 /* ---------- Arranque ---------- */
-$('dorso').innerHTML = svgDorso(); pintarLista();
-const b0 = leer(KB, null); if (b0?.t?.cartas) abrir(b0.t, b0.esNueva);   // lo que quedó a medias
-iniciarCartaDia({ caja: $('cartaDia'), hoy: () => isoLocal(new Date()), esPro, enDiario: dia => mias().find(t => t.cdd === dia) || null,
-  alDiario: (id, inv, ya) => ya ? abrir(ya) : nuevaTirada({ ...vacia(), cdd: isoLocal(new Date()), preg: 'Mi carta del día', forma: 'una', cartas: [{ id, inv: !!inv, lugar: '' }] }) }).then(f => { pintarCartaDia = f; });
+$('dorso').innerHTML = svgDorso();
+// La carta del día llega desde la pestaña Hoy. Si en el Diario había una tirada a medio editar, se guarda antes de abrir esta.
+try {
+  const llega = JSON.parse(sessionStorage.getItem('nucleo.alDiario')); sessionStorage.removeItem('nucleo.alDiario');
+  if (llega) {
+    const b = leer(KB, null); if (b?.t && b.t.id !== llega.t?.id && b.t.cartas?.some(k => k.id) && !(b.esNueva && llena())) guardar(b.t);
+    if (!b || b.t.id !== llega.t.id) poner(KB, llega);
+  }
+} catch { /* nada */ }
+const paginas = iniciarPaginas({ diario: () => mostrar('diario'), tarot: () => mostrar('tarot') });
 motor.then(() => { if (act) pintarCielo(); }).catch(() => {});
 if (CUENTAS.activa) {
   iniciarCuentas(q => { if (q === 'plan') location.reload(); });
@@ -188,7 +209,7 @@ if (CUENTAS.activa) {
     // Al salir de la cuenta, lo que ya está a salvo en la nube no se queda en el dispositivo
     const conSesion = Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k));
     if (!conSesion) {
-      if (todas().some(t => t.de)) { act = null; localStorage.removeItem(KB); ver(false); }   // el borrador también es privado
+      if (todas().some(t => t.de)) { localStorage.removeItem(KB); localStorage.removeItem(KN); mostrar(pagina); }   // el borrador también es privado
       poner(K, todas().filter(t => !t.de || t.sucia || t.borrada)); nubeLista = true; pintarLista(); }
   });
 }

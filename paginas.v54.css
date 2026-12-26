@@ -1,0 +1,58 @@
+/* Pestañas de la app y paso entre páginas (paginas.vXX.js). Va después de tema.vXX.css.
+   Al cambiar este archivo, cambia su nombre en las tres páginas y en sw.js. */
+html{scroll-padding-top:62px;overflow-x:clip}
+body{margin:0}
+.wrap{max-width:1040px}   /* cabecera y pestañas en el mismo sitio en todas las páginas */
+.pag-estrecha{max-width:760px;margin-inline:auto}
+header.top{flex-wrap:nowrap!important;padding-block:14px 6px}
+header.top .brand{min-width:0}
+header.top .brand b{font-size:26px}
+header.top .brand .pro{font-family:var(--f-text);vertical-align:4px;color:var(--accent);margin-left:8px}
+header.top .top-actions{flex-direction:row!important;flex-wrap:nowrap;width:auto!important;justify-content:flex-end!important;align-items:center}
+header.top .btn-ghost{min-height:40px;display:inline-flex;align-items:center}
+
+.pestanas{position:sticky;top:0;z-index:15;display:flex;justify-content:space-between;overflow-x:auto;scrollbar-width:none;
+  margin:0 calc(-1*max(16px,env(safe-area-inset-right,0px))) 0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:0 7px;
+  background:rgba(18,10,9,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 -1px 0 var(--line)}
+.pestanas::-webkit-scrollbar{display:none}
+.pestanas a{flex:none;display:flex;align-items:center;min-height:48px;padding:0 9px;color:var(--muted);text-decoration:none;font:600 14px/1 var(--f-text);white-space:nowrap;transition:color .2s}
+.pestanas a:hover{color:var(--fg)}
+.pestanas a[aria-current=page]{color:var(--accent)}
+.pestanas a:focus-visible{outline-offset:-3px}
+.pes-raya{position:absolute;left:0;bottom:0;height:2px;background:var(--dorado);pointer-events:none;transition:transform .25s ease-out,width .25s ease-out}
+@media (max-width:349px){.pestanas{padding:0 9px}.pestanas a{font-size:13px;padding:0 5px}}
+@media (min-width:600px){.pestanas{justify-content:flex-start;gap:14px;margin-inline:0;padding:0}.pestanas a{font-size:15px;padding:0 12px}}
+
+/* pan-y: el navegador mueve la página arriba y abajo; el gesto de lado es de la app */
+.pagina{touch-action:pan-y pinch-zoom;min-height:calc(100dvh - 110px);padding-top:18px}
+.pagina>:first-child{margin-top:0}
+.pagina .result{margin-top:0}
+.pagina>.card,.sin-carta~.form-card{margin-top:0}
+.entra-der{animation:entraDer .24s ease-out}.entra-izq{animation:entraIzq .24s ease-out}
+@keyframes entraDer{from{transform:translateX(56px);opacity:0}}
+@keyframes entraIzq{from{transform:translateX(-56px);opacity:0}}
+.pag-vecina{position:fixed;inset:0;z-index:9;pointer-events:none;padding:22vh 24px 0;text-align:center;
+  font:400 clamp(44px,13vw,64px)/1 var(--f-display);text-transform:uppercase;letter-spacing:-.01em;color:var(--fg)}
+.pag-vecina .script{display:block;margin:.08em 0 0}
+@media (prefers-reduced-motion:reduce){.pes-raya,.pestanas a{transition:none}.entra-der,.entra-izq{animation:none}}
+
+/* Carta astral: elegir vista y carta */
+.carta-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.carta-barra .cb-acc{display:flex;gap:8px;margin-left:auto}
+.carta-barra .btn-ghost{min-height:44px}
+.carta-barra .seg button{min-height:40px}
+@media (max-width:599px){.carta-barra .seg{display:flex;width:100%}.carta-barra .seg button{flex:1}
+  .carta-barra .cb-acc{width:100%;margin:0}.carta-barra .cb-acc>*{flex:1}.carta-barra .cb-acc .btn-ghost{width:100%;justify-content:center}.menu-cartas{left:0;right:auto}}
+.sin-carta .seg{display:none}
+@media (min-width:900px){.wheel-card{top:64px!important}}
+
+/* Tu carta del día (pestaña Hoy) */
+svg.carta{display:block;width:100%;height:auto;border-radius:7px}
+.cd{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:20px;align-items:center;margin:0;padding:20px;border:1px solid var(--line);border-radius:8px;background:radial-gradient(circle at 90% 0,#4a2417,#1C100D 70%)}.cd[hidden]{display:none}
+.cd h2{font-size:27px;margin:0}.cd h3{font:400 30px/1.15 var(--f-display);margin:10px 0 4px;color:var(--accent)}.cd h3 small{font:italic 400 20px/1 var(--f-display);color:var(--muted)}.cd h3:focus{outline:none}.cd p{margin:8px 0 0}
+.cd-dorso{padding:0;border:0;background:none;cursor:pointer;border-radius:7px;transition:transform .2s}.cd-dorso:hover{transform:translateY(-4px)}
+.cd .en-claves li{color:#2A201C}.cd-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.cd-acc button{min-height:44px}.cd-mas summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--accent)}
+.cd-gira{animation:cdgira .6s ease-out}@keyframes cdgira{from{transform:perspective(700px) rotateY(90deg);opacity:.3}}@media(prefers-reduced-motion:reduce){.cd-gira{animation:none}}
+@media(max-width:560px){.cd-abierta{grid-template-columns:1fr}.cd-abierta .cd-carta{width:170px;margin:0 auto}}
+.cd{flex:1 0 100%;min-width:0}
+.cd .enlace{background:none;border:0;padding:0;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:700;margin-right:16px}
