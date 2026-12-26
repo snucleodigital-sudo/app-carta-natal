@@ -95,6 +95,21 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 textarea{width:100%;background:var(--field);border:1px solid var(--line);border-radius:3px;padding:11px 12px;font:inherit;font-size:16px;line-height:1.55;color:inherit;resize:vertical;min-height:120px}
 textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .card .f{margin-top:14px}.card label{font-size:14px;font-weight:700}.cielo{color:var(--muted);font-size:14px;margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+/* Pestaña Tarot */
+#vTarot h1{font-size:clamp(38px,10vw,52px)}#vTarot h1:focus{outline:none}
+.ti-menu{display:grid;gap:10px;margin-top:18px}@media(min-width:620px){.ti-menu{grid-template-columns:1fr 1fr}}
+.ti-op{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px;align-items:center;min-height:96px;padding:12px 16px;text-align:left;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:radial-gradient(circle at 0 0,#3a1d13,#1C100D 65%)}
+.ti-op:hover{border-color:var(--dorado)}.ti-op b{display:block;font:400 23px/1.15 var(--f-display)}.ti-op small{display:block;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.4}
+.ti-abanico{display:flex;justify-content:center}.ti-abanico svg{width:42px;height:auto;flex:none;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.5)}.ti-abanico svg+svg{margin-left:-22px}
+.ti-n3.ti-abanico svg:first-child{transform:rotate(-9deg) translateY(2px)}.ti-n3.ti-abanico svg:last-child{transform:rotate(9deg) translateY(2px)}
+.ti-volver{background:none;border:0;padding:0;min-height:44px;margin-top:-10px;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer}
+.ti-preg{margin-top:16px}.ti-preg input{font-size:16px}
+.ti-mesa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin:22px auto 0;max-width:520px}.ti-mesa.ti-n1{grid-template-columns:minmax(0,190px);justify-content:center}
+.ti-carta{display:grid;gap:8px}.ti-carta .cd-dorso{width:100%}.ti-lugar{font-size:13px;font-weight:700;line-height:1.25;color:var(--accent)}.ti-carta .ti-lugar{text-align:center}
+.ti-pista{text-align:center;color:var(--muted);margin:16px 0 0}
+.ti-texto{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.ti-texto h2{font-size:30px;line-height:1.1;text-transform:none;margin-top:2px}.ti-texto h2 small{font:italic 400 20px/1 var(--f-display);color:var(--muted)}.ti-texto p{margin:8px 0 0}.ti-texto .en-claves li{color:#2A201C}
+.ti-sino{font:400 72px/.9 var(--f-display);color:var(--accent);text-align:center}.ti-sino+.d-nota{text-align:center;margin-bottom:18px}
+.ti-pro{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:14px}.ti-pro .ya-pro{margin-left:0}
 .borrar{background:none;border:0;color:#9A4E30;font-weight:700;min-height:44px;cursor:pointer;margin-left:auto}
 .elige{width:min(720px,calc(100vw - 20px));max-width:none}.elige .seg{display:flex;overflow-x:auto}.elige .seg button{flex:1 0 auto;padding-inline:12px}
 .mazo{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px;margin-top:12px}.mazo button{padding:0;border:0;background:none;cursor:pointer;border-radius:7px}.mazo button:hover svg{outline:2px solid var(--dorado)}
@@ -131,6 +146,7 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px colo
       <div class="hueca" id="hueca" hidden><div id="dorso"></div><p style="margin:0">Aquí vivirán tus tiradas: las cartas, tu pregunta y lo que tú interpretas.</p></div>
       <div class="rep" id="rep" hidden></div>
     </section>
+    <section id="vTarot" hidden></section>
     <form class="card" id="vForm" hidden novalidate>
       <h1 id="fTit" tabindex="-1">Nueva <span class="script">tirada</span></h1>
       <p class="d-nota" id="fNota" hidden></p>
@@ -150,6 +166,6 @@ textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px colo
   </main>
 </div>
 <dialog class="tj elige" id="elige" aria-labelledby="eTit"><div class="tj-cab"><h2 id="eTit">Elige tu carta</h2><button type="button" class="tj-x" aria-label="Cerrar" id="eX">×</button></div><div class="seg" id="grupos" role="group" aria-label="Grupo de cartas"></div><div class="mazo" id="mazo"></div></dialog>
-<script type="module" src="./diario.v54.js"></script>
+<script type="module" src="./diario.v55.js"></script>
 </body>
 </html>
