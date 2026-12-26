@@ -1,5 +1,6 @@
 -- Núcleo Astrológico: cuentas, cartas en la nube y estado Pro.
--- Se ejecuta una vez en Supabase > SQL Editor. Se puede volver a ejecutar sin romper nada.
+-- YA EJECUTADO: NO repetir. Vuelve a poner una es_pro() antigua que no cuenta regalos, cupones ni promociones
+-- (si pasa, ejecutar 016_reparar_es_pro.sql).
 
 -- 1) Cartas guardadas por cada persona (las mismas que antes vivían solo en el teléfono).
 create table if not exists public.cartas (
