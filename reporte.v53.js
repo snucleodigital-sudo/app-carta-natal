@@ -84,7 +84,7 @@ function bloques(txt, modo, grado, frase) {
 /* ---------- PDF con texto real (se puede buscar, copiar y leer en voz alta) ---------- */
 const W = 612, H = 792, MX = 57, ARRIBA = 66, ABAJO = 62, ANCHO = W - 2 * MX;
 export async function crearPDF(c, carta, textos) {
-  const [{ PDFDocument, rgb, fontkit }, ...ttf] = await Promise.all([import('./lib/pdf/pdf.v52.js'),
+  const [{ PDFDocument, rgb, fontkit }, ...ttf] = await Promise.all([import('./lib/pdf/pdf.v53.js'),
     ...['nunito-400', 'nunito-700', 'serif', 'serif-i'].map(f => fetch(`./fonts/pdf/${f}.ttf`).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); })), letrasListas()]);
   const doc = await PDFDocument.create(); doc.registerFontkit(fontkit);
   const [tx, tb, se, si] = await Promise.all(ttf.slice(0, 4).map(b => doc.embedFont(b)));
