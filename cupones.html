@@ -133,7 +133,7 @@ $('nuevo').onsubmit = async e => {
   $('crear').disabled = false;
   if (error) { $('aviso').textContent = error.code === '23505' ? 'Ya existe un cupón con ese código. Elige otro.' : 'No se pudo crear el cupón. Revisa los datos e inténtalo de nuevo.'; return; }
   $('aviso').textContent = `Cupón ${data} creado. Copia su enlace abajo para compartirlo.`;
-  $('codigo').value = $('nota').value = '';
+  $('codigo').value = $('nota').value = $('vence').value = '';
   cargar();
 };
 cargar();
