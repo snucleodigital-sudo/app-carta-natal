@@ -290,7 +290,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .cuenta-cerrar{position:absolute;top:10px;right:10px;margin:0}
 .cuenta-cerrar .x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
 </style>
-<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="tema.v49.css">
 </head>
 <body>
 <div class="wrap">
@@ -443,7 +443,7 @@ const PLANETAS = [
   {id:5,n:'Júpiter',g:'♃'},{id:6,n:'Saturno',g:'♄'},{id:7,n:'Urano',g:'♅'},{id:8,n:'Neptuno',g:'♆'},{id:9,n:'Plutón',g:'♇'},
   {id:11,n:'Nodo Norte',g:'☊'},{id:15,n:'Quirón',g:'⚷'}].map(p=>({...p,g:p.g+'\uFE0E'}));
 const ELEM=['Fuego','Tierra','Aire','Agua'], MODAL=['Cardinal','Fijo','Mutable'];
-// Estilo: clase de color por elemento (tema.css) y título del cielo con una palabra caligráfica
+// Estilo: clase de color por elemento (tema.v49.css) y título del cielo con una palabra caligráfica
 const ELEM_CLASE=['fuego','tierra','aire','agua'];
 function ponerTituloCielo(h,txt){const m=/^El cielo (de hoy|de ayer|de mañana)$/.exec(txt);
   if(!m){h.textContent=txt;return}h.textContent='El cielo ';const sp=document.createElement('span');sp.className='script';sp.textContent=m[1];h.appendChild(sp)}

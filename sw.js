@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v48';
+const VERSION = 'v49';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -15,7 +15,7 @@ const ARCHIVOS = [
   './terminos.html',
   './manifest.webmanifest',
   './fonts/fuentes.css',
-  './tema.css',
+  './tema.v49.css',
   './cuenta.v46.js',
   './fecha.v46.js',
   './asistente.v46.js',
@@ -50,8 +50,11 @@ const ARCHIVOS = [
 // Los textos Pro no van en la lista: sin cobro se guardan la primera vez que se piden
 // (data/enciclopedia-pro.json) y con cobro llegan del servidor solo a quien es Pro.
 
+// Al abrir la app tras una actualización, la página llega nueva pero lo demás aún sale de la copia anterior:
+// por eso los .js y tema.vXX.css cambian de nombre cada vez que cambia su contenido.
+// 'reload' = pedir cada archivo al servidor, sin usar la copia del navegador.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
