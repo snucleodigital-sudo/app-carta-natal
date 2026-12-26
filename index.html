@@ -282,6 +282,8 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .bloq{position:relative}
 .bloq::after{content:"";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--dorado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23120A09' d='M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.5 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/10px no-repeat;pointer-events:none}
 .candado{display:inline-block;flex:none;width:14px;height:14px;border-radius:50%;background:var(--dorado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23120A09' d='M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.5 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/9px no-repeat;vertical-align:-2px;margin-right:6px}
+.ya-pro{display:inline-block;background:none;border:0;padding:10px 0;min-height:44px;color:var(--accent);font-size:13px;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.con-sesion .ya-pro{display:none}
 .aviso-pro{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .aviso-pro .btn-ghost{padding:6px 12px}
 .cuenta-planes .btn,.cuenta-planes .btn-ghost{width:100%;min-height:44px;margin:0}
@@ -423,8 +425,9 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 import SwissEph from './lib/motor/motor.js'; // motor libre (MIT): Astronomy Engine + datos de la NASA/JPL
 import { abrirPDF, centroCarta, centroEnergia, centroEvento, letrasListas } from './guardar.v41.js';
 import * as Tarjeta from './tarjeta.v40.js';
-import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro } from './cuenta.v36.js';
-import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v44.js';
+import { CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v46.js';
+import { fechaEnPartes } from './fecha.v46.js';
+import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v46.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4
@@ -801,7 +804,7 @@ function leerMas(c,pl){
     const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');
     const sm=document.createElement('small');sm.textContent='Texto completo en la versión Pro';
     lm.append(c,'Leer más',sm);lm.onclick=()=>{if(CUENTAS.activa)abrirCuenta();else body.querySelector('.procard')?.scrollIntoView({behavior:'smooth',block:'nearest'})};
-    const ult=body.lastElementChild;if(ult)ult.classList.add('recorte');body.appendChild(lm)}
+    const ult=body.lastElementChild;if(ult)ult.classList.add('recorte');body.appendChild(lm);if(CUENTAS.activa)body.appendChild(enlaceYaPro())}
   if(cielo){const pc=document.createElement('div');pc.className='procard';
     pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b>Clima astrológico</b><p>La lectura del cielo de cada día (hoy, ayer, mañana) está en preparación para la versión Pro.</p></div>';body.appendChild(pc)}
   else if(!esPro()&&!body.querySelector('.leer-mas')){const pc=document.createElement('div');pc.className='procard';
@@ -809,7 +812,7 @@ function leerMas(c,pl){
   {const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');pc.querySelector('b').before(c)}
   pc.querySelector('b').textContent=t&&t.s?'Tema exclusivo de la versión Pro':'Versión extendida';
   pc.querySelector('p').textContent=t&&t.p?'Ya está escrita. Podrás leerla completa con la versión Pro.':'En preparación para la versión Pro.';
-  if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.style.marginTop='8px';b.textContent='Hazte Pro';b.onclick=abrirCuenta;pc.lastChild.appendChild(b)}
+  if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.style.marginTop='8px';b.textContent='Hazte Pro';b.onclick=abrirCuenta;pc.lastChild.append(b,enlaceYaPro())}
   body.appendChild(pc)}
   const box=$('shMas');box.replaceChildren();let grupo=null;
   for(const m of mas){if(m.grupo!==grupo){grupo=m.grupo;const l=document.createElement('div');l.className='lbl';l.textContent=grupo;box.appendChild(l)}
@@ -1063,7 +1066,7 @@ function tarjetaMarca(box){
    +'<div class="marca-acc"><button type="button" class="btn marca-btn">Hazte Pro</button><span class="marca-precio">79 MXN al mes o 599 al año</span></div></div>'
    +'<button type="button" class="marca-x" aria-label="Ocultar hasta mañana">×</button>';
   d.querySelector('b').innerHTML=m.t;d.querySelector('p').textContent=m.p;
-  d.querySelector('.marca-btn').onclick=abrirCuenta;
+  d.querySelector('.marca-btn').onclick=abrirCuenta;d.querySelector('.marca-t').appendChild(enlaceYaPro());
   d.querySelector('.marca-x').onclick=()=>{store.set('nucleo.marcaOculta',hoy);d.remove()};
   box.appendChild(d)}
 // Lectura de un tema suelto (sin escena)
@@ -1099,13 +1102,17 @@ const lugarLabel=l=>`${l.name}${l.admin&&l.admin!==l.name?', '+l.admin:''} · ${
 function autocompletar(inp,list,pick){let opts=[],cur=-1;const I=$(inp),U=$(list);
   const render=()=>{U.replaceChildren(...opts.map((c,i)=>{const l=toLugar(c);const li=document.createElement('li');li.id=list+i;li.setAttribute('role','option');li.setAttribute('aria-selected',i===cur);
     li.innerHTML='<span></span><small></small>';li.firstChild.textContent=l.name+(l.admin&&l.admin!==l.name?', '+l.admin:'');li.lastChild.textContent=regionName(l.cc);
-    li.onmousedown=e=>{e.preventDefault();elegir(i)};return li}));U.hidden=!opts.length;I.setAttribute('aria-expanded',!!opts.length);
+    li.onmousedown=e=>{e.preventDefault();elegir(i)};return li}));U.hidden=!opts.length;if(I.offsetParent===U.offsetParent)U.style.top=I.offsetTop+I.offsetHeight+'px';I.setAttribute('aria-expanded',!!opts.length);
     if(cur>=0)I.setAttribute('aria-activedescendant',list+cur);else I.removeAttribute('aria-activedescendant')};
   const elegir=i=>{const l=toLugar(opts[i]);I.value=lugarLabel(l);opts=[];cur=-1;render();pick(l)};
   I.addEventListener('input',e=>{pick(null,true);opts=buscar(e.target.value);cur=opts.length?0:-1;render()});
   I.addEventListener('keydown',e=>{if(U.hidden)return;if(e.key==='ArrowDown'){cur=Math.min(cur+1,opts.length-1);render();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(cur-1,0);render();e.preventDefault()}else if(e.key==='Enter'&&cur>=0){elegir(cur);e.preventDefault()}else if(e.key==='Escape'){opts=[];render()}});
-  I.addEventListener('blur',()=>setTimeout(()=>{opts=[];render()},120));}
-autocompletar('lugar','sugg',(l)=>{sel=l;if(l)$('err').textContent=''});
+  I.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===I)return;opts=[];render()},120));
+  // Vuelve a abrir la lista con lo que ya está escrito; dice si hay sugerencias
+  return ()=>{opts=buscar(I.value);cur=opts.length?0:-1;render();return !!opts.length}}
+const abrirLugares=autocompletar('lugar','sugg',(l)=>{sel=l;if(l)ponerError('')});
+// Si se escribió la ciudad sin elegirla, la lista reaparece al volver a la casilla
+$('lugar').addEventListener('focus',()=>{if(!sel&&$('lugar').value.trim())abrirLugares()});
 
 /* ===== Coordenadas a mano (si el pueblo no está en la lista) =====
    La zona horaria se toma de la ciudad más cercana de la lista (todo sin conexión).
@@ -1125,9 +1132,9 @@ function leerCoords(){const lat=parseCoord($('cLat').value,90),lon=parseCoord($(
   const n=cercana(lat,lon);const ref=toLugar(n.c);const nom=$('cNom').value.trim();
   sel={name:nom||`${fmtCoord(lat,'N','S')}, ${fmtCoord(lon,'E','O')}`,admin:nom?'':ref.admin,cc:ref.cc,lat,lon,tz:ref.tz,manual:true};
   const h=$('coordHint');h.replaceChildren('Zona horaria: ');const b=document.createElement('b');b.textContent=ref.tz;h.append(b,` (la de ${ref.name}, a ${n.km} km). Si no es correcta, corrígela en “Ajustes avanzados”.`);
-  $('err').textContent=''}
+  if(sel)ponerError('')}
 ['cLat','cLon','cNom'].forEach(id=>$(id).addEventListener('input',leerCoords));
-function modoCoords(on){$('coordBox').hidden=!on;$('coordToggle').setAttribute('aria-expanded',on);$('lugar').disabled=on;
+function modoCoords(on){ponerError('');$('coordBox').hidden=!on;$('coordToggle').setAttribute('aria-expanded',on);$('lugar').disabled=on;
   $('coordToggle').textContent=on?'Volver a buscar por nombre':'¿No aparece tu pueblo? Escribe sus coordenadas';
   if(on){$('lugar').value='';$('sugg').hidden=true;leerCoords();$('cLat').focus()}else{sel=null;['cLat','cLon','cNom'].forEach(id=>$(id).value='');$('lugar').focus()}}
 $('coordToggle').onclick=()=>modoCoords($('coordBox').hidden);
@@ -1166,7 +1173,7 @@ function mostrar(){if(!swe)return;
   if(!(y>ny))y=Math.max(ny+1,anioActual);y=Math.min(y,2398);$('retAnio').value=y;
   pintar(retornoSolar(natal,y,retSel||natal.p.lugar))}
 function setModo(m){modo=m;for(const k of ['cielo','natal','ret'])$('m-'+k).setAttribute('aria-selected',m===(k==='ret'?'retorno':k));$('retctl').hidden=m!=='retorno';$('cieloctl').hidden=m!=='cielo';mostrar()}
-const pideCarta=()=>{$('err').textContent='Primero escribe tus datos de nacimiento y pulsa “Calcular carta”.';$('form').scrollIntoView({behavior:'smooth'});$('fecha').focus({preventScroll:true})};
+const pideCarta=()=>{ponerError('Primero escribe tus datos de nacimiento y pulsa “Calcular carta”.');$('form').scrollIntoView({behavior:'smooth'});$('fecha').focus({preventScroll:true})};
 $('m-cielo').onclick=()=>setModo('cielo');$('m-natal').onclick=()=>natal?setModo('natal'):pideCarta();$('m-ret').onclick=()=>natal?setModo('retorno'):pideCarta();
 $('retAnio').addEventListener('change',mostrar);
 $('retMenos').onclick=()=>{$('retAnio').value=+$('retAnio').value-1;mostrar()};$('retMas').onclick=()=>{$('retAnio').value=+$('retAnio').value+1;mostrar()};
@@ -1200,10 +1207,11 @@ function pintarDias(){const ms=cieloBase+cieloDias*86400000,L=localDe(ms);
 function irAFecha(iso){if(!iso)return;if(!puedeOtrosDias()){moverDia(0);return}
   const [y,m,d]=iso.split('-').map(Number);if(!(y>=1800&&y<=2399))return;
   const B=localDe(cieloBase);cieloDias=Math.round((Date.UTC(y,m-1,d)-Date.UTC(B.getUTCFullYear(),B.getUTCMonth(),B.getUTCDate()))/86400000);pintarDias();mostrar()}
+fechaEnPartes($('fecha'));
 $('diaFecha').addEventListener('change',e=>irAFecha(e.target.value));
 $('diaVolver').onclick=()=>{cieloBase=Date.now();cieloDias=0;pintarDias();mostrar()};
 function avisoPro(el,txt){el.replaceChildren();el.classList.add('aviso-pro');const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');
-  el.append(c,document.createTextNode(txt));if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.textContent='Hazte Pro';b.onclick=abrirCuenta;el.appendChild(b)}el.hidden=false}
+  el.append(c,document.createTextNode(txt));if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.textContent='Hazte Pro';b.onclick=abrirCuenta;el.append(b,enlaceYaPro())}el.hidden=false}
 function moverDia(n){if(!puedeOtrosDias()||!n){avisoPro($('diaHint'),'Ver el cielo de otros días es parte de la versión Pro.');if(!puedeOtrosDias())$('diaFecha').value=isoDe(localDe(cieloBase));return}
   cieloDias+=n;pintarDias();mostrar()}
 $('diaMenos').onclick=()=>moverDia(-1);$('diaMas').onclick=()=>moverDia(1);
@@ -1227,20 +1235,37 @@ $('sinHora').addEventListener('change',e=>{$('hora').disabled=e.target.checked})
 /* ===== Formulario ===== */
 function leerForm(){
   const fecha=$('fecha').value,hora=$('hora').value,sinHora=$('sinHora').checked;
-  if(!fecha)return 'Falta la fecha de nacimiento.';
-  const y=+fecha.slice(0,4);if(y<1800||y>2399)return 'La fecha debe estar entre 1800 y 2399.';
-  if(!sinHora&&!hora)return 'Falta la hora. Si no la sabes, marca “No sé la hora exacta”.';
-  if(!sel)return $('coordBox').hidden?'Elige el lugar de la lista de sugerencias, o escribe sus coordenadas.':'Escribe una latitud y una longitud válidas.';
-  const off=parseOffset($('offset').value);if(Number.isNaN(off))return 'La diferencia horaria debe tener el formato +01:00 o -05:00.';
+  if(!fecha)return ['fecha',$('fecha').problema()];
+  const y=+fecha.slice(0,4);if(y<1800||y>2399)return ['fecha','La fecha debe estar entre 1800 y 2399.'];
+  if(!sinHora&&!hora)return ['hora','Falta la hora. Si no la sabes, marca “No sé la hora exacta”.'];
+  if(!sel){if(!$('coordBox').hidden)return ['cLat','Escribe una latitud y una longitud válidas.'];
+    const q=$('lugar').value.trim();if(!q)return ['lugar','Falta el lugar. Escribe tu ciudad y tócala en la lista.'];
+    if(!CIUDADES)return ['lugar','La lista de ciudades aún se está cargando. Espera unos segundos.'];
+    return ['lugar',buscar(q).length?'Toca tu ciudad en la lista para elegirla.':'No encontramos ese lugar. Revisa cómo está escrito o usa sus coordenadas.']}
+  const off=parseOffset($('offset').value);if(Number.isNaN(off))return ['offset','La diferencia horaria debe tener el formato +01:00 o -05:00.'];
   return {nombre:$('nombre').value.trim(),fecha,hora,sinHora,lugar:sel,offsetManual:off};
 }
-function llenarForm(p){$('nombre').value=p.ejemplo?'':p.nombre;$('fecha').value=p.ejemplo?'':p.fecha;$('hora').value=p.ejemplo?'':p.hora;$('sinHora').checked=!!p.sinHora;$('hora').disabled=!!p.sinHora;
+function llenarForm(p){ponerError('');$('nombre').value=p.ejemplo?'':p.nombre;$('fecha').value=p.ejemplo?'':p.fecha;$('hora').value=p.ejemplo?'':p.hora;$('sinHora').checked=!!p.sinHora;$('hora').disabled=!!p.sinHora;
   if(!$('coordBox').hidden)modoCoords(false);
   if(!p.ejemplo&&p.lugar.manual){modoCoords(true);$('cLat').value=p.lugar.lat;$('cLon').value=p.lugar.lon;$('cNom').value=/°/.test(p.lugar.name)?'':p.lugar.name;leerCoords();sel=p.lugar}
   else{sel=p.ejemplo?null:p.lugar;$('lugar').value=p.ejemplo?'':lugarLabel(p.lugar)}$('offset').value=p.offsetManual!=null?fmtOff(p.offsetManual).slice(3).replace('−','-'):''}
-$('form').addEventListener('submit',e=>{e.preventDefault();const p=leerForm();if(typeof p==='string'){$('err').textContent=p;return}$('err').textContent='';
+/* El aviso sale junto a la casilla que hay que corregir y la deja lista para escribir.
+   Sin casilla (o sin aviso) vuelve a su sitio, al lado de los botones. */
+const errSitio=$('err').parentNode;
+function ponerError(txt,campo){const e=$('err');document.querySelectorAll('#form [aria-invalid]').forEach(x=>{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')});
+  if(!txt||!campo){if(e.parentNode!==errSitio)errSitio.appendChild(e);e.textContent=txt;return}
+  if(campo==='offset')document.querySelector('#form .adv').open=true;
+  const f=$(campo).closest('.f'),tras=campo==='fecha'?f.querySelector('.fecha3'):$(campo);
+  // En el lugar, el aviso va encima de la casilla: debajo se abre la lista de ciudades
+  if(campo==='lugar')tras.before(e);else tras.after(e);
+  e.textContent=txt;const c=campo==='fecha'?null:$(campo);if(c){c.setAttribute('aria-invalid','true');c.setAttribute('aria-describedby','err')}
+  $(campo).focus({preventScroll:true});if(campo==='lugar'&&$('lugar').value.trim())abrirLugares();
+  f.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+for(const id of ['fecha','hora','lugar','offset','cLat','cLon'])$(id).addEventListener('input',()=>{if($('err').parentNode!==errSitio)ponerError('')});
+$('sinHora').addEventListener('change',()=>{if($('err').parentNode!==errSitio)ponerError('')});
+$('form').addEventListener('submit',e=>{e.preventDefault();const p=leerForm();if(Array.isArray(p)){ponerError(p[1],p[0]);return}ponerError('');
   nuevaNatal(calcular(p));contar('carta');$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-$('toNew').onclick=()=>{$('form').reset();if(!$('coordBox').hidden)modoCoords(false);sel=null;$('hora').disabled=false;$('form').scrollIntoView({behavior:'smooth'});$('nombre').focus({preventScroll:true})};
+$('toNew').onclick=()=>{$('form').reset();ponerError('');if(!$('coordBox').hidden)modoCoords(false);sel=null;$('hora').disabled=false;$('form').scrollIntoView({behavior:'smooth'});$('nombre').focus({preventScroll:true})};
 
 /* ===== Perfiles (en este dispositivo) ===== */
 const limite=()=>PLANES.limite[PLANES.actual];
@@ -1270,7 +1295,7 @@ function cerrarMenuCartas(){if($('menuCartas').hidden)return;$('menuCartas').hid
 $('misCartas').onclick=e=>{e.stopPropagation();$('menuCartas').hidden?abrirMenuCartas():cerrarMenuCartas()};
 document.addEventListener('click',e=>{if(!$('menuCartas').hidden&&!$('menuCartas').contains(e.target))cerrarMenuCartas()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menuCartas').hidden){cerrarMenuCartas();$('misCartas').focus()}});
-$('save').onclick=()=>{const p=leerForm();if(typeof p==='string'){$('err').textContent=p;return}
+$('save').onclick=()=>{const p=leerForm();if(Array.isArray(p)){ponerError(p[1],p[0]);return}ponerError('');
   const ps=perfiles();if(ps.length>=limite()){$('err').textContent=`Has llegado a ${limite()} perfiles, el máximo de la versión gratuita. Con Pro podrás guardar todos los que quieras.`;return}
   if(!p.nombre){$('err').textContent='Ponle un nombre para guardarlo.';$('nombre').focus();return}
   const nueva={...p,id:Date.now().toString(36)};ps.push(nueva);if(!store.set('nucleo.perfiles',ps)){$('err').textContent='Este navegador no permite guardar datos.';return}
