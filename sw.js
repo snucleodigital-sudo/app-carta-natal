@@ -1,16 +1,20 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v52';
+const VERSION = 'v67';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
   './index.html',
   './numerologia.html',
   './diario.html',
-  './diario.v51.js',
+  './diario.v57.js',
+  './tiradas.v57.js',
+  './paginas.v54.js',
+  './paginas.v54.css',
   './baraja.v43.js',
   './cartadia.v51.js',
   './data/tarot.json',
+  './data/tiradas.json',
   './privacidad.html',
   './terminos.html',
   './manifest.webmanifest',
@@ -72,10 +76,14 @@ self.addEventListener('fetch', e => {
     // Cada página se guarda con su propio nombre (index.html, numerologia.html, privacidad.html o terminos.html).
     const m = new URL(req.url).pathname.match(/\/(numerologia|diario|privacidad|terminos)\.html$/);
     const pagina = m ? `./${m[1]}.html` : './index.html';
-    e.respondWith(fetch(req).then(r => {
+    const deInternet = () => fetch(req).then(r => {
       if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(pagina, copia)); }
       return r;
-    }).catch(() => caches.match(pagina, { ignoreSearch: true })));
+    }).catch(() => caches.match(pagina, { ignoreSearch: true }));
+    // Al pasar de una pestaña a otra dentro de la app sale la copia guardada, sin esperar a internet.
+    // Al abrir la app (o al volver de un correo o del pago) se sigue pidiendo primero a internet.
+    const deLaApp = !!req.referrer && new URL(req.referrer).origin === location.origin;
+    e.respondWith(deLaApp ? caches.open(CACHE).then(c => c.match(pagina, { ignoreSearch: true })).then(hit => hit || deInternet()) : deInternet());
     return;
   }
   // Lo demás (motor, ciudades, fuentes, iconos): primero la copia guardada.
