@@ -10,7 +10,7 @@ import { PAPEL, letrasListas, pintarRueda } from './guardar.v41.js';
 const BIENVENIDA = '';
 /* Escenas que todavía siguen una misma fórmula: en su lugar se usan el texto del signo y el de la casa.
    Cuando se reescriban en la enciclopedia, quítalas de aquí. (Signos: 0 Aries … 11 Piscis.) */
-const SIN_ESCENA = { 5: [6, 7, 8, 9, 10, 11], 9: 'todos', 11: 'todos', 15: 'todos' };
+const SIN_ESCENA = {};
 
 const MODO_PRUEBA = /^(prueba\.|localhost$|127\.)/.test(location.hostname);
 let D = null, estado = null;   // D: lo que presta la app (calcular, rueda, RUTA…)
@@ -214,7 +214,7 @@ async function comprar(c) {
   const p = c.p, carta = datosCarta(p), h = huella(carta), rutas = rutasDe(c);
   const d = ventana('Tu carta natal, el reporte', `
     <div class="rp-fotos" tabindex="0" role="group" aria-label="Páginas de muestra">${[1, 2, 3].map(i => `<img src="./muestra/reporte-${i}.jpg" alt="Página de muestra ${i}" width="510" height="660" loading="lazy">`).join('')}</div>
-    <p>Tu carta entera en un PDF de unas 25 páginas para leer con calma o imprimir: Ascendente, Medio Cielo, tus planetas, tus encuentros más exactos y el balance de tus energías.</p>
+    <p>Tu carta entera en un PDF de más de 25 páginas para leer con calma o imprimir: Ascendente, Medio Cielo, tus planetas, tus encuentros más exactos y el balance de tus energías.</p>
     <p class="rp-datos"><b></b><br><span></span></p>
     <div class="rp-acc"></div><div id="rpTarjeta"></div>`);
   const q = s => d.querySelector(s), nota = q('[role=status]'), acc = q('.rp-acc'); let brick = null, ocupado = false;
@@ -299,7 +299,7 @@ let boton = null, visible = false;
 export function pintarReporte(c) {
   if (!boton) return;
   boton.hidden = !(visible && c?.tipo === 'natal' && !c.p.ejemplo && !c.p.sinHora);
-  boton.querySelector('small').textContent = `Un PDF de unas 25 páginas · ${pesos()}, un solo pago`;
+  boton.querySelector('small').textContent = `Un PDF de más de 25 páginas · ${pesos()}, un solo pago`;
 }
 /** api: { boton, listo, calcular, rueda, RUTA, SIGNOS, signOf, degStr, slug, esSuGrado, frase, actual } */
 export async function iniciarReporte(api) {

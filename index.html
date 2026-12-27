@@ -284,10 +284,11 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .cuenta-planes .btn,.cuenta-planes .btn-ghost{width:100%;min-height:44px;margin:0}
 .cuenta-cerrar{position:absolute;top:10px;right:10px;margin:0}
 .cuenta-cerrar .x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
+.rsrow.con-k .rgo.rleer{font:600 14px/1 var(--f-text);text-decoration:underline;text-underline-offset:3px}
 </style>
 <link rel="stylesheet" href="tema.v50.css">
 <link rel="stylesheet" href="paginas.v54.css">
-<link rel="stylesheet" href="reporte.v62.css">
+<link rel="stylesheet" href="reporte.v68.css">
 </head>
 <body>
 <div class="wrap">
@@ -439,7 +440,7 @@ import { iniciarPaginas } from './paginas.v54.js';
 import { iniciarCartaDia } from './cartadia.v51.js';
 import { sesion, CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v51.js';
 import { fechaEnPartes } from './fecha.v46.js';
-import { iniciarReporte, pintarReporte } from './reporte.v62.js';
+import { iniciarReporte, pintarReporte } from './reporte.v68.js';
 import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v51.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
@@ -724,6 +725,7 @@ const tema=ruta=>ENC.temas[ruta]||null;
 const textoPro=ruta=>esPro()?ENC_PRO[ruta]||null:null;
 // Direcciones (idénticas a la columna "Dirección en la app" del Excel)
 const RUTA={
+  stellium:donde=>`/stellium-en-${slug(donde)}`,
   escena:(p,s,h)=>`/escena/${slug(p)}-en-${slug(s)}-casa-${h}`,
   energia:(p,s)=>`/${slug(p)}-en-${slug(s)}`,
   escenario:(p,h)=>`/${slug(p)}-en-casa-${h}`,
@@ -740,7 +742,7 @@ const RUTA={
 };
 // Escenas cuyo texto aún repite la misma fórmula: mientras se corrigen, la app muestra en su lugar los textos de signo y de casa.
 // Cada planeta lleva los signos afectados. Al cargar escenas corregidas, quita aquí su planeta o su signo.
-const SIN_ESCENA={'Júpiter':SIGNOS.slice(6),'Plutón':SIGNOS,'Nodo Norte':SIGNOS,'Quirón':SIGNOS};
+const SIN_ESCENA={};
 const sinEscena=(p,s)=>!!SIN_ESCENA[p]&&SIN_ESCENA[p].includes(s);
 const ROMANO=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 // Separa "frase\nPalabras clave: ..." en dos partes
@@ -1056,8 +1058,8 @@ function pintarResumen(c){
   const box=$('resumen');box.replaceChildren();
   const P10=c.planetas.filter(x=>x.id<=9);
   const sec=t=>{const h=document.createElement('div');h.className='rslbl';h.textContent=t;box.appendChild(h)};
-  const fila=(k,v,det,accion,sb)=>{const r=document.createElement(accion?'button':'div');r.className='rsrow';if(accion){r.type='button';r.onclick=accion}
-    r.innerHTML='<span class="rk"></span><span class="rv"></span>'+(accion?'<span class="rgo" aria-hidden="true">›</span>':'');r.prepend(simbolos(sb||[sbTx('–')]));r.classList.add('con-k');r.querySelector('.rk').textContent=k;
+  const fila=(k,v,det,accion,sb,leer)=>{const r=document.createElement(accion?'button':'div');r.className='rsrow';if(accion){r.type='button';r.onclick=accion}
+    r.innerHTML='<span class="rk"></span><span class="rv"></span>'+(accion?leer?'<span class="rgo rleer"></span>':'<span class="rgo" aria-hidden="true">›</span>':'');if(leer)r.querySelector('.rleer').textContent=leer;r.prepend(simbolos(sb||[sbTx('–')]));r.classList.add('con-k');r.querySelector('.rk').textContent=k;
     const v1=r.querySelector('.rv');v1.textContent=v;if(det){const s=document.createElement('small');s.textContent=det;v1.appendChild(s)}box.appendChild(r)};
   // Lo que más pesa
   sec('Lo que más pesa');
@@ -1069,7 +1071,7 @@ function pintarResumen(c){
   }else fila('Regente y ángulos',c.tipo==='cielo'?'Necesitan un lugar':'Necesitan la hora de nacimiento','');
   const grupos=(fn,nom)=>{const m={};P10.forEach(p=>{const k=fn(p);if(k!=null)(m[k]=m[k]||[]).push(p)});return Object.entries(m).filter(([,v])=>v.length>=3).map(([k,v])=>({k:nom(k),v,n:+k}))};
   const st=[...grupos(p=>signOf(p.lon),k=>SIGNOS[k]),...grupos(p=>p.casa??null,k=>'casa '+k)];
-  if(st.length)st.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.k}`,s.v.map(p=>p.n).join(', '),null,/^casa /.test(s.k)?[sbTx(ROMANO[s.n],'sb-rom')]:[sbSg(s.n)]));
+  if(st.length)st.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.k}`,s.v.map(p=>p.n).join(', '),()=>leerTema(RUTA.stellium(s.k),`Stellium en ${s.k}`,'Stellium'),/^casa /.test(s.k)?[sbTx(ROMANO[s.n],'sb-rom')]:[sbSg(s.n)],'Leer'));
   else fila('Stellium','No hay','Tres o más planetas en un mismo signo o casa');
   // Balance
   sec('Balance de energías');
