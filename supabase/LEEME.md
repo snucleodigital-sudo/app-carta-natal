@@ -51,6 +51,16 @@ corresponden a la carta de la persona y dice de qué temas salió la respuesta.
 - Gasto del mes: `select count(*), sum(costo_usd) from public.ia_uso where creado >= public.ia_inicio_mes();`
 - Tipos de pregunta (campo `carta.tipo`): 'natal' (carta natal), 'cielo' (Clima astrológico del día, temas /clima/) y 'numerologia' (números de la persona, temas /numerologia/). Cada tipo usa sus propias instrucciones.
 
+## Reporte en PDF de pago único (SQL 019 + función `reporte`)
+1. Ejecutar `migrations/019_reportes.sql` en SQL Editor (tabla `reportes`, funciones `estado_reportes()` y `textos_reporte()`, ajustes). No toca lo que ya existe.
+2. Publicar la función `reporte` (`index.ts` y `validar.ts`) con «Verify JWT» desactivado. Recibe también los avisos de Mercado Pago (`?aviso=1`); no hay que configurar otro webhook.
+3. Para probar sin dinero real: secreto `MP_ACCESS_TOKEN_PRUEBA` (Access Token de la app «Nucleo Prueba»), secreto opcional
+   `MP_PAYER_EMAIL_PRUEBA` y `update public.ajustes set valor = '<Public Key de Nucleo Prueba>' where clave = 'mp_public_key_prueba';`
+4. `reporte_activo`: 'prueba' = solo en prueba.nucleodigital.studio y solo para administradoras · 'si' = a la venta en cielo · 'no' = apagado.
+   El precio que se cobra está en `reporte_precio`.
+- El PDF se arma en el dispositivo (`reporte.vXX.js`); el servidor solo entrega los textos de esa carta a quien la pagó.
+- Si alguna escena no está lista, se puede sustituir por signo + casa con la lista `SIN_ESCENA` de `reporte.vXX.js` (hoy vacía).
+
 ## Cupones (SQL 015 + función `crear-suscripcion` actualizada)
 Se administran en `cupones.html` (solo cuentas de la tabla `administradores`). Dos tipos:
 - Acceso gratis: `canjear_cupon()` abre Pro escribiendo en `regalos` (se suma a lo que la persona ya tenga; sin días = hasta 2099).
