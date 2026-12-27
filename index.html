@@ -750,6 +750,8 @@ const textoPro=ruta=>esPro()?ENC_PRO[ruta]||null:null;
 // Direcciones (idénticas a la columna "Dirección en la app" del Excel)
 const RUTA={
   stellium:donde=>`/stellium-en-${slug(donde)}`,
+  juntos:trio=>`/stellium/${trio.map(slug).join('-')}`,
+  seSuma:p=>`/stellium/se-suma-${slug(p)}`,
   escena:(p,s,h)=>`/escena/${slug(p)}-en-${slug(s)}-casa-${h}`,
   energia:(p,s)=>`/${slug(p)}-en-${slug(s)}`,
   escenario:(p,h)=>`/${slug(p)}-en-casa-${h}`,
@@ -803,6 +805,27 @@ function nodoTexto(txt,principal){const f=document.createDocumentFragment();cons
 // «Compartir» de la lectura abierta: título y versión breve. encabezado = las dos partes del título de la tarjeta
 const ENCABEZADO={cielo:['En el','cielo'],natal:['Mi','carta natal'],retorno:['Mi','retorno solar']};
 function ponerCompartir(ruta,encabezado){const t=tema(ruta),b=t&&t.g?botonCompartir({encabezado,titulo:$('shTitle').textContent,texto:t.g}):null;$('shComp').replaceChildren(...(b?[b]:[]))}
+// Sin Pro: «Leer más» con candado justo después del texto corto
+function ponerLeerMasPro(body){const lm=document.createElement('button');lm.type='button';lm.className='leer-mas';
+  const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');
+  const sm=document.createElement('small');sm.textContent='Texto completo en la versión Pro';
+  lm.append(c,'Leer más',sm);lm.onclick=()=>{if(CUENTAS.activa)abrirCuenta();else body.querySelector('.procard')?.scrollIntoView({behavior:'smooth',block:'nearest'})};
+  const ult=body.lastElementChild;if(ult)ult.classList.add('recorte');body.appendChild(lm);if(CUENTAS.activa)body.appendChild(enlaceYaPro())}
+// Temas que completan una lectura, plegados y por grupos: [{grupo,ruta,titulo,grado?}]
+function pintarMas(mas,grado,encabezado){
+  const box=$('shMas');box.replaceChildren();let grupo=null;
+  for(const m of mas){if(m.grupo!==grupo){grupo=m.grupo;const l=document.createElement('div');l.className='lbl';l.textContent=grupo;box.appendChild(l)}
+    const tm=tema(m.ruta);const d=document.createElement('details');const su=document.createElement('summary');
+    su.innerHTML='<span></span><small></small>';su.firstChild.textContent=(tm&&tm.t)||m.titulo;
+    const tmp=textoPro(m.ruta);
+    const sm=su.lastChild;if(tmp||(tm&&tm.g)){sm.textContent='Leer';sm.className='ok'}else if(tm&&tm.p&&!esPro()){sm.replaceChildren();const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');sm.append(c,'Pro')}else sm.textContent='Próximamente';
+    const tx=document.createElement('div');tx.className='txt';
+    if(tmp){tx.classList.add('lectura');if(sinFrase(tmp)&&tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));tx.appendChild(nodoPro(tmp,false,m.grado??grado))}else if(tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));else{const p=document.createElement('p');p.className='hint';p.textContent=tm&&tm.p?'Disponible en la versión Pro.':'Aún no está escrito.';tx.appendChild(p)}
+    if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+m.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';a.className='hint';tx.appendChild(a)}
+    if(tm&&tm.g)tx.appendChild(botonCompartir({encabezado:encabezado,titulo:su.firstChild.textContent,texto:tm.g}));
+    d.append(su,tx);box.appendChild(d)}
+  box.hidden=!mas.length;
+}
 function leerMas(c,pl){
   if(c.tipo==='cielo'){const r=rutaCielo(c,pl);if(r)leerTema(r.ruta,r.titulo,'Clima colectivo');return}
   const ret=c.tipo==='retorno',cielo=c.tipo==='cielo';const sg=signOf(pl.lon);const signo=SIGNOS[sg];const esAC=typeof pl.id==='string'; // Ascendente o Medio Cielo
@@ -850,11 +873,7 @@ function leerMas(c,pl){
   else if(!(t&&t.s)){const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
   if(esPro()&&!tp&&t&&t.g){const p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='La versión extendida de este tema aún se está escribiendo.';body.appendChild(p)}
   // Sin Pro: «Leer más» con candado justo después del texto corto, para que se vea que hay texto completo
-  if(!esPro()&&!cielo&&t&&t.p&&t.g){const lm=document.createElement('button');lm.type='button';lm.className='leer-mas';
-    const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');
-    const sm=document.createElement('small');sm.textContent='Texto completo en la versión Pro';
-    lm.append(c,'Leer más',sm);lm.onclick=()=>{if(CUENTAS.activa)abrirCuenta();else body.querySelector('.procard')?.scrollIntoView({behavior:'smooth',block:'nearest'})};
-    const ult=body.lastElementChild;if(ult)ult.classList.add('recorte');body.appendChild(lm);if(CUENTAS.activa)body.appendChild(enlaceYaPro())}
+  if(!esPro()&&!cielo&&t&&t.p&&t.g)ponerLeerMasPro(body);
   if(cielo){const pc=document.createElement('div');pc.className='procard';
     pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b>Clima astrológico</b><p>La lectura del cielo de cada día (hoy, ayer, mañana) está en preparación para la versión Pro.</p></div>';body.appendChild(pc)}
   else if(!esPro()&&!body.querySelector('.leer-mas')){const pc=document.createElement('div');pc.className='procard';
@@ -864,18 +883,7 @@ function leerMas(c,pl){
   pc.querySelector('p').textContent=t&&t.p?'Ya está escrita. Podrás leerla completa con la versión Pro.':'En preparación para la versión Pro.';
   if(CUENTAS.activa){const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.style.marginTop='8px';b.textContent='Hazte Pro';b.onclick=abrirCuenta;pc.lastChild.append(b,enlaceYaPro())}
   body.appendChild(pc)}
-  const box=$('shMas');box.replaceChildren();let grupo=null;
-  for(const m of mas){if(m.grupo!==grupo){grupo=m.grupo;const l=document.createElement('div');l.className='lbl';l.textContent=grupo;box.appendChild(l)}
-    const tm=tema(m.ruta);const d=document.createElement('details');const su=document.createElement('summary');
-    su.innerHTML='<span></span><small></small>';su.firstChild.textContent=(tm&&tm.t)||m.titulo;
-    const tmp=textoPro(m.ruta);
-    const sm=su.lastChild;if(tmp||(tm&&tm.g)){sm.textContent='Leer';sm.className='ok'}else if(tm&&tm.p&&!esPro()){sm.replaceChildren();const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');sm.append(c,'Pro')}else sm.textContent='Próximamente';
-    const tx=document.createElement('div');tx.className='txt';
-    if(tmp){tx.classList.add('lectura');if(sinFrase(tmp)&&tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));tx.appendChild(nodoPro(tmp,false,grado))}else if(tm&&tm.g)tx.appendChild(nodoTexto(tm.g,false));else{const p=document.createElement('p');p.className='hint';p.textContent=tm&&tm.p?'Disponible en la versión Pro.':'Aún no está escrito.';tx.appendChild(p)}
-    if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+m.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';a.className='hint';tx.appendChild(a)}
-    if(tm&&tm.g)tx.appendChild(botonCompartir({encabezado:ENCABEZADO[c.tipo]||ENCABEZADO.natal,titulo:su.firstChild.textContent,texto:tm.g}));
-    d.append(su,tx);box.appendChild(d)}
-  box.hidden=!mas.length;
+  pintarMas(mas,grado,ENCABEZADO[c.tipo]||ENCABEZADO.natal);
   $('shFoot').replaceChildren();
   if(ENCICLOPEDIA.activa){const a=document.createElement('a');a.href=ENCICLOPEDIA.base+principal.ruta;a.target='_blank';a.rel='noopener';a.textContent='Abrir en la enciclopedia';$('shFoot').appendChild(a)}
   if(partesEsc){const x=partesEsc[1],tx=tema(x.ruta);$('shComp').replaceChildren(...(tx&&tx.g?[botonCompartir({encabezado:ENCABEZADO.natal,titulo:tx.t,texto:tx.g})]:[]))}
@@ -1133,7 +1141,9 @@ function pintarResumen(c){
   }else fila('Regente y ángulos',c.tipo==='cielo'?'Necesitan un lugar':'Necesitan la hora de nacimiento','');
   const grupos=(fn,nom)=>{const m={};P10.forEach(p=>{const k=fn(p);if(k!=null)(m[k]=m[k]||[]).push(p)});return Object.entries(m).filter(([,v])=>v.length>=3).map(([k,v])=>({k:nom(k),v,n:+k}))};
   const st=[...grupos(p=>signOf(p.lon),k=>SIGNOS[k]),...grupos(p=>p.casa??null,k=>'casa '+k)];
-  if(st.length)st.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.k}`,s.v.map(p=>p.n).join(', '),()=>leerTema(RUTA.stellium(s.k),`Stellium en ${s.k}`,'Stellium'),/^casa /.test(s.k)?[sbTx(ROMANO[s.n],'sb-rom')]:[sbSg(s.n)],'Leer'));
+  // El mismo grupo de planetas en un signo y en una casa es un solo stellium con dos lugares
+  const sts=[];for(const s of st){const clave=s.v.map(p=>p.id).join(),ya=sts.find(x=>x.clave===clave);if(ya)ya.donde.push(s);else sts.push({clave,v:s.v,donde:[s]})}
+  if(sts.length)sts.forEach(s=>fila('Stellium',`${s.v.length} planetas en ${s.donde.map(d=>d.k).join(' y ')}`,s.v.map(p=>p.n).join(', '),()=>leerStellium(c,s),s.donde.map(d=>/^casa /.test(d.k)?sbTx(ROMANO[d.n],'sb-rom'):sbSg(d.n)),'Leer'));
   else fila('Stellium','No hay','Tres o más planetas en un mismo signo o casa');
   // Balance
   sec('Balance de energías');
@@ -1174,6 +1184,47 @@ function tarjetaMarca(box){
   d.querySelector('.marca-btn').onclick=abrirCuenta;d.querySelector('.marca-t').appendChild(enlaceYaPro());
   d.querySelector('.marca-x').onclick=()=>{store.set('nucleo.marcaOculta',hoy);d.remove()};
   box.appendChild(d)}
+/* Stellium: qué significan JUNTOS esos planetas, y después el signo o la casa y cada planeta.
+   Hay un texto por cada trío (/stellium/sol-mercurio-venus). Con cuatro o más planetas se lee el trío
+   más apretado en el cielo y a cada uno de los demás le toca su «se suma» (/stellium/se-suma-marte). */
+const listaY=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(/^[ií]/i.test(a[a.length-1])?' e ':' y ')+a[a.length-1];
+function trioYResto(v){
+  const arco=t=>Math.max(...t.flatMap(a=>t.map(b=>Math.abs(((a.lon-b.lon)%360+540)%360-180))));
+  let trio=null,min=Infinity;
+  for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)for(let k=j+1;k<v.length;k++){const t=[v[i],v[j],v[k]],d=arco(t);if(d<min){min=d;trio=t}}
+  return {trio,resto:v.filter(p=>!trio.includes(p))}}
+/** st: {v: planetas, donde: [{k:'Leo'|'casa 5'}]}; si el mismo grupo comparte signo y casa, trae los dos lugares */
+function leerStellium(c,st){
+  const ret=c.tipo==='retorno',v=[...st.v].sort((a,b)=>a.id-b.id),{trio,resto}=trioYResto(v),nombres=t=>listaY(t.map(p=>p.n));
+  const donde=st.donde.map(d=>d.k).join(' y '),enc=ENCABEZADO[c.tipo]||ENCABEZADO.natal;
+  pintarFechas('');$('shTipo').textContent=ret?'Stellium del retorno':'Stellium';$('shTitle').textContent=`${nombres(v)} en ${donde}`;
+  $('shPiezas').replaceChildren(...v.map(p=>{const s=document.createElement('span');s.className='pieza';s.innerHTML='<span class="g" aria-hidden="true"></span> <b></b>';
+    s.firstChild.textContent=p.g;s.lastChild.textContent=`${p.n} ${degStr(p.lon)}`;return s}));
+  const body=$('shBody');body.replaceChildren();
+  const bloques=[{ruta:RUTA.juntos(trio.map(p=>p.n)),titulo:resto.length?`${nombres(trio)}, los más juntos`:''},...resto.map(p=>({ruta:RUTA.seSuma(p.n),titulo:`Se suma ${p.n}`}))];
+  let hayPro=false,faltaPro=false;
+  for(const b of bloques){const t=tema(b.ruta),tp=textoPro(b.ruta);if(!t||!t.g)continue;
+    if(b.titulo){const h=document.createElement('h3');h.className='parte';h.textContent=b.titulo;body.appendChild(h)}
+    body.appendChild(nodoTexto(t.g,true));if(tp){hayPro=true;body.appendChild(nodoPro(tp,false,null))}else faltaPro=true}
+  body.classList.toggle('lectura',hayPro);
+  if(!body.firstChild){const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
+  else if(!esPro())ponerLeerMasPro(body);
+  else if(faltaPro){const p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='La versión extendida de este tema aún se está escribiendo.';body.appendChild(p)}
+  const mas=[];
+  for(const d of st.donde)mas.push({grupo:'Lo que comparten',ruta:RUTA.stellium(d.k),titulo:`Stellium en ${d.k}`});
+  for(const p of v){const sg=SIGNOS[signOf(p.lon)],m={grupo:'Lo que aporta cada planeta',grado:((p.lon%30)+30)%30};
+    if(ret&&p.casa)Object.assign(m,{ruta:RUTA.retCasa(p.n,p.casa),titulo:`${p.n} en casa ${p.casa} del retorno`});
+    else if(p.casa&&!sinEscena(p.n,sg))Object.assign(m,{ruta:RUTA.escena(p.n,sg,p.casa),titulo:`${p.n} en ${sg} en casa ${p.casa}`});
+    else Object.assign(m,{ruta:RUTA.energia(p.n,sg),titulo:`${p.n} en ${sg}`});
+    mas.push(m)}
+  const ids=new Set(v.map(p=>p.id));
+  for(const x of c.aspectos.filter(x=>ids.has(x.a.id)&&ids.has(x.b.id)).sort((x,y)=>x.orbe-y.orbe))
+    mas.push({grupo:'Encuentros entre ellos',ruta:(ret?RUTA.retEncuentro:RUTA.encuentro)(x.a.n,x.nom,x.b.n),titulo:`${x.a.n} ${x.nom.toLowerCase()} ${x.b.n}`});
+  pintarMas(mas,null,enc);
+  $('shFoot').replaceChildren();
+  const t0=tema(bloques[0].ruta);$('shComp').replaceChildren(...(t0&&t0.g?[botonCompartir({encabezado:enc,titulo:$('shTitle').textContent,texto:t0.g})]:[]));
+  marcarElementoHoja();$('sheet').scrollTop=0;$('sheet').hidden=false;$('sheetBg').hidden=false;$('shClose').focus();
+}
 // Lectura de un tema suelto (sin escena)
 function leerTema(ruta,titulo,tipo){
   const t=tema(ruta),tp=textoPro(ruta);
