@@ -4,8 +4,8 @@
    Al cambiar este archivo, cambia su nombre en diario.html y sw.js. */
 import { CARTAS, GRUPOS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
 import { CUENTAS, planInicial, iniciarCuentas, esperarSesion, abrirCuenta, enlaceYaPro } from './cuenta.v51.js';
-import { alAzar as numAzar } from './cartadia.v51.js';
-import { iniciarTiradas, olvidarTirada } from './tiradas.v57.js';
+import { alAzar as numAzar } from './cartadia.v71.js';
+import { iniciarTiradas, olvidarTirada } from './tiradas.v71.js';
 import { iniciarPaginas } from './paginas.v54.js';
 import { compartirTirada } from './compartir.v48.js';
 import SwissEph from './lib/motor/motor.js';

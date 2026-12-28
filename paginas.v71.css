@@ -55,4 +55,6 @@ svg.carta{display:block;width:100%;height:auto;border-radius:7px}
 .cd-gira{animation:cdgira .6s ease-out}@keyframes cdgira{from{transform:perspective(700px) rotateY(90deg);opacity:.3}}@media(prefers-reduced-motion:reduce){.cd-gira{animation:none}}
 @media(max-width:560px){.cd-abierta{grid-template-columns:1fr}.cd-abierta .cd-carta{width:170px;margin:0 auto}}
 .cd{flex:1 0 100%;min-width:0}
+.cd{scroll-margin-top:72px}
+.cd-minis{grid-column:1/-1;min-width:0;display:flex;gap:8px;overflow-x:auto;padding:4px}.cd-minis button{flex:none;width:44px;padding:0;border:0;background:none;border-radius:5px;cursor:pointer;opacity:.6}.cd-minis button[aria-pressed=true]{opacity:1;outline:2px solid var(--accent);outline-offset:1px}.cd-minis button:focus-visible{outline:2px solid #F5EFE6;outline-offset:1px}.cd-minis svg.carta{border-radius:4px}
 .cd .enlace{background:none;border:0;padding:0;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:700;margin-right:16px}
