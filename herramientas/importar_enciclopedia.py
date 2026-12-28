@@ -29,7 +29,7 @@ import openpyxl
 
 ESTADOS = {"pendiente", "existe", "parcial", "no aplica", ""}
 PESTANAS = ["Piezas", "Escenas", "Personaje en energía", "Personaje en escenario",
-            "Encuentros (aspectos)", "Dignidades y energías", "Retorno solar", "Aspectos del retorno", "Clima colectivo"]
+            "Encuentros (aspectos)", "Dignidades y energías", "Retorno solar", "Aspectos del retorno", "Clima colectivo", "En tu carta"]
 PESTANAS_NUM = ["1 Los números", "2 Los lugares", "3 Combinaciones (opcional)"]
 
 
