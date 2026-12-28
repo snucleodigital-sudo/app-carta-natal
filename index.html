@@ -312,7 +312,7 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .fechas li[aria-current]{font-weight:700}.fechas li[aria-current] small{font-weight:400}
 </style>
 <link rel="stylesheet" href="tema.v50.css">
-<link rel="stylesheet" href="paginas.v54.css">
+<link rel="stylesheet" href="paginas.v71.css">
 </head>
 <body>
 <div class="wrap">
@@ -462,7 +462,7 @@ import * as Tarjeta from './tarjeta.v40.js';
 import { botonCompartir } from './compartir.v48.js';
 import { pasoActual, proceso, retrogrado } from './procesos.v69.js';
 import { iniciarPaginas } from './paginas.v54.js';
-import { iniciarCartaDia } from './cartadia.v51.js';
+import { iniciarCartaDia } from './cartadia.v71.js';
 import { sesion, CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v51.js';
 import { fechaEnPartes } from './fecha.v46.js';
 import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v51.js';
@@ -1487,8 +1487,8 @@ iniciarAsistente({panel:$('pan-ia'),ficha:()=>actual?.tipo==='cielo'?fichaCielo(
 asistenteVisible().then(v=>{iaVisible=v;if(v&&actual)pintar(actual)}).catch(()=>{});
 /* ===== Tu carta del día. Guardarla abre la pestaña Diario con la tirada lista ===== */
 const isoHoy=()=>new Date().toLocaleDateString('en-CA');
-iniciarCartaDia({caja:$('cartaDia'),hoy:isoHoy,esPro,enDiario:dia=>store.get('nucleo.diario',[]).find(t=>t.cdd===dia&&!t.borrada&&(!t.de||t.de===sesion().usuario?.id))||null,
-  alDiario(id,inv,ya){const t=ya||{id:crypto.randomUUID?.()||'t'+Date.now(),dia:isoHoy(),cdd:isoHoy(),preg:'Mi carta del día',forma:'una',cartas:[{id,inv:!!inv,lugar:''}],inter:'',desp:''};
+iniciarCartaDia({caja:$('cartaDia'),hoy:isoHoy,esPro,enDiario:clave=>store.get('nucleo.diario',[]).find(t=>t.cdd===clave&&!t.borrada&&(!t.de||t.de===sesion().usuario?.id))||null,
+  alDiario(id,inv,ya,clave){const t=ya||{id:crypto.randomUUID?.()||'t'+Date.now(),dia:isoHoy(),cdd:clave,preg:clave.includes('/')?'Otra carta del día':'Mi carta del día',forma:'una',cartas:[{id,inv:!!inv,lugar:''}],inter:'',desp:''};
     try{sessionStorage.setItem('nucleo.alDiario',JSON.stringify({t,esNueva:!ya}))}catch(e){}paginas.ir('diario')}}).catch(e=>console.warn('carta del día',e));
 if(cieloLugar)$('cieloLugar').value=lugarLabel(cieloLugar);
 pintarDias();

@@ -6,7 +6,7 @@
 import { CARTAS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
 import { CUENTAS, abrirCuenta, cargarTextosPro, enlaceYaPro } from './cuenta.v51.js';
 import { compartirTirada, partesTexto } from './compartir.v48.js';
-import { alAzar } from './cartadia.v51.js';
+import { alAzar } from './cartadia.v71.js';
 
 // Lo que cambia según la tirada: qué matiz de la carta se lee (s: sí/no, f: pasado, presente y futuro, v: vínculo) y cómo se acomodan
 const MATIZ = { 'si-no-matizado': 's', ppf: 'f', 'vinculo-espejo': 'v' }, FORMA = { 'cruz-5': ' ti-cruz' };
