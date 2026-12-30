@@ -19,14 +19,14 @@ h1{font:400 clamp(36px,10vw,50px)/1.05 var(--f-display);margin:18px 0 12px}
 <body><main>
 <a class="volver" href="./">‹ Volver a la app</a>
 <h1>¿Te quedaste <span class="script">con dudas?</span></h1>
-<p class="intro">Aquí te responde una persona. Son servicios aparte de la app y de la versión Pro.</p>
+<p class="intro">Te atiende Luciérnaga, tarotista y astróloga. Son servicios aparte de la app y de la versión Pro.</p>
 <ul id="lista"></ul>
 <noscript>Escríbenos a hola@nucleodigital.studio.</noscript>
 </main>
 <script src="lib/supabase/supabase.js"></script>
 <script type="module">
 import { CUENTAS } from './cuenta.v75.js';
-import { iniciarServicios } from './servicios.v76.js';
+import { iniciarServicios } from './servicios.v77.js';
 const sb = window.supabase.createClient(CUENTAS.url, CUENTAS.clave, { auth: { persistSession: true } });
 // La carta de esta visita o, si no hay, la última que abrió de «Mis cartas» (las guarda index.html), para no volver a escribir los datos
 let carta = null;

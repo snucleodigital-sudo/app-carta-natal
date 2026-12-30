@@ -1,16 +1,16 @@
 /* ===== servicios.html: servicios extra, detrás del enlace discreto «¿Te quedaste con dudas?» =====
-   Informe de carta astral, una pregunta, consulta con un astrólogo y lectura de tarot.
+   Informe de carta astral, una pregunta, consulta astrológica y lectura de tarot.
    Aquí no se cobra nada: se guarda lo que la persona pide (supabase/migrations/029) y se le responde por correo.
    Al cambiar este archivo, cambia su nombre en servicios.html, solicitudes.html y sw.js. */
 // Precios en pesos mexicanos, decididos por Lorena (2026-12-30). También los usa solicitudes.html.
 export const SERVICIOS = {
   informe: { titulo: 'Informe de carta astral', precio: 555, detalle: 'Llega a tu correo e incluye la respuesta a 3 preguntas tuyas.',
     natal: true, pregunta: 'Tus 3 preguntas (opcional)', boton: 'Pedir mi informe' },
-  pregunta: { titulo: 'Una pregunta', precio: 333, detalle: 'Un astrólogo responde una duda concreta sobre tu carta.',
+  pregunta: { titulo: 'Una pregunta', precio: 333, detalle: 'Luciérnaga responde una duda concreta sobre tu carta.',
     natal: true, pregunta: 'Tu pregunta', obligatoria: true, boton: 'Enviar mi pregunta' },
-  consulta: { titulo: 'Consulta con un astrólogo', precio: 1500, detalle: 'Una hora para hablar de tu carta y resolver tus dudas.',
+  consulta: { titulo: 'Consulta astrológica', precio: 1500, detalle: 'Una hora con Luciérnaga para hablar de tu carta y resolver tus dudas.',
     pregunta: '¿Qué te gustaría consultar?', obligatoria: true, boton: 'Pedir mi consulta' },
-  tarot: { titulo: 'Lectura de tarot', precio: 1500, detalle: 'Una hora. Incluye tu consulta numerológica.',
+  tarot: { titulo: 'Lectura de tarot', precio: 1500, detalle: 'Una hora con Luciérnaga. Incluye tu consulta numerológica.',
     pregunta: '¿Qué te gustaría consultar? (opcional)', boton: 'Pedir mi lectura' },
 };
 export const pesos = n => `$${n.toLocaleString('es-MX')} MXN`;
