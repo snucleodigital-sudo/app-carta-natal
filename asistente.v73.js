@@ -3,7 +3,7 @@
    cielo del día, en el Clima astrológico, o los números de Numerología) y la lista de sus temas en la enciclopedia. El servidor elige los textos y responde solo con ellos.
    Se enciende y apaga desde Supabase (ajuste ia_activa): 'no', 'prueba' (solo en prueba.) o 'si'.
    Al cambiar este archivo, cambia también su nombre (asistente.vXX.js) en index.html y sw.js. */
-import { CUENTAS, esperarSesion, sesion, abrirCuenta } from './cuenta.v51.js';
+import { CUENTAS, esperarSesion, sesion, abrirCuenta } from './cuenta.v73.js';
 
 const TEMAS = [
   ['♀', 'Amor y pareja', '¿Qué dice mi carta sobre el amor y la pareja?'],

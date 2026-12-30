@@ -58,3 +58,13 @@ Se administran en `cupones.html` (solo cuentas de la tabla `administradores`). D
   devuelve (`soltar_cupon`) si el pago falla. El precio rebajado dura mientras la suscripción siga activa.
 Enlace para compartir: `https://cielo.nucleodigital.studio/?cupon=CODIGO`. Límite: 10 códigos equivocados por hora y persona.
 Orden para publicar: 1) SQL 015, 2) función `crear-suscripcion`, 3) paquete de la app.
+
+## Entrar: contraseña, Google o enlace (v73)
+No lleva SQL. Los cuatro caminos usan la misma cuenta si el correo es el mismo (Supabase une las identidades con correo confirmado).
+- **Contraseña:** el proveedor Email ya la permite. Quien entraba con enlace la crea en «Mi cuenta» o con «Crear o recuperar contraseña».
+  Plantilla del correo: Authentication > Emails > Reset password = `correos/contrasena.html`, asunto «Elige tu contraseña».
+- **Google:** Authentication > Sign In / Providers > Google. El botón de la app aparece solo cuando está encendido
+  (la app lo lee de `/auth/v1/settings`). Dirección de regreso para Google: `https://bodwcqgqqiuprrlxlxbb.supabase.co/auth/v1/callback`.
+  El Client Secret lo pega la dueña; nunca va en el código ni en el chat.
+- **Enlace por correo:** queda como respaldo y ya no crea cuentas nuevas (`shouldCreateUser: false`).
+- «Cerrar sesión» sale solo de ese dispositivo (`scope: 'local'`). Antes cerraba todos.
