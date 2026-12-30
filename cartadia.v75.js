@@ -4,7 +4,7 @@
    (herramientas/importar_tarot.py). La sección no aparece hasta que los 22 arcanos mayores tienen texto, y solo
    salen cartas con texto. Al cambiar este archivo, cambia su nombre en tiradas.vXX.js, diario.vXX.js, index.html y sw.js. */
 import { CARTAS, cartaDe, svgCarta, svgDorso } from './baraja.v43.js';
-import { CUENTAS, abrirCuenta, cargarTextosPro, enlaceYaPro } from './cuenta.v73.js';
+import { CUENTAS, abrirCuenta, cargarTextosPro, enlaceYaPro } from './cuenta.v75.js';
 import { abrirTarjeta, letraQueQuepa, COLOR, LETRA } from './tarjeta.v40.js';
 import { parrafo } from './guardar.v41.js';
 import { cartaEnLienzo, partesTexto } from './compartir.v48.js';

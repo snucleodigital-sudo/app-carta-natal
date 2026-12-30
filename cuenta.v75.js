@@ -345,7 +345,8 @@ const tieneClave = () => !!usuario?.user_metadata?.con_clave;
 
 function errorDeAcceso(e, siNo) {
   const c = `${e?.code || ''} ${e?.message || ''}`;
-  if (/rate|seconds|over_/i.test(c)) return 'Son muchos intentos seguidos. Espera un momento y prueba de nuevo.';
+  if (/tarda/.test(c)) return 'El servidor está tardando en responder. Inténtalo de nuevo en un momento.';
+  if (e?.status === 429 || /rate|seconds|over_/i.test(c)) return 'Acabas de pedirlo. Espera un minuto antes de intentarlo otra vez y revisa tu correo, también el spam.';
   if (/fetch|network/i.test(c) || e?.status === 0) return 'No hay conexión. Revisa tu internet e inténtalo de nuevo.';
   if (/same_password|different from the old/i.test(c)) return 'Esa ya es tu contraseña. Escribe una distinta.';
   if (/weak_password|password should/i.test(c)) return 'Esa contraseña es fácil de adivinar. Prueba con una más larga, con letras y números.';
@@ -358,20 +359,53 @@ async function buscarGoogle() {
     document.getElementById('cuentaConGoogle').hidden = !(await r.json())?.external?.google;
   } catch { /* sin conexión: queda oculto */ }
 }
+/* Cada paso tiene su propia pantalla: entrar, crear (cuenta), clave (pedir contraseña), enlace y enviado (revisa tu correo). */
+const PASOS = {
+  entrar: { tit: 'Entra a tu cuenta', intro: 'Usa el mismo correo de siempre: ahí están tus cartas y tu Pro.', boton: 'Entrar' },
+  crear:  { tit: 'Crea tu cuenta', intro: 'Guarda tus cartas en la nube y ábrelas en cualquier dispositivo.', boton: 'Crear mi cuenta' },
+  clave:  { tit: 'Crea o recupera tu contraseña', intro: 'Escribe el correo de tu cuenta. Te enviaremos un mensaje con un botón para elegir tu contraseña.', boton: 'Enviarme el correo' },
+  enlace: { tit: 'Entra con un enlace', intro: 'Escribe el correo de tu cuenta. Te enviaremos un enlace para entrar sin contraseña.', boton: 'Enviarme el enlace' },
+};
+let enviado = { tipo: '', correo: '', cuando: 0 }, relojEnvio = 0;
 function ponerModo(m) {
   modo = m;
-  const $ = id => document.getElementById(id), crear = m === 'crear';
-  $('cuentaTit').textContent = crear ? 'Crea tu cuenta' : 'Entra a tu cuenta';
-  $('cuentaIntro').textContent = crear
-    ? 'Guarda tus cartas en la nube y ábrelas en cualquier dispositivo.'
-    : 'Usa el mismo correo de siempre: ahí están tus cartas y tu Pro.';
-  $('cuentaClaveEntrar').autocomplete = crear ? 'new-password' : 'current-password';
-  $('cuentaClaveAyuda').hidden = $('cuentaAceptoFila').hidden = !crear;
-  $('cuentaOtras').hidden = crear;
-  $('cuentaEnviar').textContent = crear ? 'Crear mi cuenta' : 'Entrar';
-  $('cuentaCambiarTxt').textContent = crear ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?';
-  $('cuentaCambiar').textContent = crear ? 'Entrar' : 'Crear cuenta';
+  const $ = id => document.getElementById(id), fin = m === 'enviado', conClave = m === 'entrar' || m === 'crear', p = PASOS[m];
+  $('cuentaTit').textContent = fin ? 'Revisa tu correo' : p.tit;
+  $('cuentaForm').hidden = fin; $('cuentaEnviado').hidden = !fin;
+  $('cuentaIntro').hidden = fin;
+  $('cuentaGoogleCaja').hidden = !conClave;
+  $('cuentaClaveFila').hidden = !conClave;
+  $('cuentaClaveAyuda').hidden = $('cuentaAceptoFila').hidden = m !== 'crear';
+  $('cuentaOtras').hidden = m !== 'entrar';
+  $('cuentaCambiarTxt').textContent = m === 'entrar' ? '¿Aún no tienes cuenta?' : m === 'crear' ? '¿Ya tienes cuenta?' : '';
+  $('cuentaCambiar').textContent = m === 'entrar' ? 'Crear cuenta' : m === 'crear' ? 'Entrar' : fin ? 'Entrar con mi contraseña' : 'Volver';
+  if (fin) { pintarEnviado(); return; }
+  $('cuentaIntro').textContent = p.intro; $('cuentaEnviar').textContent = p.boton;
+  $('cuentaClaveEntrar').autocomplete = m === 'crear' ? 'new-password' : 'current-password';
 }
+/** Cambia de paso porque la persona lo pidió: limpia el aviso y deja el cursor donde toca escribir. */
+function irAPaso(m) {
+  document.getElementById('cuentaNota').textContent = ''; ponerModo(m);
+  document.getElementById('cuentaDlg').scrollTop = 0;
+  if (m !== 'enviado') document.getElementById('cuentaCorreo').focus({ preventScroll: true });
+}
+function correoEnviado(tipo, correo) { enviado = { tipo, correo, cuando: Date.now() }; irAPaso('enviado'); document.getElementById('cuentaTit').focus(); }
+function pintarEnviado() {
+  const $ = id => document.getElementById(id);
+  $('cuentaEnviadoA').textContent = enviado.correo;
+  $('cuentaEnviadoQue').textContent = { clave: 'Abre el mensaje, toca el botón y elige tu contraseña.', enlace: 'Abre el enlace en este mismo dispositivo y entrarás a tu cuenta.',
+    crear: 'Abre el mensaje y confirma que el correo es tuyo. Después entra aquí con tu contraseña.' }[enviado.tipo] || '';
+  $('cuentaEnviadoSi').textContent = enviado.tipo === 'crear' ? 'Vas a recibir' : 'Si ese correo tiene cuenta, vas a recibir';
+  clearInterval(relojEnvio);
+  const b = $('cuentaReenviar'), tic = () => {
+    const faltan = Math.ceil((enviado.cuando + 60000 - Date.now()) / 1000);
+    b.disabled = faltan > 0; b.textContent = faltan > 0 ? `Enviar otra vez (en ${faltan} s)` : 'Enviar otra vez';
+    if (faltan <= 0) clearInterval(relojEnvio);
+  };
+  relojEnvio = setInterval(tic, 1000); tic();
+}
+/** Si el servidor no contesta, se avisa en vez de dejar la ventana esperando. */
+const conLimite = p => Promise.race([p, new Promise((_, mal) => setTimeout(() => mal(new Error('tarda')), 25000))]);
 function correoEscrito() {
   const $ = id => document.getElementById(id), correo = $('cuentaCorreo').value.trim();
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return correo;
@@ -379,6 +413,7 @@ function correoEscrito() {
 }
 async function entrarOCrear() {
   const $ = id => document.getElementById(id), nota = $('cuentaNota'), correo = correoEscrito(); if (!correo) return;
+  if (modo === 'clave' || modo === 'enlace') { await pedirCorreo($('cuentaEnviar'), modo, correo); return; }
   const clave = $('cuentaClaveEntrar').value;
   if (!clave) { nota.textContent = 'Escribe tu contraseña.'; $('cuentaClaveEntrar').focus(); return; }
   if (modo === 'crear' && clave.length < LARGO_CLAVE) { nota.textContent = `La contraseña necesita al menos ${LARGO_CLAVE} caracteres.`; $('cuentaClaveEntrar').focus(); return; }
@@ -386,46 +421,43 @@ async function entrarOCrear() {
   $('cuentaEnviar').disabled = true; nota.textContent = modo === 'crear' ? 'Creando tu cuenta…' : 'Entrando…';
   try {
     if (modo === 'entrar') {
-      const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
+      const { error } = await conLimite(sb.auth.signInWithPassword({ email: correo, password: clave }));
       if (!error) { $('cuentaClaveEntrar').value = ''; return; }   // onAuthStateChange pinta lo demás
       if (/not_confirmed|not confirmed/i.test(`${error.code} ${error.message}`)) {
         await sb.auth.resend({ type: 'signup', email: correo, options: { emailRedirectTo: alVolver() } });
-        nota.textContent = 'Falta confirmar tu correo. Te enviamos otra vez el mensaje: ábrelo y después entra aquí.'; return;
+        correoEnviado('crear', correo); nota.textContent = 'Falta confirmar tu correo. Te enviamos otra vez el mensaje.'; return;
       }
       nota.textContent = /invalid/i.test(`${error.code} ${error.message}`)
         ? 'El correo y la contraseña no coinciden. Si antes entrabas con un enlace, aún no tienes contraseña: toca «Crear o recuperar contraseña».'
         : errorDeAcceso(error, 'No se pudo entrar. Inténtalo de nuevo en un momento.');
       return;
     }
-    const { data, error } = await sb.auth.signUp({ email: correo, password: clave,
-      options: { emailRedirectTo: alVolver(), data: { acepto_terminos: new Date().toISOString(), con_clave: true } } });
+    const { data, error } = await conLimite(sb.auth.signUp({ email: correo, password: clave,
+      options: { emailRedirectTo: alVolver(), data: { acepto_terminos: new Date().toISOString(), con_clave: true } } }));
     if (/already/i.test(`${error?.code} ${error?.message}`) || (data?.user && !data.session && !data.user.identities?.length)) {
       ponerModo('entrar');
       nota.textContent = 'Ese correo ya tiene cuenta. Entra con tu contraseña o toca «Crear o recuperar contraseña».'; return;
     }
     if (error) { nota.textContent = errorDeAcceso(error, 'No se pudo crear la cuenta. Revisa el correo e inténtalo de nuevo.'); return; }
     if (data.session) return;
-    ponerModo('entrar');
-    nota.textContent = 'Ya casi. Te enviamos un correo para confirmar que es tuyo (revisa también el spam). Al confirmarlo, entra aquí con tu contraseña.';
+    $('cuentaClaveEntrar').value = ''; correoEnviado('crear', correo);
   } catch (e) { nota.textContent = errorDeAcceso(e, 'Algo falló. Inténtalo de nuevo en un momento.'); }
   finally { $('cuentaEnviar').disabled = false; }
 }
 /** Correos de respaldo: crear o recuperar la contraseña, o entrar con un enlace. No dicen si ese correo tiene cuenta. */
-async function pedirCorreo(boton, tipo) {
-  const nota = document.getElementById('cuentaNota'), correo = correoEscrito(); if (!correo) return;
+async function pedirCorreo(boton, tipo, correo) {
+  const nota = document.getElementById('cuentaNota'); if (!correo) return;
   boton.disabled = true; nota.textContent = 'Enviando…';
   try {
-    const { error } = tipo === 'clave'
-      ? await sb.auth.resetPasswordForEmail(correo, { redirectTo: alVolver() })
-      : await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: alVolver(), shouldCreateUser: false } });
+    const { error } = await conLimite(tipo === 'clave' ? sb.auth.resetPasswordForEmail(correo, { redirectTo: alVolver() })
+      : tipo === 'crear' ? sb.auth.resend({ type: 'signup', email: correo, options: { emailRedirectTo: alVolver() } })
+      : sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: alVolver(), shouldCreateUser: false } }));
     if (error && !/signups not allowed|otp_disabled|user_not_found/i.test(`${error.code} ${error.message}`)) {
       nota.textContent = errorDeAcceso(error, 'No se pudo enviar el correo. Inténtalo de nuevo en un momento.'); return;
     }
-    nota.textContent = tipo === 'clave'
-      ? 'Si ese correo tiene cuenta, te llegará un enlace para elegir tu contraseña (revisa también el spam). Después entra aquí con ella.'
-      : 'Si ese correo tiene cuenta, te llegará un enlace para entrar (revisa también el spam). Ábrelo en este mismo dispositivo.';
+    correoEnviado(tipo, correo);
   } catch (e) { nota.textContent = errorDeAcceso(e, 'No se pudo enviar el correo.'); }
-  finally { boton.disabled = false; }
+  finally { if (modo !== 'enviado' || boton.id !== 'cuentaReenviar') boton.disabled = false; }
 }
 async function entrarConGoogle() {
   const nota = document.getElementById('cuentaNota');
@@ -485,6 +517,11 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .cuenta-cerrar{position:absolute;top:10px;right:10px;margin:0}
 .cuenta-cerrar .x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
 dialog.cuenta .hint{font-size:13px;line-height:1.5;color:var(--muted)}
+dialog.cuenta .cta-nota{margin:0 0 12px;padding:12px 14px;border:1px solid var(--dorado,#C9A86A);border-left-width:4px;border-radius:8px;background:rgba(201,168,106,.16);color:var(--fg);font-size:15px;font-weight:600;line-height:1.45}
+dialog.cuenta .cta-nota:empty{margin:0;padding:0;border:0}
+dialog.cuenta #cuentaTit{padding-right:44px;outline:none}
+#cuentaEnviado p{font-size:15px;line-height:1.5;margin:0 0 12px}
+#cuentaReenviar:disabled{opacity:.6;cursor:default}
 dialog.cuenta .cta-clave{position:relative}
 dialog.cuenta .cta-clave input{padding-right:84px}
 dialog.cuenta .cta-ver{position:absolute;right:2px;top:0;height:100%;min-width:72px;min-height:44px;background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}
@@ -508,22 +545,29 @@ function crearVentana() {
   d.setAttribute('aria-labelledby', 'cuentaTit');
   d.innerHTML = `
     <form method="dialog" class="cuenta-cerrar"><button class="x" aria-label="Cerrar">×</button></form>
-    <h2 id="cuentaTit">Tu cuenta</h2>
+    <h2 id="cuentaTit" tabindex="-1">Tu cuenta</h2>
+    <p class="cta-nota" id="cuentaNota" role="status"></p>
     <div id="cuentaFuera">
       <p class="hint" id="cuentaIntro"></p>
-      <div id="cuentaConGoogle" hidden>
+      <div id="cuentaGoogleCaja"><div id="cuentaConGoogle" hidden>
         <button type="button" class="cta-google" id="cuentaGoogle">${LOGO_GOOGLE}<span>Continuar con Google</span></button>
         <p class="cta-o">o con tu correo</p>
-      </div>
+      </div></div>
       <form id="cuentaForm" novalidate>
         <label for="cuentaCorreo">Correo</label>
         <input id="cuentaCorreo" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
-        <label for="cuentaClaveEntrar">Contraseña</label>
-        <div class="cta-clave"><input id="cuentaClaveEntrar" name="password" type="password" autocapitalize="none" spellcheck="false" required><button type="button" class="cta-ver" id="cuentaVer1" aria-label="Ver contraseña">Ver</button></div>
+        <div id="cuentaClaveFila"><label for="cuentaClaveEntrar">Contraseña</label>
+        <div class="cta-clave"><input id="cuentaClaveEntrar" name="password" type="password" autocapitalize="none" spellcheck="false" required><button type="button" class="cta-ver" id="cuentaVer1" aria-label="Ver contraseña">Ver</button></div></div>
         <p class="hint" id="cuentaClaveAyuda" hidden>Al menos ${LARGO_CLAVE} caracteres.</p>
         <label class="cuenta-acepto" id="cuentaAceptoFila" hidden><input type="checkbox" id="cuentaAcepto1"> <span>Acepto el <a href="./privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y los <a href="./terminos.html" target="_blank" rel="noopener">términos</a>.</span></label>
         <button class="btn" id="cuentaEnviar" type="submit">Entrar</button>
       </form>
+      <div id="cuentaEnviado" hidden>
+        <p><span id="cuentaEnviadoSi"></span> un mensaje de <b>Núcleo Astrológico</b> en:<br><b id="cuentaEnviadoA" style="overflow-wrap:anywhere"></b></p>
+        <p id="cuentaEnviadoQue"></p>
+        <p class="hint">Puede tardar un par de minutos. Si no lo ves, revisa el spam y que el correo esté bien escrito.</p>
+        <button type="button" class="btn-ghost" id="cuentaReenviar"></button>
+      </div>
       <div class="cta-otras" id="cuentaOtras">
         <button type="button" class="cta-link" id="cuentaOlvido">Crear o recuperar contraseña</button>
         <button type="button" class="cta-link" id="cuentaEnlace">Entrar con un enlace al correo</button>
@@ -586,15 +630,17 @@ function crearVentana() {
         </form>
       </details>
       <button class="btn-ghost" id="cuentaSalir" type="button">Cerrar sesión</button>
-    </div>
-    <p class="hint" id="cuentaNota" role="status"></p>`;
+    </div>`;
   document.body.appendChild(d);
   const $ = id => document.getElementById(id);
   ponerModo('entrar'); buscarGoogle();
   $('cuentaForm').onsubmit = e => { e.preventDefault(); entrarOCrear(); };
-  $('cuentaCambiar').onclick = () => { $('cuentaNota').textContent = ''; ponerModo(modo === 'crear' ? 'entrar' : 'crear'); };
-  $('cuentaOlvido').onclick = e => pedirCorreo(e.currentTarget, 'clave');
-  $('cuentaEnlace').onclick = e => pedirCorreo(e.currentTarget, 'enlace');
+  $('cuentaCambiar').onclick = () => irAPaso(modo === 'entrar' ? 'crear' : 'entrar');
+  $('cuentaOlvido').onclick = () => irAPaso('clave');
+  $('cuentaEnlace').onclick = () => irAPaso('enlace');
+  $('cuentaReenviar').onclick = e => pedirCorreo(e.currentTarget, enviado.tipo, enviado.correo);
+  // El aviso está arriba: si la ventana es larga y se había bajado, se sube para que siempre se vea.
+  new MutationObserver(() => { if ($('cuentaNota').textContent) d.scrollTop = 0; }).observe($('cuentaNota'), { childList: true, characterData: true, subtree: true });
   $('cuentaGoogle').onclick = entrarConGoogle;
   $('cuentaClaveForm').onsubmit = e => { e.preventDefault(); guardarClave(); };
   $('cuentaAceptar').onclick = aceptarTerminos;
