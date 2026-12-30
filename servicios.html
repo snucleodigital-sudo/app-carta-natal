@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Te quedaste con dudas? · Núcleo Astrológico</title>
+<meta name="theme-color" content="#120A09">
+<link rel="icon" href="icons/favicon-v2.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fuentes.css">
+<link rel="stylesheet" href="tema.v50.css">
+<style>
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-text);line-height:1.5}
+main{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 64px}
+.volver{display:inline-flex;align-items:center;min-height:44px;color:var(--dorado)}
+h1{font:400 clamp(36px,10vw,50px)/1.05 var(--f-display);margin:18px 0 12px}
+.intro{margin:0 0 26px;color:var(--muted);max-width:50ch}
+</style>
+</head>
+<body><main>
+<a class="volver" href="./">‹ Volver a la app</a>
+<h1>¿Te quedaste <span class="script">con dudas?</span></h1>
+<p class="intro">Aquí te responde una persona. Son servicios aparte de la app y de la versión Pro.</p>
+<ul id="lista"></ul>
+<noscript>Escríbenos a hola@nucleodigital.studio.</noscript>
+</main>
+<script src="lib/supabase/supabase.js"></script>
+<script type="module">
+import { CUENTAS } from './cuenta.v75.js';
+import { iniciarServicios } from './servicios.v76.js';
+const sb = window.supabase.createClient(CUENTAS.url, CUENTAS.clave, { auth: { persistSession: true } });
+// La carta de esta visita o, si no hay, la última que abrió de «Mis cartas» (las guarda index.html), para no volver a escribir los datos
+let carta = null;
+try {
+  const de = k => JSON.parse(localStorage.getItem(k));
+  const p = JSON.parse(sessionStorage.getItem('nucleo.cartaActual')) || de('nucleo.perfiles')?.find(q => q.id === de('nucleo.ultimaCarta'));
+  if (p && !p.ejemplo) {
+    let pais = ''; try { pais = new Intl.DisplayNames(['es'], { type: 'region' }).of(p.lugar.cc); } catch { /* sin país */ }
+    carta = { ...p, lugar: [p.lugar?.name, pais].filter(Boolean).join(', ') };
+  }
+} catch { /* sin carta: se escriben */ }
+iniciarServicios({ lista: document.getElementById('lista'), sb, carta });
+</script>
+</body>
+</html>
