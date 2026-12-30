@@ -68,7 +68,7 @@ select option{color:#120A09}
 </main>
 <script src="lib/supabase/supabase.js"></script>
 <script type="module">
-import { CUENTAS } from './cuenta.v51.js';
+import { CUENTAS } from './cuenta.v75.js';
 const $ = id => document.getElementById(id);
 const sb = window.supabase.createClient(CUENTAS.url, CUENTAS.clave, { auth: { persistSession: true } });
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };

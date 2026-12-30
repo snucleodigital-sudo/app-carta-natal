@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Núcleo Carta Natal</title>
 <meta name="description" content="Tu carta natal, bella y sencilla. Núcleo Astrológico.">
+<!-- Vista previa al compartir el enlace (WhatsApp, Facebook, iMessage, X…) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Núcleo Astrológico">
+<meta property="og:locale" content="es_MX">
+<meta property="og:url" content="https://cielo.nucleodigital.studio/">
+<meta property="og:title" content="Tu carta natal · Núcleo Astrológico">
+<meta property="og:description" content="Descubre tu carta natal, el clima del cielo de hoy, tarot y numerología.">
+<meta property="og:image" content="https://cielo.nucleodigital.studio/icons/compartir-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tu carta natal, bella y sencilla. cielo.nucleodigital.studio">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#120A09" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120A09" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -252,27 +265,10 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
 .sheet .soon{font-size:13px;color:var(--muted)}
 .loading{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:no-preference){ .wheel-card svg .pl{transition:opacity .4s} }
-/* Ventana de cuenta y Pro */
-dialog.cuenta{width:min(420px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;padding:22px 22px 18px;background:var(--surface);color:var(--fg)}
-dialog.cuenta::backdrop{background:rgba(10,5,4,.7)}
-dialog.cuenta h2{margin:0 0 10px;font-family:var(--f-display);font-weight:400;font-size:28px}
-dialog.cuenta label{display:block;font-size:13px;margin:12px 0 4px}
-dialog.cuenta input{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--fg);font:inherit}
-dialog.cuenta .btn{margin-top:12px;width:100%}
-dialog.cuenta .btn-ghost{margin-top:10px}
-.cuenta-planes{display:grid;gap:8px}
-dialog.cuenta .cuenta-acepto{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin:12px 0 4px;line-height:1.4}
-dialog.cuenta .cuenta-acepto input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--dorado)}
-dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .leer-mas{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;width:100%;margin:4px 0 14px;padding:12px 14px;min-height:48px;border:1px dashed var(--dorado);border-radius:8px;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .leer-mas small{flex-basis:100%;margin-left:20px;font-weight:400;color:var(--muted);font-size:12px}
 .leer-mas:hover{background:rgba(184,151,90,.08)}
 .recorte{-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent);max-height:16em;overflow:hidden}
-.cuenta-yo{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
-.cuenta-foto{width:64px;height:64px;border-radius:50%;flex:none;background:var(--bg) center/cover no-repeat;border:1px solid var(--dorado);display:grid;place-items:center;font-family:var(--f-display);font-size:26px;color:var(--accent);overflow:hidden;cursor:pointer;padding:0}
-.cuenta-foto img{width:100%;height:100%;object-fit:cover}
-.cuenta-btnfoto{position:relative}
-.cuenta-btnfoto img{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin:-4px 6px -4px -4px}
 /* Candado: marca lo que es de la versión Pro */
 .bloq{position:relative}
 .bloq::after{content:"";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--dorado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23120A09' d='M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.5 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E") center/10px no-repeat;pointer-events:none}
@@ -281,9 +277,6 @@ dialog.cuenta .cuenta-acepto a{color:var(--accent)}
 .con-sesion .ya-pro{display:none}
 .aviso-pro{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .aviso-pro .btn-ghost{padding:6px 12px}
-.cuenta-planes .btn,.cuenta-planes .btn-ghost{width:100%;min-height:44px;margin:0}
-.cuenta-cerrar{position:absolute;top:10px;right:10px;margin:0}
-.cuenta-cerrar .x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
 .rsrow.con-k .rgo.rleer{font:600 14px/1 var(--f-text);text-decoration:underline;text-underline-offset:3px}
 /* Comienzo, momento exacto y fin de un encuentro o de un retrógrado */
 .fechas{border:1px solid var(--line);border-radius:4px;padding:14px 14px 12px;display:grid;gap:12px}
@@ -484,10 +477,10 @@ import { botonCompartir } from './compartir.v48.js';
 import { pasoActual, proceso, retrogrado } from './procesos.v69.js';
 import { enTuCarta, esLunacion, RUTA_EN } from './encarta.v72.js';
 import { iniciarPaginas } from './paginas.v54.js';
-import { iniciarCartaDia } from './cartadia.v71.js';
-import { sesion, CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v51.js';
+import { iniciarCartaDia } from './cartadia.v75.js';
+import { sesion, CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v75.js';
 import { fechaEnPartes } from './fecha.v46.js';
-import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v51.js';
+import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v75.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4

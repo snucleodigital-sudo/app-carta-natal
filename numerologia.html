@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora numerológica · Núcleo Astrológico</title>
 <meta name="description" content="Calculadora numerológica: sistema pitagórico o caldeo. Núcleo Astrológico.">
+<!-- Vista previa al compartir el enlace (WhatsApp, Facebook, iMessage, X…) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Núcleo Astrológico">
+<meta property="og:locale" content="es_MX">
+<meta property="og:url" content="https://cielo.nucleodigital.studio/numerologia.html">
+<meta property="og:title" content="Calculadora numerológica · Núcleo Astrológico">
+<meta property="og:description" content="Calcula tus números con el sistema pitagórico o caldeo.">
+<meta property="og:image" content="https://cielo.nucleodigital.studio/icons/compartir-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tu carta natal, bella y sencilla. cielo.nucleodigital.studio">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#120A09" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120A09" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -235,7 +248,7 @@ fetch('./data/numerologia.json').then(r => r.ok ? r.json() : null).then(async d 
   TEXTOS = d.temas; todo();
   if (!Object.values(TEXTOS).some(t => t.p)) return;
   /* Textos extendidos: solo para quien es Pro; son los mismos que guarda la página principal */
-  const m = await import('./cuenta.v51.js'); esPro = m.planInicial() === 'pro';
+  const m = await import('./cuenta.v75.js'); esPro = m.planInicial() === 'pro';
   if (esPro) m.cargarTextosPro(t => { TEXTOS_PRO = t; });
 }).catch(() => {});
 
@@ -497,8 +510,8 @@ iniciarPaginas({ numerologia() {} });
 /* ===== «Pregúntale a tus números» (asistente de IA, Pro) =====
    El mismo asistente de la carta natal, con los números de la persona y los textos de /numerologia/.
    Al servidor solo van los números y sus temas: ni el nombre ni la fecha de nacimiento. */
-const { iniciarCuentas } = await import('./cuenta.v51.js');
-const { iniciarAsistente, pintarAsistente, asistenteVisible } = await import('./asistente.v51.js');
+const { iniciarCuentas } = await import('./cuenta.v75.js');
+const { iniciarAsistente, pintarAsistente, asistenteVisible } = await import('./asistente.v75.js');
 const ORDEN = [['camino-de-vida', 'camino'], ['actitud', 'actitud'], ['generacion', 'generacion'], ['don', 'don'],
   ['expresion', 'expresion'], ['alma', 'alma'], ['personalidad', 'personalidad'], ['madurez', 'madurez']];
 function fichaNumeros() {
