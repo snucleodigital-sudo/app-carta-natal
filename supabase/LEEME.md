@@ -68,3 +68,10 @@ No lleva SQL. Los cuatro caminos usan la misma cuenta si el correo es el mismo (
   El Client Secret lo pega la dueña; nunca va en el código ni en el chat.
 - **Enlace por correo:** queda como respaldo y ya no crea cuentas nuevas (`shouldCreateUser: false`).
 - «Cerrar sesión» sale solo de ese dispositivo (`scope: 'local'`). Antes cerraba todos.
+
+## Resumen del día (SQL 030 + función `resumen-dia`, v78)
+Un texto por fecha, igual para todos, arriba de «La Luna de hoy». Lo escribe el servidor la primera vez que alguien abre
+la app ese día, con los textos de `textos_pro`, y queda en la tabla `resumen_dia`. No gasta preguntas ni usa datos personales.
+Orden para publicar: 1) SQL 030, 2) función `resumen-dia` (`index.ts` y `cielo.ts`, «Verify JWT» desactivado), 3) paquete v78.
+- Ajuste `resumen_dia`: 'prueba' = solo administradores · 'si' = todos · 'no' = apagado.
+- Para reescribir el de un día: `delete from public.resumen_dia where fecha = 'AAAA-MM-DD';`

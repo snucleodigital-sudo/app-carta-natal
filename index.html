@@ -326,6 +326,15 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
 .fechas li[aria-current]{font-weight:700}.fechas li[aria-current] small{font-weight:400}
 </style>
 <link rel="stylesheet" href="tema.v50.css">
+<style>/* Resumen del día (resumendia.v78.js) */
+.rd{margin:8px 0 6px;padding:20px 20px 14px;border-radius:8px;background:#F9F7EF;color:#2A201C}
+.rd p{margin:10px 0 0;font:400 16px/1.55 var(--f-text)}
+.rd .rd-t{margin:0;font:400 27px/1.12 var(--f-display);color:#2A201C;text-wrap:balance}
+.rd .rd-c{margin-top:14px;padding:10px 14px;border-left:3px solid #F2C97E;background:#F1E4C8;border-radius:0 4px 4px 0}
+.rd-c span{display:block;font:700 13px/1.4 var(--f-text);color:#8C5A2C}
+.rd .rd-pie{margin-top:4px;font-size:13px;line-height:1.4;color:#6E6158}
+.rd.rd-espera{padding:16px 20px;font:400 16px/1.5 var(--f-text);color:#6E6158}
+</style>
 <link rel="stylesheet" href="paginas.v71.css">
 </head>
 <body>
@@ -478,6 +487,7 @@ import * as Tarjeta from './tarjeta.v40.js';
 import { botonCompartir } from './compartir.v48.js';
 import { pasoActual, proceso, retrogrado } from './procesos.v69.js';
 import { enTuCarta, esLunacion, RUTA_EN } from './encarta.v72.js';
+import { resumenDelDia } from './resumendia.v78.js';
 import { iniciarPaginas } from './paginas.v54.js';
 import { iniciarCartaDia } from './cartadia.v75.js';
 import { sesion, CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v75.js';
@@ -1056,6 +1066,8 @@ function pintarClima(c){
     const w=document.createElement('div');w.className='rscomp';const b=document.createElement('button');b.type='button';b.className='rs-share';b.setAttribute('aria-label',`Compartir: ${/^en /.test(v)?titulo:v}, ${det}`);
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg>';b.onclick=()=>compartirEvento(c,{v,ruta,t});w.append(r,b);box.appendChild(w)};
   const nada=t=>{const p=document.createElement('p');p.className='hint';p.style.margin='10px 2px';p.textContent=t;box.appendChild(p)};
+  // 0. Resumen del día (solo hoy): el mismo texto para todos, escrito una vez al día en el servidor
+  if(c.dias===0)box.appendChild(resumenDelDia(isoDe(c.local),(ruta,titulo)=>leerTema(ruta,titulo,'Clima colectivo')));
   // 1. La Luna de hoy
   sec('La Luna de hoy');
   const luna=c.planetas[1],sgL=signOf(luna.lon);
