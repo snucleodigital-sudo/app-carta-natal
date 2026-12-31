@@ -20,6 +20,10 @@ const PRECIO: Record<string, [number, number]> = {
   "claude-sonnet-5-5": [2, 10], "claude-sonnet-5": [2, 10], "claude-haiku-5-5": [0.10, 0.50],
 };
 const MAX_TEMAS = 7;
+// En el Clima, los encuentros entre planetas de ese día van siempre (además de los que elija el modelo pequeño),
+// del más exacto al menos: antes podía dejarlos fuera y el asistente decía que no tenía cómo describirlos.
+const MAX_ENCUENTROS = 5;
+const ENCUENTRO_CIELO = /^\/clima\/[a-z-]+-(conjuncion|sextil|cuadratura|trigono|quincuncio|oposicion)-[a-z-]+$/;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -46,6 +50,7 @@ Reglas:
 - Usa SOLO lo que dicen los textos de la enciclopedia Núcleo que vienen en <temas>. No añadas significados astrológicos propios ni de otras fuentes. Los datos de <carta> sirven para ubicar (qué planeta está en qué signo y casa), no para interpretar por tu cuenta.
 - La enciclopedia lee cada posición como una escena: el Personaje (planeta), la Energía (signo, el cómo) y el Escenario (casa, el dónde); los aspectos son encuentros entre escenas. Habla así: «tu Venus en Tauro en la casa 7».
 - Si los textos no alcanzan para responder, dilo con amabilidad y propone algo que sí puedas responder. Si en <sin_texto> aparece un tema que haría falta, explica que esa parte de la enciclopedia aún se está escribiendo.
+- Los temas de <otros_temas> SÍ tienen texto en la enciclopedia, pero no se adjuntaron para esta pregunta. Nunca digas que no puedes describirlos ni que la enciclopedia no los tiene: si no hacen falta, no los menciones; si vienen al caso, invita a preguntarte por ellos.
 - Español de México, de tú, cálido y claro, sin tecnicismos innecesarios. Respuesta breve: 2 o 3 párrafos cortos, unas 120 a 170 palabras. Puedes marcar con **negritas** las posiciones de la carta. Sin títulos ni listas.
 - Habla de tendencias y posibilidades, nunca de destino fijo ni predicciones de hechos concretos.
 - No des consejos médicos, legales ni financieros, ni hables de muerte o enfermedades: di que eso no le corresponde a la carta y sugiere a un profesional. Si la persona expresa que quiere hacerse daño o está en crisis, responde con cariño y recomiéndale llamar a la Línea de la Vida (800 911 2000, México, gratis y a cualquier hora).
@@ -62,8 +67,10 @@ const INSTRUCCIONES_CIELO = `Eres «Tu cielo», el asistente de la app Núcleo A
 
 Reglas:
 - Usa SOLO lo que dicen los textos de la enciclopedia Núcleo que vienen en <temas>. No añadas significados astrológicos propios ni de otras fuentes. Los datos de <cielo> sirven para ubicar (qué planeta está dónde ese día y qué pasa), no para interpretar por tu cuenta.
+- Si preguntan cómo viene el día o por su ambiente en general, incluye el encuentro entre planetas más exacto de hoy (el de menor orbe) junto con la Luna, y otro más si aporta. No hace falta nombrarlos todos.
 - Es el ambiente colectivo del día, no una lectura de la carta natal de la persona. Si pregunta cómo le afecta a ella en particular, explica con amabilidad que aquí hablas del clima del día y que para lo personal puede preguntarle a su carta natal (pestaña «Pregúntale» de su carta).
 - Si los textos no alcanzan para responder, dilo con amabilidad y propone algo que sí puedas responder. Si en <sin_texto> aparece un tema que haría falta, explica que esa parte de la enciclopedia aún se está escribiendo.
+- Los temas de <otros_temas> SÍ tienen texto en la enciclopedia, pero no se adjuntaron para esta pregunta. Nunca digas que no puedes describirlos ni que la enciclopedia no los tiene: si no hacen falta, no los menciones; si vienen al caso, invita a preguntarte por ellos.
 - Español de México, de tú, cálido y claro, sin tecnicismos innecesarios. Respuesta breve: 2 o 3 párrafos cortos, unas 120 a 170 palabras. Puedes marcar con **negritas** lo que pasa en el cielo (p. ej. **Luna en Aries**). Sin títulos ni listas.
 - Habla de tendencias y climas, nunca de destino fijo ni predicciones de hechos concretos.
 - No des consejos médicos, legales ni financieros, ni hables de muerte o enfermedades: di que eso no le corresponde a la astrología y sugiere a un profesional. Si la persona expresa que quiere hacerse daño o está en crisis, responde con cariño y recomiéndale llamar a la Línea de la Vida (800 911 2000, México, gratis y a cualquier hora).
@@ -82,6 +89,7 @@ Reglas:
 - Usa SOLO lo que dicen los textos de Núcleo que vienen en <temas>. No añadas significados numerológicos propios ni de otras fuentes. Los datos de <numeros> sirven para ubicar (qué número tiene en cada lugar), no para interpretar por tu cuenta.
 - Cada lugar es una parte de la persona y cada número es la energía con que la vive: habla así, «tu Camino de vida 7», «tu Alma 3».
 - Si los textos no alcanzan para responder, dilo con amabilidad y propone algo que sí puedas responder. Si en <sin_texto> aparece un tema que haría falta, explica que esa parte aún se está escribiendo.
+- Los temas de <otros_temas> SÍ tienen texto, pero no se adjuntaron para esta pregunta. Nunca digas que no puedes describirlos ni que no hay texto: si no hacen falta, no los menciones; si vienen al caso, invita a preguntarte por ellos.
 - Español de México, de tú, cálido y claro. Respuesta breve: 2 o 3 párrafos cortos, unas 120 a 170 palabras. Puedes marcar con **negritas** los números (p. ej. **Camino de vida 7**). Sin títulos ni listas.
 - Habla de tendencias y posibilidades, nunca de destino fijo ni predicciones de hechos concretos.
 - No des consejos médicos, legales ni financieros, ni hables de muerte o enfermedades: di que eso no les corresponde a los números y sugiere a un profesional. Si la persona expresa que quiere hacerse daño o está en crisis, responde con cariño y recomiéndale llamar a la Línea de la Vida (800 911 2000, México, gratis y a cualquier hora).
@@ -190,17 +198,23 @@ Deno.serve(async (req) => {
   // Si no eligió nada, las escenas principales (las primeras de la lista: Sol, Luna, Ascendente…).
   if (!elegidos.length) elegidos = disponibles.slice(0, 5);
 
+  if (esCielo) {
+    const ya = new Set(elegidos.map((t) => t.ruta));
+    elegidos.push(...disponibles.filter((t) => ENCUENTRO_CIELO.test(t.ruta)).slice(0, MAX_ENCUENTROS).filter((t) => !ya.has(t.ruta)));
+  }
   const { data: textos } = await db.from("textos_pro").select("ruta,texto").in("ruta", elegidos.map((t) => t.ruta));
   const porRuta = new Map((textos ?? []).map((r) => [r.ruta, typeof r.texto === "string" ? r.texto : JSON.stringify(r.texto)]));
   const bloques = elegidos.filter((t) => porRuta.has(t.ruta))
     .map((t) => `<tema ruta="${t.ruta}" titulo="${t.titulo}">\n${porRuta.get(t.ruta)}\n</tema>`).join("\n\n");
+
+  const otros = disponibles.filter((t) => !porRuta.has(t.ruta));
 
   // 4. Redactar la respuesta.
   const mensajes: Anthropic.Beta.BetaMessageParam[] = [];
   for (const h of historial) { mensajes.push({ role: "user", content: h.p }, { role: "assistant", content: h.r }); }
   mensajes.push({ role: "user", content:
     (tipo === "numerologia" ? `<numeros>\n${datos.join("\n")}\n</numeros>` : esCielo ? `<cielo>\n${datos.join("\n")}\n</cielo>` : `<carta>\n${nombre ? `Nombre: ${nombre}\n` : ""}${datos.join("\n")}\n</carta>`) + `\n\n<temas>\n${bloques || "(ninguno)"}\n</temas>\n\n` +
-    `<sin_texto>\n${sinTexto.slice(0, 40).map((t) => t.titulo).join("\n") || "(ninguno)"}\n</sin_texto>\n\nPregunta: ${pregunta}` });
+    `<sin_texto>\n${sinTexto.slice(0, 40).map((t) => t.titulo).join("\n") || "(ninguno)"}\n</sin_texto>\n\n<otros_temas>\n${otros.map((t) => t.titulo).join("\n") || "(ninguno)"}\n</otros_temas>\n\nPregunta: ${pregunta}` });
   let salida: { respuesta?: string; fuentes?: string[]; sugerencias?: string[] } = {};
   let modeloUsado = MODELO;
   try {
@@ -245,7 +259,7 @@ Deno.serve(async (req) => {
   if (eUso) console.error("anotar uso", eUso);
 
   const titulos = new Map(temas.map((t) => [t.ruta, t.titulo]));
-  const fuentes = (Array.isArray(salida.fuentes) ? salida.fuentes : []).filter((r) => porRuta.has(r)).slice(0, 4)
+  const fuentes = (Array.isArray(salida.fuentes) ? salida.fuentes : []).filter((r) => porRuta.has(r)).slice(0, 6)
     .map((r) => ({ ruta: r, titulo: titulos.get(r) ?? r }));
   const sugerencias = (Array.isArray(salida.sugerencias) ? salida.sugerencias : []).map((s) => limpiar(s, 60)).filter(Boolean).slice(0, 2);
   return json({ respuesta, fuentes, sugerencias, restantes: Math.max(0, cupo.restantes - 1), limite: cupo.limite });
