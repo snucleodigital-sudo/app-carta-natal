@@ -333,6 +333,7 @@ ul.vin li.tuyo{list-style:none;background:color-mix(in srgb,var(--dorado) 13%,tr
 .rd .rd-c{margin-top:14px;padding:10px 14px;border-left:3px solid #F2C97E;background:#F1E4C8;border-radius:0 4px 4px 0}
 .rd-c span{display:block;font:700 13px/1.4 var(--f-text);color:#8C5A2C}
 .rd .rd-pie{margin-top:4px;font-size:13px;line-height:1.4;color:#6E6158}
+.ia-cta.en-clima{margin:14px 0 0}
 .rd.rd-espera{padding:16px 20px;font:400 16px/1.5 var(--f-text);color:#6E6158}
 </style>
 <link rel="stylesheet" href="paginas.v71.css">
@@ -697,7 +698,7 @@ function pintar(c){
   $('plist').replaceChildren(...nodos);
   if(c.tipo==='cielo')$('triad').querySelectorAll('.tri').forEach((d,i)=>{const pl=i===1?c.planetas[1]:i===0?c.planetas[0]:null;if(d.tagName==='BUTTON'&&!(pl&&rutaCielo(c,pl))){d.disabled=true;d.style.cursor='default'}});
   $('tab-rs').textContent=c.tipo==='cielo'?'Clima de hoy':'Resumen';
-  pintarEnergias(c);if(c.tipo==='cielo')pintarClima(c);else pintarResumen(c);
+  pintarEnergias(c);if(c.tipo==='cielo')pintarClima(c);else{iaCta.classList.remove('en-clima');document.querySelector('#result .tabs').before(iaCta);pintarResumen(c)}
   // «Pregúntale»: en la carta natal y en el Clima astrológico (después de pintarClima, que guarda las filas del día)
   $('tab-ia').hidden=!(iaVisible&&(c.tipo==='natal'||c.tipo==='cielo'));$('iaCtaSub').textContent=c.tipo==='cielo'?'Pregunta por el clima astrológico de este día':'Resuelve tus dudas sobre tu carta';
   if($('tab-ia').hidden&&!$('pan-ia').hidden)tab('tab-rs');else if(!$('pan-ia').hidden)pintarAsistente();
@@ -1043,6 +1044,7 @@ function pintarEnTu(ruta){
   if(pros.length){const d=el('details'),b=el('div','lectura');d.append(el('summary','','Cómo vivirlo'),b);for(const [t,tx] of pros){if(t)b.append(el('h5','',t));b.append(nodoPro(tx,false,null))}box.append(d)}
   else if(hayPro&&!esPro()){const d=el('div');ponerLeerMasPro(d);box.append(d)}
 }
+const iaCta=$('iaCta');   // cambia de lugar: en Hoy va dentro de la lista, que se vacía al repintar
 let climaFilas=[];   // filas del último «Clima de hoy» pintado (las usa el asistente)
 // Tarjeta «¿Ya viste lo que viene?» de un evento: su día, qué pasa y la frase corta de la enciclopedia
 function compartirEvento(c,{v,ruta,t}){const ms=jdToMs(t),off=c.lugar?offsetSec(c.lugar.tz,ms):-new Date(ms).getTimezoneOffset()*60;
@@ -1068,6 +1070,8 @@ function pintarClima(c){
   const nada=t=>{const p=document.createElement('p');p.className='hint';p.style.margin='10px 2px';p.textContent=t;box.appendChild(p)};
   // 0. Resumen del día (solo hoy): el mismo texto para todos, escrito una vez al día en el servidor
   if(c.dias===0)box.appendChild(resumenDelDia(isoDe(c.local),(ruta,titulo)=>leerTema(ruta,titulo,'Clima colectivo')));
+  // Debajo, la entrada del asistente (si se ve); en la carta natal va sobre las pestañas
+  iaCta.classList.add('en-clima');box.appendChild(iaCta);
   // 1. La Luna de hoy
   sec('La Luna de hoy');
   const luna=c.planetas[1],sgL=signOf(luna.lon);
