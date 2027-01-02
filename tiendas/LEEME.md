@@ -16,10 +16,18 @@ archivo `carta-natal-prueba-apk`). Se instala en el teléfono permitiendo «orí
 
 En local (requiere Node 24, JDK 21 y Android SDK): `npm ci && npm run android:apk`.
 
+## Hecho para tiendas (rama claude/project-thread-bdrcoh, sin publicar)
+
+- «Borrar mi cuenta» en Mi cuenta (también sirve en la web). Necesita desplegar la función `supabase/functions/borrar-cuenta`
+  (cancela Mercado Pago, borra la foto y el usuario; las tablas se borran en cascada). **Aún no desplegada.**
+- `EN_TIENDA` en `cuenta.v75.js`: dentro de la app de tienda se ocultan (clase `no-tienda`) el pago con Mercado Pago, cupones,
+  suscripción de MP, «Continuar con Google» y el enlace a servicios aparte. Se muestra un aviso `solo-tienda`.
+- Al llevar estos cambios a cielo hay que renombrar `cuenta.v75.js` (y sus importaciones y `sw.js`) a la versión nueva.
+
 ## Pendiente antes de enviar a las tiendas
 
-1. Borrar la cuenta desde la app (lo piden las dos tiendas).
-2. Entrar con código de 6 cifras: el enlace del correo abre el navegador, no la app.
-3. Ocultar el pago con Mercado Pago dentro de la app y usar el cobro de Google / Apple (RevenueCat).
-4. Cuenta de prueba para los revisores, aviso diario opcional, compartir la carta como imagen.
-5. iPhone: armar en la nube (Codemagic) con la cuenta de Apple Developer.
+1. Cobro de Google / Apple con RevenueCat (decidido el 2-ene-2027).
+2. Cuenta de prueba para los revisores.
+3. Toques nativos: aviso diario opcional, compartir con el menú del teléfono, vibración.
+4. iPhone: armar en la nube (Codemagic) con la cuenta de Apple Developer.
+5. Ficha de cada tienda (capturas, textos, privacidad).

@@ -12,6 +12,20 @@ export const CUENTAS = {
   precios: { mensual: 79, anual: 599 },                     // MXN; los que se cobran de verdad están en el servidor
 };
 
+/* Dentro de la app de Google Play o App Store (Capacitor) no se puede cobrar con Mercado Pago ni mandar a pagar
+   a la web: se ocultan el pago, los cupones, la suscripción de Mercado Pago y los servicios aparte, y también
+   «Continuar con Google» (Google no deja entrar desde una app envuelta; en iPhone exigiría «Iniciar sesión con Apple»).
+   Lo oculto se marca con la clase «no-tienda»; la regla está en estiloTienda(). */
+export const EN_TIENDA = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+function estiloTienda() {
+  if (!EN_TIENDA) return;
+  document.documentElement.classList.add('en-tienda');
+  const st = document.createElement('style');
+  st.textContent = '.en-tienda .no-tienda{display:none!important}html:not(.en-tienda) .solo-tienda{display:none!important}';
+  document.head.appendChild(st);
+}
+estiloTienda();
+
 const K_PLAN = 'nucleo.plan', K_PERF = 'nucleo.perfiles', K_PERSONA = 'nucleo.persona';
 const leer = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -327,6 +341,24 @@ export async function cargarTextosPro(alLlegar) {
     await c.put(clave, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'x-fecha': String(Date.now()) } }));
   } catch { /* sin espacio: se vuelve a pedir la próxima vez */ }
 }
+/** «Borrar mi cuenta»: lo hace el servidor (función borrar-cuenta); aquí se limpia el dispositivo. */
+async function borrarCuenta() {
+  const $ = id => document.getElementById(id), nota = $('cuentaNota'), btn = $('cuentaBorrarSi');
+  if ($('cuentaBorrarTexto').value.trim().toUpperCase() !== 'BORRAR') { nota.textContent = 'Escribe BORRAR para confirmar.'; $('cuentaBorrarTexto').focus(); return; }
+  btn.disabled = true; nota.textContent = 'Borrando tu cuenta…'; nota.scrollIntoView({ block: 'nearest' });
+  const { data, error } = await sb.functions.invoke('borrar-cuenta', { body: {} });
+  if (error || !data?.ok) {
+    let msj = 'No se pudo borrar la cuenta. Inténtalo de nuevo.';
+    try { const j = await error?.context?.json(); if (j?.error) msj = j.error; } catch { /* sigue */ }
+    nota.textContent = msj; btn.disabled = false; return;
+  }
+  await borrarTextosPro();
+  await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  [K_PLAN, K_PERSONA, K_PERF].forEach(k => { try { localStorage.removeItem(k); } catch { /* nada */ } });
+  alert('Tu cuenta se borró. Gracias por haber usado Núcleo Astrológico.');
+  location.reload();
+}
+
 async function borrarTextosPro() { try { await caches.delete(CACHE_PRO); } catch { /* nada */ } }
 
 /* ---------- Entrar: contraseña, Google o enlace por correo ----------
@@ -549,7 +581,7 @@ function crearVentana() {
     <p class="cta-nota" id="cuentaNota" role="status"></p>
     <div id="cuentaFuera">
       <p class="hint" id="cuentaIntro"></p>
-      <div id="cuentaGoogleCaja"><div id="cuentaConGoogle" hidden>
+      <div id="cuentaGoogleCaja" class="no-tienda"><div id="cuentaConGoogle" hidden>
         <button type="button" class="cta-google" id="cuentaGoogle">${LOGO_GOOGLE}<span>Continuar con Google</span></button>
         <p class="cta-o">o con tu correo</p>
       </div></div>
@@ -594,7 +626,8 @@ function crearVentana() {
         <p class="hint">Gracias por probar Núcleo Astrológico. Si quieres seguir con todo abierto, puedes contratar Pro. Si no, sigues usando la versión gratuita sin perder tus cartas.</p>
         <button class="btn-ghost" id="cuentaSeguirGratis" type="button">Seguir en la versión gratuita</button>
       </div>
-      <div id="cuentaPro">
+      <p class="hint solo-tienda">La versión Pro llegará pronto a esta app. Si ya eres Pro, entra con tu cuenta y la tendrás aquí también.</p>
+      <div id="cuentaPro" class="no-tienda">
         <p class="hint">Pro: cartas ilimitadas, textos extendidos de la enciclopedia y el clima de cualquier día.</p>
         <div class="cuenta-planes">
           <button class="btn" type="button" data-plan="mensual"></button>
@@ -602,20 +635,20 @@ function crearVentana() {
         </div>
         <p class="hint">Pago seguro con tarjeta a través de Mercado Pago. Puedes cancelar cuando quieras desde aquí.</p>
       </div>
-      <details id="cuentaCupon">
+      <details id="cuentaCupon" class="no-tienda">
         <summary>¿Tienes un cupón?</summary>
         <label for="cuentaCuponCodigo">Código del cupón</label>
         <input id="cuentaCuponCodigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
         <button class="btn-ghost" id="cuentaCuponUsar" type="button">Usar cupón</button>
       </details>
-      <div id="cuentaPago" hidden>
+      <div id="cuentaPago" class="no-tienda" hidden>
         <p style="margin:12px 0 4px"><b id="cuentaPagoTit"></b></p>
         <label class="cuenta-acepto"><input type="checkbox" id="cuentaAcepto2"> <span>Acepto el <a href="./privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y los <a href="./terminos.html" target="_blank" rel="noopener">términos</a>.</span></label>
         <div id="cuentaTarjeta"></div>
         <p class="hint">Los datos de tu tarjeta van directo a Mercado Pago; la app no los ve ni los guarda. Se cobra hoy y luego cada periodo hasta que canceles.<span id="cuentaPagoCupon" hidden> El precio con descuento se mantiene mientras siga activa tu suscripción.</span></p>
         <button class="btn-ghost" id="cuentaPagoVolver" type="button">Volver</button>
       </div>
-      <div id="cuentaSus" hidden>
+      <div id="cuentaSus" class="no-tienda" hidden>
         <p class="hint" id="cuentaSusTxt"></p>
         <button class="btn-ghost" id="cuentaCancelar" type="button">Cancelar suscripción</button>
       </div>
@@ -630,6 +663,13 @@ function crearVentana() {
         </form>
       </details>
       <button class="btn-ghost" id="cuentaSalir" type="button">Cerrar sesión</button>
+      <details id="cuentaBorrar">
+        <summary>Borrar mi cuenta</summary>
+        <p class="hint">Se borran para siempre tus cartas guardadas, tu diario, tu foto y tu suscripción (si tienes una activa, se cancela y ya no se cobra). No se puede deshacer.</p>
+        <label for="cuentaBorrarTexto">Para confirmar, escribe BORRAR</label>
+        <input id="cuentaBorrarTexto" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
+        <button class="btn-ghost" id="cuentaBorrarSi" type="button">Borrar mi cuenta para siempre</button>
+      </details>
     </div>`;
   document.body.appendChild(d);
   const $ = id => document.getElementById(id);
@@ -665,6 +705,7 @@ function crearVentana() {
   $('cuentaSeguirGratis').onclick = () => { $('cuentaFin').hidden = true; d.close(); };
   $('cuentaPagoVolver').onclick = () => { $('cuentaNota').textContent = ''; cerrarPago(); };
   $('cuentaCancelar').onclick = cancelarSuscripcion;
+  $('cuentaBorrarSi').onclick = borrarCuenta;
   d.addEventListener('close', () => { cerrarPago(); cancelarPendiente = false; if (usuario) escribir(K_CUPON, '');
     marcarClave(false); if (usuario) pintarVentana();
     if (faltaAceptar()) sb.auth.signOut({ scope: 'local' }); });
