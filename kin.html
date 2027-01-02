@@ -110,6 +110,11 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 .kcruz .sello{width:58px;height:58px;display:block;margin:0 auto 6px}.kcruz .centro .sello{width:70px;height:70px}
 .kcruz .guia{grid-column:2}.kcruz .apoyo{grid-column:3;grid-row:2}.kcruz .reto{grid-column:1;grid-row:2}.kcruz .centro{grid-column:2;grid-row:2}.kcruz .oculto{grid-column:2;grid-row:3}
 .kquien{max-width:32em;margin:14px auto 0;min-height:5em}.kquien b{display:block;font:400 23px/1.2 var(--f-display)}
+.kcomo{max-width:440px;margin:6px auto 0}.kcomo summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:4px;list-style:none}.kcomo summary::-webkit-details-marker{display:none}
+.kcomo svg{display:block;width:100%;height:auto;margin:6px 0 10px}.kcomo svg text{font:700 13px var(--f-text);fill:#F6F1E7;text-anchor:middle}
+.kcomo .klejos{opacity:.28}.kcomo .kfin .piedra{stroke:var(--dorado);stroke-width:5}
+.kva,.kve{fill:none;stroke:var(--dorado);stroke-width:5;stroke-linecap:round;marker-end:url(#kflecha)}.kve{stroke-width:1.6;opacity:.45;stroke-dasharray:3 6;marker-end:none}#kflecha path{fill:var(--dorado)}
+.kcuenta{font:400 30px/1.15 var(--f-display);color:var(--accent);margin:0 0 6px}.kcomo p:last-child{margin:0 auto;max-width:32em}
 .konda{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));align-items:end;max-width:520px;margin:0 auto}
 .konda button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;border:0;background:none;padding:0 1px;min-height:96px;cursor:pointer;color:var(--muted);font:700 12px/1 var(--f-text)}
 .konda button i{width:100%;max-width:26px;border-radius:6px 6px 3px 3px;opacity:.5}.konda button:hover i{opacity:.8}
@@ -179,6 +184,7 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
   <p class="ksub">Toca cada sello para conocer su papel.</p>
   <div class="kcruz" id="cruz"></div>
   <div class="kquien" id="quien" aria-live="polite"></div>
+  <details class="kcomo" id="como"><summary>¿Cómo se llega a este sello?</summary><div id="comoFig"></div><p class="kcuenta" id="comoCuenta"></p><p id="comoTxt"></p></details>
 
   <h2 class="ksec" id="ondaTit"></h2>
   <p class="ksub" id="ondaSub"></p>
@@ -225,10 +231,26 @@ function pintar() {
   const c = { ...K.compania(k), centro: s }, q = c[papel];
   $('cruz').innerHTML = Object.keys(PAPELES).map(p => `<button type="button" class="${p}" data-p="${p}" aria-pressed="${p === papel}">${K.selloSvg(c[p])}${PAPELES[p][0] || 'Kin ' + k}</button>`).join('');
   $('quien').innerHTML = `<b>${K.nombreSello(q)}</b>${PAPELES[papel][deDia ? 2 : 1]} Sus palabras: ${T.sellos[q].claves.join(', ')}.`;
+  explicar(k, s, t, q);
   const ini = k - t + 1, so = K.selloDe(ini), de = `${K.esFem(so) ? 'de la' : 'del'} ${K.nombreSello(so)}`;
   $('ondaTit').textContent = `Onda ${de}`;
   $('ondaSub').textContent = `Un ciclo de 13 días que se abre con la energía ${de}. ${deDia ? 'Este es' : 'Naciste en'} el día ${t} de 13.`;
   $('onda').innerHTML = Array.from({ length: 13 }, (_, i) => `<button type="button" data-i="${i + 1}"${i + 1 === t ? ' aria-current="true"' : ''} aria-label="Día ${i + 1}: ${K.nombreSello(K.selloDe(ini + i))}"><i class="b${K.color(K.selloDe(ini + i))}" style="height:${24 + i * 4}px"></i>${i + 1}</button>`).join('');
+}
+/* La cuenta detrás de cada acompañante, en dibujo y en una frase */
+function explicar(k, s, t, q) {
+  const n = K.nombreSello, el = x => `${K.esFem(x) ? (x === 15 ? 'el' : 'la') : 'el'} ${n(x)}`, al = x => el(x).replace(/^el /, 'al ').replace(/^la /, 'a la ');
+  const PL = ['rojos', 'blancos', 'azules', 'amarillos'][K.color(s)], pasos = (t - 1) % 5;
+  const [cuenta, txt] = {
+    guia: [pasos ? `Tono ${t}: ${pasos} ${pasos === 1 ? 'paso' : 'pasos'} en la estrella` : `Tono ${t}: se queda en su punta`,
+      `El guía siempre es del mismo color. Los cinco sellos ${PL} forman una estrella y el tono dice cuántas puntas avanzar. El tono 1 no avanza, el 2 avanza una y el 5, cuatro; en el 6 y en el 11 la cuenta vuelve a empezar. ${pasos ? `Desde ${el(s)} se llega ${al(q)}.` : `Por eso ${el(s)} se guía por su propia energía.`}`],
+    apoyo: [s === 20 || q === 20 ? '0 + 19 = 19' : `${s} + ${q} = 19`, `Cada sello tiene un número, del 1 al 20. Los que se apoyan son las parejas que suman 19${s === 20 || q === 20 ? '; aquí el Sol, el 20, cuenta como 0' : ''}.`],
+    reto: ['Justo enfrente, a 10 lugares', `Es el sello opuesto en la rueda. Por eso te muestra el lado contrario.`],
+    oculto: [`${s} + ${q} = 21`, `Son las parejas que suman 21: el primer sello con el último, el segundo con el penúltimo, y así hasta encontrarse.`],
+    centro: [`Kin ${k}`, `Desde ${el(s)} salen los cuatro caminos. Toca cada sello de arriba para ver el suyo.`],
+  }[papel];
+  $('como').firstElementChild.textContent = papel === 'centro' ? '¿Cómo se llega a los cuatro?' : '¿Cómo se llega a este sello?';
+  $('comoFig').innerHTML = K.camino(k, papel); $('comoCuenta').textContent = cuenta; $('comoTxt').textContent = modo === 'dia' ? txt.replace('te muestra', 'muestra') : txt;
 }
 /* Avanza o retrocede n kines, sin contar los 29 de febrero */
 function saltar(n) { let f = fecha; const paso = Math.sign(n); for (let q = Math.abs(n); q;) { f = K.mas(f, paso); if (!K.esBisiesto(f)) q--; } ir(f); }

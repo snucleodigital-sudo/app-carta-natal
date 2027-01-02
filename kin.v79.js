@@ -105,3 +105,34 @@ export function crearRueda(caja) {
     n.textContent = kin; g.innerHTML = selloG(selloDe(kin)); svg.setAttribute('aria-label', `Rueda del kin ${kin}: sello ${nombreSello(selloDe(kin))} y tono ${tonoDe(kin)}, ${TONOS[tonoDe(kin) - 1]}`);
   };
 }
+
+/* ---------- Cómo se llega a cada acompañante ----------
+   Reto: el sello de enfrente (10 lugares). Apoyo: los dos números suman 19 (el Sol cuenta como 0). Tesoro oculto: suman 21.
+   Guía: los cinco sellos del mismo color forman una estrella; el tono 1 se queda en su punta y cada tono siguiente
+   avanza una (12 lugares en la rueda); después de cinco, vuelve a empezar. */
+export function camino(k, papel) {
+  const s = selloDe(k), t = tonoDe(k), R = 158, pos = n => pol(R, (n - s) * 18, C).split(' ').map(Number), c = compania(k);
+  // Entre sellos cercanos la línea se curva hacia el centro, para que se vea
+  const linea = (a, b, cls) => {
+    const [x1, y1] = pos(a), [x2, y2] = pos(b), cerca = cls === 'kva' && Math.hypot(x2 - x1, y2 - y1) < 150, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, q = cerca ? .55 : 0, cx = mx + (C - mx) * q, cy = my + (C - my) * q;
+    const borde = (x, y, r) => { const d = Math.hypot(cx - x, cy - y) || 1, m = Math.min(r, d * .6); return `${x + (cx - x) / d * m} ${y + (cy - y) / d * m}`; };
+    return `<path class="${cls}" d="M${borde(x1, y1, 30)}Q${cx} ${cy} ${borde(x2, y2, 32)}"/>`;
+  };
+  let h = '<defs><marker id="kflecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>';
+  const vivos = new Set([s]), pasos = (t - 1) % 5, estrella = [0, 1, 2, 3, 4, 5].map(i => S(s + 12 * i));
+  if (papel === 'guia') {
+    for (let i = 0; i < 5; i++) h += linea(estrella[i], estrella[i + 1], i < pasos ? 'kva' : 'kve');
+    estrella.forEach(n => vivos.add(n));
+  } else {
+    // Las demás parejas, tenues: se ve que todas siguen la misma regla
+    if (papel === 'apoyo' || papel === 'oculto') for (let n = 1; n <= 20; n++) { const o = S((papel === 'apoyo' ? 19 : 21) - n); if (n < o && n !== s && o !== s) h += linea(n, o, 'kve'); }
+    for (const p of papel === 'centro' ? ['guia', 'apoyo', 'reto', 'oculto'] : [papel]) { vivos.add(c[p]); if (c[p] !== s) h += linea(s, c[p], 'kva'); }
+  }
+  const fin = papel === 'centro' ? null : c[papel];
+  for (let n = 1; n <= 20; n++) {
+    const [x, y] = pos(n), e = n === s || n === fin ? .86 : .62, r = 32 * e;
+    h += `<g class="${vivos.has(n) ? '' : 'klejos'}${n === fin ? ' kfin' : ''}"><g transform="translate(${x - r} ${y - r}) scale(${e})">${selloG(n)}</g>` +
+      `<text x="${C + (R + 37) * (x - C) / R}" y="${C + (R + 37) * (y - C) / R + 5}">${n}</text></g>`;
+  }
+  return `<svg viewBox="-8 -8 416 416" aria-hidden="true">${h}</svg>`;
+}
