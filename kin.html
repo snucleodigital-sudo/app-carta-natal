@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kin maya · Núcleo Astrológico</title>
+<meta name="description" content="Descubre el kin de hoy y el del día en que naciste. Núcleo Astrológico.">
+<!-- Vista previa al compartir el enlace (WhatsApp, Facebook, iMessage, X…) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Núcleo Astrológico">
+<meta property="og:locale" content="es_MX">
+<meta property="og:url" content="https://cielo.nucleodigital.studio/kin.html">
+<meta property="og:title" content="Kin maya · Núcleo Astrológico">
+<meta property="og:description" content="Descubre el kin de hoy y el del día en que naciste.">
+<meta property="og:image" content="https://cielo.nucleodigital.studio/icons/compartir-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tu carta natal, bella y sencilla. cielo.nucleodigital.studio">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120A09" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-v2.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32-v2.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="fonts/fuentes.css">
+<style>
+/* Mismos tokens de marca que index.html */
+:root{
+  --noche:#101B33; --crema:#F5EFE6; --dorado:#B8975A; --terracota:#B5654A; --salvia:#8FA396;
+  --bg:#F5EFE6; --surface:#FBF8F3; --fg:#101B33; --muted:#5B6275; --line:#D9D0C2; --accent:#9A7A41; --field:#FFFFFF;
+  --f-display:"Fraunces", "Cormorant Garamond", Georgia, serif;
+  --f-text:"Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1326; --surface:#121D36; --fg:#EFE8DC; --muted:#A3A9B8; --line:#26324F; --accent:#CDAE73; --field:#0E1730; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0B1326; --surface:#121D36; --fg:#EFE8DC; --muted:#A3A9B8; --line:#26324F; --accent:#CDAE73; --field:#0E1730; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.55 var(--f-text);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:760px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:20px 8px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brand svg{width:38px;height:38px;flex:none}
+.brand b{font:400 clamp(18px,4.6vw,21px)/1.05 var(--f-display);display:block}
+.brand small{display:block;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+.btn-ghost{white-space:nowrap;background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px;text-decoration:none;color:inherit;display:inline-block}
+.btn-ghost:hover{border-color:var(--accent)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-top:24px}
+.card h1{font-size:clamp(26px,4.4vw,36px);line-height:1.1}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px;margin:16px 0 4px}
+.seg button{border:0;background:none;border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:500;color:var(--muted);min-height:40px}
+.seg button[aria-checked=true]{background:var(--noche);color:var(--crema)}
+:root[data-theme="dark"] .seg button[aria-checked=true]{background:var(--dorado);color:var(--noche)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-checked=true]{background:var(--dorado);color:var(--noche)}}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media (min-width:620px){.grid{grid-template-columns:3fr 2fr}}
+.f{display:flex;flex-direction:column;gap:6px;min-width:0}
+label{font-size:12px;font-weight:500;color:var(--muted)}
+input[type=text],input[type=date]{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{background:var(--noche);color:var(--crema);border:0;border-radius:999px;padding:11px 20px;font-weight:500;cursor:pointer;min-height:44px}
+:root[data-theme="dark"] .btn{background:var(--dorado);color:var(--noche)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{background:var(--dorado);color:var(--noche)}}
+.err{color:var(--terracota);font-size:13px}
+/* ===== Kin ===== */
+.kin{--k0:#D9614A;--k1:#EFE7D6;--k2:#7E9BDD;--k3:#EFBE62;text-align:center}
+.kin .pagina-tit{font-size:clamp(34px,10vw,46px);margin:0 0 10px}
+.kdia{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;max-width:420px;margin:0 auto}
+.kdia button{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--accent);font-size:22px;line-height:1;cursor:pointer}
+.kdia button:hover{border-color:var(--accent)}
+.kdia p{margin:0;font-weight:700;line-height:1.3}.kdia p small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.rueda{max-width:440px;margin:14px auto 0}.rueda svg{display:block;width:100%;height:auto;overflow:visible}
+.gira{transition:transform 1s cubic-bezier(.3,.9,.3,1)}
+.aro{fill:#F6EFDF}.corte{stroke:#CDBB98;stroke-width:1.2}
+.piedra{stroke:#2A1711;stroke-width:2.4}.c0{fill:var(--k0)}.c1{fill:#FFFDF6}.c2{fill:var(--k2)}.c3{fill:var(--k3)}
+.trazo{fill:none;stroke:#1D0F0B;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.trazo .r{fill:#1D0F0B;stroke:none}
+.num-maya{fill:#2A1711}.tono{fill:currentColor}
+.marco{fill:none;stroke:var(--dorado);stroke-width:5;stroke-linejoin:round;filter:drop-shadow(0 0 7px rgba(242,201,126,.75))}
+.kin-t{font:700 11px var(--f-text);fill:var(--muted);text-anchor:middle}.kin-n{font:400 50px var(--f-display);fill:var(--fg);text-anchor:middle}
+.ktit{font-size:clamp(36px,11vw,54px);margin:16px 0 0}.ktit .script{display:block;margin:.02em 0 0}
+.kin .seg{display:flex;max-width:440px;margin:20px auto 0}.kin .seg button{flex:1;min-height:46px;white-space:normal;line-height:1.25}
+.klee{max-width:34em;margin:18px auto 0;font-size:18px;line-height:1.6;text-wrap:pretty}.klee p{margin:0 0 10px}
+.kclaves{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:14px 0 0}
+.kclaves li{border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:14px;color:var(--accent)}
+.kmedio{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;max-width:34em;margin:16px auto 0;font-size:14px;color:var(--muted)}
+.kmedio p{margin:0;flex:1 0 100%}.kmedio button[aria-pressed=true]{background:var(--dorado);color:#120A09;border-color:var(--dorado)}.kmedio .btn-ghost{min-height:44px}
+.kacc{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:26px 0 0}
+.pagina.kin>.card{text-align:left;max-width:440px;margin:22px auto 0}.kin .card h2{font-size:30px;margin-bottom:12px}
+.ksec{font:400 26px/1.1 var(--f-display);color:var(--accent);margin:44px 0 4px;text-transform:none}.ksub{margin:0 auto 16px;max-width:32em;color:var(--muted);font-size:15px}
+.ksuma{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;max-width:480px;margin:0 auto}
+.ksuma>i{font:400 34px/1 var(--f-display);color:var(--accent)}
+.ksuma div{border:1px solid var(--line);border-radius:10px;padding:16px 8px 14px;background:var(--surface);height:100%}
+.ksuma .sello,.ksuma .tono{width:84px;height:84px;color:#F6EFDF;display:block;margin:0 auto 10px}
+.ksuma b{display:block;font:400 23px/1.1 var(--f-display)}.ksuma span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.kcruz{display:grid;grid-template-columns:repeat(3,minmax(0,104px));justify-content:center;gap:8px}
+.kcruz button{border:1px solid transparent;border-radius:12px;background:none;padding:8px 2px;cursor:pointer;color:inherit;font:700 13px/1.25 var(--f-text)}
+.kcruz button:hover{border-color:var(--line)}.kcruz button[aria-pressed=true]{border-color:var(--dorado);background:var(--surface)}
+.kcruz .sello{width:58px;height:58px;display:block;margin:0 auto 6px}.kcruz .centro .sello{width:70px;height:70px}
+.kcruz .guia{grid-column:2}.kcruz .apoyo{grid-column:3;grid-row:2}.kcruz .reto{grid-column:1;grid-row:2}.kcruz .centro{grid-column:2;grid-row:2}.kcruz .oculto{grid-column:2;grid-row:3}
+.kquien{max-width:32em;margin:14px auto 0;min-height:5em}.kquien b{display:block;font:400 23px/1.2 var(--f-display)}
+.konda{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));align-items:end;max-width:520px;margin:0 auto}
+.konda button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;border:0;background:none;padding:0 1px;min-height:96px;cursor:pointer;color:var(--muted);font:700 12px/1 var(--f-text)}
+.konda button i{width:100%;max-width:26px;border-radius:6px 6px 3px 3px;opacity:.5}.konda button:hover i{opacity:.8}
+.konda .b0{background:var(--k0)}.konda .b1{background:var(--k1)}.konda .b2{background:var(--k2)}.konda .b3{background:var(--k3)}
+.konda button[aria-current]{color:var(--accent)}.konda button[aria-current] i{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--dorado)}
+.knota{max-width:36em;margin:44px auto 0;font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.gira{transition:none}}
+</style>
+<link rel="stylesheet" href="tema.v50.css">
+<link rel="stylesheet" href="paginas.v71.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Núcleo Astrológico, ir a Hoy">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="none" stroke="#F2C97E" stroke-width="2.5"/>
+        <circle cx="60" cy="60" r="40" fill="none" stroke="#F2C97E" stroke-width="2" stroke-dasharray="3 5"/>
+        <path d="M60 20 C62.5 48 72 57.5 100 60 C72 62.5 62.5 72 60 100 C57.5 72 48 62.5 20 60 C48 57.5 57.5 48 60 20 Z" fill="#F2C97E"/>
+        <circle cx="60" cy="60" r="5" fill="#120A09"/>
+      </svg>
+      <span><b>Núcleo Astrológico</b></span>
+    </a>
+    <div class="top-actions"><button class="btn-ghost" id="cuentaBtn" type="button" hidden>Entrar</button></div>
+  </header>
+  <nav class="pestanas" id="pestanas" aria-label="Páginas de la app">
+    <a href="./" data-p="hoy">Hoy</a>
+    <a href="./#carta" data-p="carta">Carta astral</a>
+    <a href="./numerologia.html" data-p="numerologia">Numerología</a>
+    <a href="./kin.html" data-p="kin">Kin maya</a>
+    <a href="./diario.html" data-p="diario">Diario</a>
+    <a href="./diario.html#tarot" data-p="tarot">Tarot</a>
+    <span class="pes-raya" aria-hidden="true"></span>
+  </nav>
+  <main class="pagina pag-estrecha kin" id="pagina">
+  <h1 class="pagina-tit">Kin <span class="script">maya</span></h1>
+  <div class="kdia">
+    <button type="button" id="antes" aria-label="Día anterior">‹</button>
+    <p id="dia" aria-live="polite"></p>
+    <button type="button" id="despues" aria-label="Día siguiente">›</button>
+  </div>
+  <div class="rueda" id="rueda"></div>
+  <h2 class="ktit" id="nombre"></h2>
+  <div class="seg" role="radiogroup" aria-label="Qué quieres leer">
+    <button type="button" role="radio" id="m-dia">La energía del día</button>
+    <button type="button" role="radio" id="m-naces">Si naciste este día</button>
+  </div>
+  <div class="kmedio" id="medio" hidden><p>El 29 de febrero no tiene kin propio: antes del mediodía se usa el del 28 de febrero y después, el del 1 de marzo.</p><button type="button" class="btn-ghost" data-t="0">Antes del mediodía</button><button type="button" class="btn-ghost" data-t="1">Después del mediodía</button></div>
+  <div class="klee" id="lee" aria-live="polite"></div>
+  <ul class="kclaves" id="claves" aria-label="Palabras clave"></ul>
+  <div class="kacc">
+    <button type="button" class="btn" id="miKin">Ver mi kin</button>
+    <button type="button" class="btn-ghost" id="otro">Elegir otro día</button>
+    <button type="button" class="btn-ghost" id="hoy" hidden>Volver a hoy</button>
+  </div>
+  <form class="card" id="form" hidden novalidate>
+    <h2 id="formTit"></h2>
+    <div class="f"><label for="fecha">Fecha</label><input type="date" id="fecha" min="1800-01-01" max="2399-12-31"></div>
+    <div class="actions"><button class="btn" id="ver">Ver el kin</button><span class="err" id="err" role="alert"></span></div>
+  </form>
+
+  <h2 class="ksec">Así se forma</h2>
+  <p class="ksub">Cada kin une un sello, que es el personaje, con un tono, que es su manera de moverse.</p>
+  <div class="ksuma" id="suma"></div>
+
+  <h2 class="ksec">Quién lo acompaña</h2>
+  <p class="ksub">Toca cada sello para conocer su papel.</p>
+  <div class="kcruz" id="cruz"></div>
+  <div class="kquien" id="quien" aria-live="polite"></div>
+
+  <h2 class="ksec" id="ondaTit"></h2>
+  <p class="ksub" id="ondaSub"></p>
+  <div class="konda" id="onda"></div>
+
+  <p class="knota">Usamos la cuenta Dreamspell, una versión moderna creada por José y Lloydine Argüelles e inspirada en el calendario maya de 260 días. No coincide con la cuenta tradicional que conservan los pueblos mayas.</p>
+  </main>
+</div>
+<script type="module">
+import * as K from './kin.v79.js';
+import { fechaEnPartes } from './fecha.v46.js';
+import { iniciarPaginas } from './paginas.v79.js';
+const $ = id => document.getElementById(id);
+const T = await fetch('./data/kin.json').then(r => r.json());
+const hoyIso = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };   // la fecha local, no la de Londres
+const MIN = '1800-01-01', MAX = '2399-12-31', GUARDADO = 'nucleo.kinNacimiento';
+const girar = K.crearRueda($('rueda'));
+let hoy = hoyIso(), fecha = hoy, modo = 'dia', tarde = false, papel = 'guia', pideNac = false;
+
+const PAPELES = {
+  guia: ['Guía', 'Te muestra por dónde avanzar.', 'Muestra por dónde avanzar.'],
+  apoyo: ['Apoyo', 'Te da confianza y suma a lo que ya eres.', 'Da confianza y suma a la energía del día.'],
+  reto: ['Reto', 'Te incomoda un poco para que crezcas.', 'Incomoda un poco para hacerte crecer.'],
+  oculto: ['Tesoro oculto', 'Lo que guardas dentro y aparece cuando menos lo esperas.', 'Lo que el día guarda y aparece cuando menos lo esperas.'],
+  centro: ['', 'Tu sello, en el centro de todo.', 'El sello del día, en el centro de todo.'],
+};
+const COLOR = ['Rojo: la energía que inicia', 'Blanco: la energía que aclara', 'Azul: la energía que transforma', 'Amarillo: la energía que madura'];
+const enPalabras = iso => { const [a, m, d] = K.partes(iso), f = new Date(0); f.setUTCFullYear(a, m - 1, d); return f.toLocaleDateString('es-MX', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', ''); };
+const ir = (iso, t = false) => { if (iso < MIN || iso > MAX) return; fecha = iso; tarde = t; pintar(); };
+
+function pintar() {
+  const k = K.kinDe(fecha, tarde), s = K.selloDe(k), t = K.tonoDe(k), sello = T.sellos[s], tono = T.tonos[t], deDia = modo === 'dia';
+  const dif = Math.round((Date.parse(fecha) - Date.parse(hoy)) / 864e5), cerca = { '0': 'Hoy', '-1': 'Ayer', '1': 'Mañana' }[dif], txt = enPalabras(fecha);
+  $('dia').innerHTML = cerca ? `${cerca}<small>${txt}</small>` : txt[0].toUpperCase() + txt.slice(1);
+  $('hoy').hidden = !dif;
+  girar(k, K.cuenta(fecha) - (K.esBisiesto(fecha) && !tarde ? 1 : 0));
+  $('nombre').innerHTML = `${K.nombreSello(s)} <span class="script">${K.nombreTono(t, s)}</span>`;
+  for (const m of ['dia', 'naces']) { const on = m === modo; $('m-' + m).setAttribute('aria-checked', on); $('m-' + m).tabIndex = on ? 0 : -1; }
+  $('medio').hidden = !K.esBisiesto(fecha);
+  $('medio').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', !!+b.dataset.t === tarde));
+  $('lee').innerHTML = `<p>${sello[modo]}</p><p>${tono[modo]}</p>`;
+  $('claves').innerHTML = [...sello.claves, tono.verbo].map(c => `<li>${c}</li>`).join('');
+  $('suma').innerHTML = `<div>${K.selloSvg(s)}<b>${K.nombreSello(s)}</b><span>${COLOR[K.color(s)]}</span></div><i aria-hidden="true">+</i><div>${K.tonoSvg(t)}<b>Tono ${t}, ${K.TONOS[t - 1]}</b><span>Su verbo: ${tono.verbo}</span></div>`;
+  const c = { ...K.compania(k), centro: s }, q = c[papel];
+  $('cruz').innerHTML = Object.keys(PAPELES).map(p => `<button type="button" class="${p}" data-p="${p}" aria-pressed="${p === papel}">${K.selloSvg(c[p])}${PAPELES[p][0] || 'Kin ' + k}</button>`).join('');
+  $('quien').innerHTML = `<b>${K.nombreSello(q)}</b>${PAPELES[papel][deDia ? 2 : 1]} Sus palabras: ${T.sellos[q].claves.join(', ')}.`;
+  const ini = k - t + 1, so = K.selloDe(ini), de = `${K.esFem(so) ? 'de la' : 'del'} ${K.nombreSello(so)}`;
+  $('ondaTit').textContent = `Onda ${de}`;
+  $('ondaSub').textContent = `Un ciclo de 13 días que se abre con la energía ${de}. ${deDia ? 'Este es' : 'Naciste en'} el día ${t} de 13.`;
+  $('onda').innerHTML = Array.from({ length: 13 }, (_, i) => `<button type="button" data-i="${i + 1}"${i + 1 === t ? ' aria-current="true"' : ''} aria-label="Día ${i + 1}: ${K.nombreSello(K.selloDe(ini + i))}"><i class="b${K.color(K.selloDe(ini + i))}" style="height:${24 + i * 4}px"></i>${i + 1}</button>`).join('');
+}
+/* Avanza o retrocede n kines, sin contar los 29 de febrero */
+function saltar(n) { let f = fecha; const paso = Math.sign(n); for (let q = Math.abs(n); q;) { f = K.mas(f, paso); if (!K.esBisiesto(f)) q--; } ir(f); }
+const arriba = () => $('dia').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+const ponerModo = m => { modo = m; pintar(); };
+$('antes').onclick = () => ir(K.mas(fecha, -1)); $('despues').onclick = () => ir(K.mas(fecha, 1));
+$('hoy').onclick = () => { modo = 'dia'; $('form').hidden = true; ir(hoy); arriba(); };
+$('m-dia').onclick = () => ponerModo('dia'); $('m-naces').onclick = () => ponerModo('naces');
+document.querySelector('.kin .seg').addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { ponerModo(modo === 'dia' ? 'naces' : 'dia'); $('m-' + modo).focus(); } });
+$('medio').onclick = e => { const b = e.target.closest('button'); if (b) { tarde = b.dataset.t === '1'; pintar(); } };
+$('cruz').onclick = e => { const b = e.target.closest('button'); if (b) { papel = b.dataset.p; pintar(); $('cruz').querySelector(`[data-p=${papel}]`).focus(); } };
+$('onda').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.i - K.tonoDe(K.kinDe(fecha, tarde)); if (n) { saltar(n); $('onda').querySelector('[aria-current]').focus(); } };
+
+fechaEnPartes($('fecha'));
+function abrir(nac) {
+  pideNac = nac; $('err').textContent = ''; $('formTit').textContent = nac ? '¿Cuándo naciste?' : '¿Qué día quieres ver?';
+  let v = ''; if (nac) try { v = localStorage.getItem(GUARDADO) || ''; } catch { /* sin guardado */ }
+  $('fecha').value = nac ? v : fecha; $('form').hidden = false; $('fecha').focus({ preventScroll: true }); $('form').scrollIntoView({ block: 'center' });
+}
+$('miKin').onclick = () => abrir(true); $('otro').onclick = () => abrir(false);
+$('form').onsubmit = e => {
+  e.preventDefault(); const v = $('fecha').value;
+  if (!v) { $('err').textContent = $('fecha').problema(); return; }
+  if (v < MIN || v > MAX) { $('err').textContent = 'Elige un año entre 1800 y 2399.'; return; }
+  if (pideNac) try { localStorage.setItem(GUARDADO, v); } catch { /* sin guardado */ }
+  modo = pideNac ? 'naces' : 'dia'; $('form').hidden = true; ir(v); arriba();
+};
+/* Si la app queda abierta de un día para otro, «Hoy» se pone al día */
+document.addEventListener('visibilitychange', () => { const h = hoyIso(); if (!document.hidden && h !== hoy) { const estaba = fecha === hoy; hoy = h; estaba ? ir(h) : pintar(); } });
+pintar();
+/*app*/
+iniciarPaginas({ kin() {} });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+import('./cuenta.v75.js').then(m => m.iniciarCuentas(q => { if (q === 'plan') location.reload(); })).catch(() => {});
+/*fin app*/
+</script>
+</body>
+</html>

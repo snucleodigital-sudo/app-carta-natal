@@ -1,12 +1,13 @@
 /* ===== Pestañas y deslizar entre páginas =====
-   Hoy · Carta astral · Numerología · Diario · Tarot. Se cambia tocando la pestaña o deslizando el dedo.
-   Hoy y Carta astral viven en index.html; Diario y Tarot, en diario.html; Numerología, en numerologia.html.
+   Hoy · Carta astral · Numerología · Kin maya · Diario · Tarot. Se cambia tocando la pestaña o deslizando el dedo.
+   Hoy y Carta astral viven en index.html; Diario y Tarot, en diario.html; Numerología, en numerologia.html; Kin maya, en kin.html.
    Las pestañas son enlaces normales escritos en cada página: si esto falla, siguen funcionando.
-   Al cambiar este archivo, cambia su nombre en las tres páginas y en sw.js. */
+   Al cambiar este archivo, cambia su nombre en todas las páginas y en sw.js. */
 const PAGINAS = [
   { id: 'hoy', url: './', titulo: 'Hoy', script: '' },
   { id: 'carta', url: './#carta', titulo: 'Carta', script: 'astral' },
   { id: 'numerologia', url: './numerologia.html', titulo: 'Tus', script: 'números' },
+  { id: 'kin', url: './kin.html', titulo: 'Kin', script: 'maya' },
   { id: 'diario', url: './diario.html', titulo: 'Mi diario', script: 'de tarot' },
   { id: 'tarot', url: './diario.html#tarot', titulo: 'Tarot', script: '' },
 ];
