@@ -1,6 +1,6 @@
 {
  "version": 1,
- "nota": "BORRADOR sin aprobar por Lorena (enero 2027). dia = «La energía del día»; naces = «Si naciste este día».",
+ "nota": "dia = «La energía del día»; naces = «Si naciste este día».",
  "sellos": {
   "1": {"claves": ["origen", "cuidado", "confianza"], "dia": "La energía vuelve al origen: cuida lo que apenas comienza y permite que también te cuiden.", "naces": "Llegaste con la memoria del hogar: sabes nutrir lo que empieza y darle un suelo seguro. Tu aprendizaje es recibir con la misma entrega con la que das."},
   "2": {"claves": ["voz", "aliento", "verdad"], "dia": "Hoy la palabra tiene peso: respira antes de hablar y di lo que de verdad quieres decir.", "naces": "Tu don es poner en palabras lo que otros apenas sienten. Tu aprendizaje es escuchar tu propia voz antes de llevarla hacia afuera."},
