@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora numerológica · Núcleo Astrológico</title>
 <meta name="description" content="Calculadora numerológica: sistema pitagórico o caldeo. Núcleo Astrológico.">
+<!-- Vista previa al compartir el enlace (WhatsApp, Facebook, iMessage, X…) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Núcleo Astrológico">
+<meta property="og:locale" content="es_MX">
+<meta property="og:url" content="https://cielo.nucleodigital.studio/numerologia.html">
+<meta property="og:title" content="Calculadora numerológica · Núcleo Astrológico">
+<meta property="og:description" content="Calcula tus números con el sistema pitagórico o caldeo.">
+<meta property="og:image" content="https://cielo.nucleodigital.studio/icons/compartir-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tu carta natal, bella y sencilla. cielo.nucleodigital.studio">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#120A09" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120A09" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -73,6 +86,7 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-m
 .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .num{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;overflow:hidden}
 .num::after{content:"";position:absolute;right:-26px;top:-26px;width:84px;height:84px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--dorado) 55%,transparent)}
+.num .t,.num .v,.num .c{display:block}
 .num .t{font-size:12.5px;color:var(--muted);font-weight:500}
 .num .t small{font-size:11.5px;font-weight:400}
 .num .v{font:400 44px/1 var(--f-display);margin:8px 0 6px;color:var(--fg)}
@@ -99,22 +113,33 @@ details.ref{margin-top:24px}
 details.ref summary{cursor:pointer;font-size:13px;color:var(--muted)}
 details.ref .gridwrap{overflow-x:auto;margin-top:10px}
 </style>
-<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="tema.v50.css">
+<link rel="stylesheet" href="paginas.v71.css">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="./" aria-label="Núcleo Astrológico, volver a la carta">
+    <a class="brand" href="./" aria-label="Núcleo Astrológico, ir a Hoy">
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="56" fill="none" stroke="#F2C97E" stroke-width="2.5"/>
         <circle cx="60" cy="60" r="40" fill="none" stroke="#F2C97E" stroke-width="2" stroke-dasharray="3 5"/>
         <path d="M60 20 C62.5 48 72 57.5 100 60 C72 62.5 62.5 72 60 100 C57.5 72 48 62.5 20 60 C48 57.5 57.5 48 60 20 Z" fill="#F2C97E"/>
         <circle cx="60" cy="60" r="5" fill="#120A09"/>
       </svg>
-      <span><b>Núcleo Astrológico</b><small>Numerología</small></span>
+      <span><b>Núcleo Astrológico</b></span>
     </a>
-    <a class="btn-ghost" href="./">Carta natal</a>
+    <div class="top-actions"><button class="btn-ghost" id="cuentaBtn" type="button" hidden>Entrar</button></div>
   </header>
+  <nav class="pestanas" id="pestanas" aria-label="Páginas de la app">
+    <a href="./" data-p="hoy">Hoy</a>
+    <a href="./#carta" data-p="carta">Carta astral</a>
+    <a href="./numerologia.html" data-p="numerologia">Numerología</a>
+    <a href="./kin.html" data-p="kin">Kin maya</a>
+    <a href="./diario.html" data-p="diario">Diario</a>
+    <a href="./diario.html#tarot" data-p="tarot">Tarot</a>
+    <span class="pes-raya" aria-hidden="true"></span>
+  </nav>
+  <main class="pagina pag-estrecha" id="pagina">
 
   <form class="card" id="form" autocomplete="off" onsubmit="return false">
     <h1>Tus <span class="script">números</span></h1>
@@ -140,6 +165,9 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
     <div class="nums cuatro" id="numsFecha"></div>
     <h2 class="sec">Nombre de nacimiento</h2>
     <div class="nums cuatro" id="numsNombre"></div>
+    <button class="btn num-compartir" id="compartir" type="button" hidden>Compartir mis números</button>
+    <button type="button" class="ia-cta" id="iaCta" hidden><span class="ia-cta-g" aria-hidden="true">✦</span><span class="ia-cta-t"><b>Pregúntale <span class="script">a tus números</span></b><small>Resuelve tus dudas sobre lo que dicen de ti</small></span><span class="ia-cta-go" aria-hidden="true">›</span></button>
+    <div id="pan-ia" hidden></div>
     <h2 class="sec" id="desTit" hidden>Suma letra por letra</h2>
     <div class="desglose" id="desglose"></div>
     <p class="ley" id="ley" hidden><span></span>Vocales</p>
@@ -157,6 +185,7 @@ details.ref .gridwrap{overflow-x:auto;margin-top:10px}
   </div>
 
   <details class="ref"><summary>Ver la tabla de letras</summary><div class="gridwrap" id="tabla"></div></details>
+  </main>
 </div>
 
 <script>
@@ -167,6 +196,8 @@ const SISTEMAS = {
   cal: {nombre:'Caldeo',     v:{A:1,B:2,C:3,D:4,E:5,F:8,G:3,H:5,I:1,J:1,K:2,L:3,M:4,N:5,O:7,P:8,Q:1,R:2,S:3,T:4,U:6,V:6,W:6,X:5,Y:1,Z:7}}
 };
 const VOCALES = new Set(['A','E','I','O','U']);
+let NUMEROS = {}; // los números que se ven ahora, para la tarjeta de compartir
+let ANIO = [];    // Año personal con sus dos métodos (para el asistente)
 const $ = id => document.getElementById(id);
 let sis = localStorage.getItem('nucleo.numSistema') === 'cal' ? 'cal' : 'pit';
 
@@ -191,11 +222,84 @@ function palabras(txt){
   }));
 }
 
-function tarjeta(t, pasos, extra){
+/* lugar = dirección del lugar en la lista de textos («camino-de-vida», «alma»…). Si el número ya tiene
+   significado escrito, la tarjeta se convierte en botón para leerlo; si no, queda como siempre. */
+function tarjeta(t, pasos, extra, lugar){
   const v = fin(pasos);
   const c = extra != null ? extra : (pasos.length > 1 ? cadena(pasos) : '');
-  return `<div class="num"><div class="t">${t}</div><div class="v${v > 9 ? ' maestro' : ''}">${v}</div><div class="c">${c || '&nbsp;'}</div></div>`;
+  const lee = hayLectura(lugar, v);
+  const dentro = `<span class="t">${t}</span><span class="v${v > 9 ? ' maestro' : ''}">${v}</span><span class="c">${c || '&nbsp;'}</span>`;
+  return lee ? `<button type="button" class="num" data-lugar="${lugar}" data-n="${v}">${dentro}<span class="leer">Leer</span></button>` : `<div class="num">${dentro}</div>`;
 }
+
+/* ===== Significados =====
+   Los textos vienen de data/numerologia.json (se genera desde el Excel con herramientas/importar_enciclopedia.py).
+   La app no escribe interpretaciones: solo muestra lo que ya está escrito. Direcciones, iguales que en el Excel:
+     /numerologia/numero-6           el número, sirve para cualquier lugar
+     /numerologia/alma               qué es ese lugar
+     /numerologia/alma-6             ese número en ese lugar (opcional; si existe, se lee primero) */
+let TEXTOS = {}, TEXTOS_PRO = {};
+const LUGARES = {'camino-de-vida':'Camino de vida', actitud:'Actitud', generacion:'Generación', don:'Don', expresion:'Expresión', alma:'Alma', personalidad:'Personalidad', madurez:'Madurez', 'ano-personal':'Año personal'};
+const dir = x => '/numerologia/' + x;
+const escrito = ruta => !!(TEXTOS[ruta] && (TEXTOS[ruta].g || TEXTOS[ruta].p));
+const hayLectura = (lugar, n) => !!lugar && [`${lugar}-${n}`, `numero-${n}`, lugar].some(x => escrito(dir(x)));
+let esPro = false;
+fetch('./data/numerologia.json').then(r => r.ok ? r.json() : null).then(async d => {
+  if (!d || !d.temas || !Object.keys(d.temas).length) return;
+  TEXTOS = d.temas; todo();
+  if (!Object.values(TEXTOS).some(t => t.p)) return;
+  /* Textos extendidos: solo para quien es Pro; son los mismos que guarda la página principal */
+  const m = await import('./cuenta.v75.js'); esPro = m.planInicial() === 'pro';
+  if (esPro) m.cargarTextosPro(t => { TEXTOS_PRO = t; });
+}).catch(() => {});
+
+/* Botón «Compartir» de cada lectura */
+let botonCompartir = () => null;
+import('./compartir.v48.js').then(m => { botonCompartir = m.botonCompartir; }).catch(() => {});
+
+/* extendido: los textos Pro llevan título en cada parte («Su luz: …»); en los breves solo «Palabras clave:» */
+function parrafos(txt, conFrase, extendido){
+  const f = document.createDocumentFragment();
+  txt.split('\n').map(l => l.trim()).filter(Boolean).forEach((l, i) => {
+    const p = document.createElement('p'), m = (extendido ? /^([^:.]{2,48}):\s*(.+)$/ : /^(palabras clave):\s*(.+)$/i).exec(l);
+    if (/^palabras clave:/i.test(l)) p.className = 'kw'; else if (conFrase && i === 0 && !m) p.className = 'frase';
+    if (m) { const b = document.createElement('b'); b.textContent = m[1] + ': '; p.append(b, m[2]); } else p.textContent = l;
+    f.appendChild(p);
+  });
+  return f;
+}
+/* Pone la parte gratuita y, si es Pro, la extendida */
+function ponerTema(caja, ruta, principal){
+  const t = TEXTOS[ruta], pro = esPro ? TEXTOS_PRO[ruta] : null;
+  if (t.g) caja.appendChild(parrafos(t.g, principal));
+  if (pro) caja.appendChild(parrafos(pro, false, true));
+}
+/* Lectura de un número: primero ese número en ese lugar; el número en general y el lugar quedan
+   plegados debajo, para no llenar la pantalla de texto. */
+function leerNumero(lugar, n){
+  const d = document.createElement('dialog'); d.className = 'nl'; d.setAttribute('aria-labelledby', 'nlTit');
+  d.innerHTML = '<div class="nl-cab"><h2 id="nlTit"></h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div><div></div>';
+  d.querySelector('h2').textContent = `${LUGARES[lugar]} ${n}`;
+  const caja = d.lastElementChild;
+  const compartir = (ruta, titulo, donde) => { const b = TEXTOS[ruta].g && botonCompartir({ encabezado: ['Mis', 'números'], titulo, texto: TEXTOS[ruta].g }); if (b) donde.appendChild(b); };
+  const partes = [[dir(`${lugar}-${n}`), ''], [dir(`numero-${n}`), `El número ${n}`], [dir(lugar), `Qué es: ${LUGARES[lugar]}`]].filter(([ruta]) => escrito(ruta));
+  partes.forEach(([ruta, titulo], i) => {
+    if (i === 0) { ponerTema(caja, ruta, true); compartir(ruta, TEXTOS[ruta].t || d.querySelector('h2').textContent, caja); return; }
+    const de = document.createElement('details'), su = document.createElement('summary');
+    su.textContent = titulo; de.appendChild(su); ponerTema(de, ruta, false); compartir(ruta, TEXTOS[ruta].t || titulo, de); caja.appendChild(de);
+  });
+  if (partes.some(([ruta]) => TEXTOS[ruta].p && !(esPro && TEXTOS_PRO[ruta]))) {
+    const p = document.createElement('p'); p.className = 'kw nl-pro';
+    if (esPro) p.textContent = 'Los textos completos se descargan al abrir la carta natal con conexión. Si son nuevos, pueden tardar un día en llegar.';
+    else { const a = document.createElement('a'); a.href = './'; a.textContent = 'Ir a la app para hacerte Pro'; p.append('Hay un texto más completo de cada parte en la versión Pro. ', a); }
+    caja.appendChild(p);
+  }
+  d.querySelector('.tj-x').onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.onclose = () => d.remove();
+  document.body.appendChild(d); d.showModal();
+}
+document.addEventListener('click', e => { const b = e.target.closest('button.num'); if (b) leerNumero(b.dataset.lugar, +b.dataset.n); });
 
 /* Calcula los números de un nombre y los pinta en sus cajas. Devuelve la Expresión (o null). */
 function numerosNombre(txt, idNums, idDes, comparar){
@@ -205,9 +309,9 @@ function numerosNombre(txt, idNums, idDes, comparar){
   const r = {exp: reducir(tot(() => true)), alma: reducir(tot(l => l.voc)), pers: reducir(tot(l => !l.voc))};
   /* Si comparamos con el nombre de nacimiento, se indica su número debajo */
   const pie = k => [r[k].length > 1 ? cadena(r[k]) : '', comparar ? `nacimiento ${fin(comparar[k])}` : ''].filter(Boolean).join(' · ');
-  $(idNums).innerHTML = tarjeta('Expresión', r.exp, pie('exp'))
-    + tarjeta('Alma (vocales)', r.alma, pie('alma'))
-    + tarjeta('Personalidad (consonantes)', r.pers, pie('pers'));
+  $(idNums).innerHTML = tarjeta('Expresión', r.exp, pie('exp'), 'expresion')
+    + tarjeta('Alma (vocales)', r.alma, pie('alma'), 'alma')
+    + tarjeta('Personalidad (consonantes)', r.pers, pie('pers'), 'personalidad');
   $(idDes).innerHTML = ps.map(w => {
     const s = w.reduce((a, l) => a + l.val, 0);
     return `<div class="pal"><div class="letras">${w.map(l => `<span class="l${l.voc ? ' voc' : ''}"><b>${l.ch}</b><i>${l.val}</i></span>`).join('')}</div><small>= ${cadena(reducir(s))}</small></div>`;
@@ -224,6 +328,7 @@ function calcNombre(){
   const ra = numerosNombre($('apodo').value, 'numsApodo', 'desgloseApodo', r);
   $('bloqueApodo').hidden = !ra;
   if (ra) $('apodoTit').textContent = 'Otro nombre: ' + $('apodo').value.trim();
+  if (r) Object.assign(NUMEROS, {expresion: fin(r.exp), alma: fin(r.alma), personalidad: fin(r.pers)});
   return r ? r.exp : null;
 }
 
@@ -240,18 +345,19 @@ function calcFecha(){
   const cv = reducir(fin(rd) + fin(rm) + fin(ra));
   /* Actitud: día + mes */
   const act = reducir(d + me);
-  $('numsFecha').innerHTML = tarjeta('Camino de vida', cv, `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`)
-    + tarjeta('Actitud', act, `${d} + ${me} = ${cadena(act)}`)
-    + tarjeta('Generación', ra)
-    + tarjeta('Don', rd);
+  $('numsFecha').innerHTML = tarjeta('Camino de vida', cv, `${fin(rd)} + ${fin(rm)} + ${fin(ra)} = ${cadena(cv)}`, 'camino-de-vida')
+    + tarjeta('Actitud', act, `${d} + ${me} = ${cadena(act)}`, 'actitud')
+    + tarjeta('Generación', ra, null, 'generacion')
+    + tarjeta('Don', rd, null, 'don');
   /* Año personal con los dos métodos */
   const hoy = new Date().getFullYear(), rh = reducir(hoy);
   const ap = reducir(fin(rd) + fin(rm) + fin(rh));
   const ap2 = reducir(fin(rh) + fin(cv));
   $('anioTit').textContent = 'Año personal ' + hoy;
-  $('numsAnio').innerHTML = tarjeta('Día + mes + año', ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`)
-    + tarjeta('Año + camino de vida', ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`);
-  $('bloqueAnio').hidden = false;
+  $('numsAnio').innerHTML = tarjeta('Día + mes + año', ap, `${fin(rd)} + ${fin(rm)} + ${fin(rh)} = ${cadena(ap)}`, 'ano-personal')
+    + tarjeta('Año + camino de vida', ap2, `${fin(rh)} + ${fin(cv)} = ${cadena(ap2)}`, 'ano-personal');
+  $('bloqueAnio').hidden = false; ANIO = [fin(ap), fin(ap2)];
+  Object.assign(NUMEROS, {camino: fin(cv), actitud: fin(act), generacion: fin(ra), don: fin(rd)});
   return cv;
 }
 
@@ -259,7 +365,8 @@ function calcFecha(){
 function calcMadurez(exp, cv){
   if (!exp || !cv) return;
   const ma = reducir(fin(exp) + fin(cv));
-  $('numsNombre').insertAdjacentHTML('beforeend', tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`));
+  NUMEROS.madurez = fin(ma);
+  $('numsNombre').insertAdjacentHTML('beforeend', tarjeta('Madurez', ma, `${fin(exp)} + ${fin(cv)} = ${cadena(ma)}`, 'madurez'));
 }
 
 function tabla(){
@@ -271,8 +378,10 @@ function tabla(){
 function todo(){
   $('s-pit').setAttribute('aria-checked', sis === 'pit');
   $('s-cal').setAttribute('aria-checked', sis === 'cal');
+  NUMEROS = {}; ANIO = [];
   const exp = calcNombre();
   calcMadurez(exp, calcFecha());
+  $('compartir').hidden = !Object.keys(NUMEROS).length;
   tabla();
 }
 function elegir(s){ sis = s; localStorage.setItem('nucleo.numSistema', s); todo(); }
@@ -282,6 +391,63 @@ document.querySelector('.seg').addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { elegir(sis === 'pit' ? 'cal' : 'pit'); $(sis === 'pit' ? 's-pit' : 's-cal').focus(); }
 });
 ['nombre', 'fecha', 'apodo', 'maestros'].forEach(id => $(id).addEventListener('input', () => { todo(); marcar(); }));
+/* Lo escrito se conserva al pasar a otra pestaña y volver (solo hasta cerrar la app) */
+const ESCRITO = 'nucleo.numEscrito';
+addEventListener('pagehide', () => { try { sessionStorage.setItem(ESCRITO, JSON.stringify(['nombre', 'fecha', 'apodo'].map(id => $(id).value))); } catch { /* nada */ } });
+try { (JSON.parse(sessionStorage.getItem(ESCRITO)) || []).forEach((v, i) => { $(['nombre', 'fecha', 'apodo'][i]).value = v; }); } catch { /* nada */ }
+
+/* ===== Tarjeta para compartir =====
+   Lleva los números y, si se quiere, un nombre. Nunca la fecha de nacimiento ni el nombre completo. */
+$('compartir').onclick = async () => {
+  let T; try { T = await import('./tarjeta.v40.js'); } catch { $('compartir').textContent = 'Sin conexión: inténtalo otra vez'; return; }
+  const n = NUMEROS, corto = $('nombre').value.trim().split(/\s+/)[0].slice(0, 24);
+  /* Primero el número principal, grande; después, una fila por la fecha y otra por el nombre */
+  const grande = n.camino ? ['Camino de vida', n.camino] : ['Expresión', n.expresion];
+  const filas = [
+    n.camino ? [['Actitud', n.actitud, 'tierra'], ['Generación', n.generacion, 'agua'], ['Don', n.don, 'fuego']] : null,
+    n.expresion ? [...(n.camino ? [['Expresión', n.expresion, 'ascua']] : []), ['Alma', n.alma, 'tierra'], ['Personalidad', n.personalidad, 'agua'], ...(n.madurez ? [['Madurez', n.madurez, 'fuego']] : [])] : null
+  ].filter(Boolean);
+  function dibujar(ctx, x, y, w, h, formato){
+    const sep = 20, hist = formato === 'historia';
+    const altoFila = Math.min(hist ? 290 : 225, (h - sep * filas.length) / (filas.length + 1.35));
+    const altoGrande = Math.min(hist ? 520 : 330, h - filas.length * (altoFila + sep));
+    y += (h - altoGrande - filas.length * (altoFila + sep)) / 2;   // centrado si sobra sitio
+    T.panel(ctx, x, y, w, altoGrande, 'ascua');
+    /* órbitas alrededor del número principal */
+    ctx.save(); T.rectRedondo(ctx, x, y, w, altoGrande, 14); ctx.clip();
+    const cx = x + w / 2, cy = y + altoGrande * .56;
+    ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, altoGrande * .36, 0, 7); ctx.stroke();
+    ctx.setLineDash([4, 9]); ctx.beginPath(); ctx.arc(cx, cy, altoGrande * .5, 0, 7); ctx.stroke(); ctx.restore();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.font = `700 26px ${T.LETRA.texto}`; T.textoEspaciado(ctx, grande[0].toUpperCase(), cx, y + 50, 5);
+    numero(ctx, grande[1], cx, cy, altoGrande * .62);
+    y += altoGrande + sep;
+    for (const f of filas) {
+      const an = (w - sep * (f.length - 1)) / f.length;
+      f.forEach(([t, v, tono], i) => {
+        const px = x + i * (an + sep); T.panel(ctx, px, y, an, altoFila, tono);
+        ctx.fillStyle = '#fff'; T.letraQueQuepa(ctx, t, '"Nunito Sans", system-ui, sans-serif', 28, an - 28, 20); ctx.fillText(t, px + an / 2, y + 46);
+        numero(ctx, v, px + an / 2, y + 46 + (altoFila - 46) / 2, altoFila * .58);
+      });
+      y += altoFila + sep;
+    }
+  }
+  /* Número centrado de verdad en su altura (los trazos, no la caja de la letra) */
+  function numero(ctx, v, cx, cy, tam){
+    ctx.font = `${Math.round(tam)}px ${T.LETRA.titulo}`; ctx.fillStyle = v > 9 ? '#FFE4AE' : '#fff';
+    const m = ctx.measureText(v); ctx.fillText(v, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  }
+  T.abrirTarjeta({
+    archivo: 'mis-numeros',
+    controles: [{id: 'nombre', tipo: 'texto', etiqueta: 'Nombre en la tarjeta (puedes dejarlo vacío)', valor: corto, max: 24}],
+    contenido: op => ({
+      titulo: op.nombre ? 'Los números de' : 'Mis', script: op.nombre || 'números',
+      alt: `Tarjeta: ${[grande, ...filas.flat()].map(f => `${f[0]} ${f[1]}`).join(', ')}`,
+      dibujar
+    })
+  });
+};
 
 /* ===== Perfiles (en este dispositivo). Mismo plan que la carta: 'pro' = ilimitados; 'gratis' = 3 ===== */
 const PLANES = { actual:'pro', limite:{ gratis:3, pro:Infinity } };
@@ -317,6 +483,7 @@ function pintarPerfiles(){
 $('save').onclick = () => {
   const nombre = $('nombre').value.trim(), fecha = $('fecha').value, apodo = $('apodo').value.trim();
   if (!nombre) { $('err').textContent = 'Escribe un nombre para guardarlo.'; $('nombre').focus(); return; }
+  if (!fecha && ['fechaDia', 'fechaMes', 'fechaAnio'].some(id => $(id)?.value)) { $('err').textContent = $('fecha').problema(); $('fecha').focus(); return; }
   const ps = perfiles();
   const igual = ps.find(p => p.nombre === nombre && (p.fecha || '') === fecha);
   if (igual) {
@@ -333,6 +500,58 @@ pintarPerfiles();
 todo();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script type="module">
+import { fechaEnPartes } from './fecha.v46.js';
+fechaEnPartes(document.getElementById('fecha'));
+import { iniciarPaginas } from './paginas.v79.js';
+iniciarPaginas({ numerologia() {} });
+</script>
+<script type="module">
+/* ===== «Pregúntale a tus números» (asistente de IA, Pro) =====
+   El mismo asistente de la carta natal, con los números de la persona y los textos de /numerologia/.
+   Al servidor solo van los números y sus temas: ni el nombre ni la fecha de nacimiento. */
+const { iniciarCuentas } = await import('./cuenta.v75.js');
+const { iniciarAsistente, pintarAsistente, asistenteVisible } = await import('./asistente.v75.js');
+const ORDEN = [['camino-de-vida', 'camino'], ['actitud', 'actitud'], ['generacion', 'generacion'], ['don', 'don'],
+  ['expresion', 'expresion'], ['alma', 'alma'], ['personalidad', 'personalidad'], ['madurez', 'madurez']];
+function fichaNumeros() {
+  if (!Object.keys(NUMEROS).length) return null;
+  const datos = [`Sistema ${SISTEMAS[sis].nombre}${$('maestros').checked ? ', con números maestros (11, 22, 33)' : ''}`], temas = [], vistos = new Set();
+  const add = (ruta, titulo) => { if (!vistos.has(ruta)) { vistos.add(ruta); temas.push({ ruta, titulo }); } };
+  const pares = ORDEN.filter(([, k]) => NUMEROS[k] != null).map(([l, k]) => [l, NUMEROS[k]]);
+  ANIO.forEach(v => pares.push(['ano-personal', v]));
+  for (const [l, n] of pares) if (l !== 'ano-personal') datos.push(`${LUGARES[l]}: ${n}`);
+  if (ANIO.length) datos.push(`(El Año personal ${new Date().getFullYear()} sale ${ANIO[0]} por día + mes + año y ${ANIO[1]} por año + camino de vida)`);
+  // Solo los textos que ya están escritos: primero ese número en ese lugar, luego el número en general y qué es el lugar
+  for (const [l, n] of pares) [[dir(`${l}-${n}`), `${LUGARES[l]} ${n}`], [dir(`numero-${n}`), `El número ${n}`], [dir(l), `Qué es: ${LUGARES[l]}`]]
+    .forEach(([ruta, titulo]) => { if (escrito(ruta)) add(ruta, titulo); });
+  const nombre = $('nombre').value.trim().split(/\s+/)[0] || '';
+  const clave = ['num', sis, $('maestros').checked ? 1 : 0, $('fecha').value, $('nombre').value.trim().toLowerCase()].join('|');
+  return { tipo: 'numerologia', clave, nombre: '', titulo: nombre || 'Tus números', datos, temas };
+}
+// «Leer» en «De dónde sale»: abre ese texto con la misma ventana que los números
+function leerRuta(ruta, titulo) {
+  const d = document.createElement('dialog'); d.className = 'nl'; d.setAttribute('aria-labelledby', 'nlTit');
+  d.innerHTML = '<div class="nl-cab"><h2 id="nlTit"></h2><button type="button" class="tj-x" aria-label="Cerrar">×</button></div><div></div>';
+  d.querySelector('h2').textContent = titulo; ponerTema(d.lastElementChild, ruta, true);
+  const bc = TEXTOS[ruta]?.g && botonCompartir({ encabezado: ['Mis', 'números'], titulo, texto: TEXTOS[ruta].g }); if (bc) d.lastElementChild.appendChild(bc);
+  d.querySelector('.tj-x').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => d.remove();
+  document.body.appendChild(d); d.showModal();
+}
+iniciarCuentas(q => { if (q === 'plan') location.reload(); });
+iniciarAsistente({ panel: $('pan-ia'), ficha: fichaNumeros, leer: leerRuta, pedirCarta: () => $('nombre').focus(),
+  vacio: { texto: 'Escribe tu nombre y tu fecha de nacimiento y aquí podrás preguntarle a tus números.', boton: 'Escribir mis datos' } });
+let visible = false;
+const mostrarBoton = () => { $('iaCta').hidden = !visible || !Object.keys(NUMEROS).length || !$('pan-ia').hidden; };
+$('iaCta').onclick = () => { $('pan-ia').hidden = false; mostrarBoton(); pintarAsistente(); $('pan-ia').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+let espera = null;
+['nombre', 'fecha', 'apodo', 'maestros'].forEach(id => $(id).addEventListener('input', () => {
+  mostrarBoton(); clearTimeout(espera); if (!$('pan-ia').hidden) espera = setTimeout(pintarAsistente, 600);
+}));
+$('s-pit').addEventListener('click', () => { if (!$('pan-ia').hidden) pintarAsistente(); });
+$('s-cal').addEventListener('click', () => { if (!$('pan-ia').hidden) pintarAsistente(); });
+asistenteVisible().then(v => { visible = v; mostrarBoton(); }).catch(() => {});
 </script>
 </body>
 </html>
