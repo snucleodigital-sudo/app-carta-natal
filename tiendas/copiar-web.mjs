@@ -11,7 +11,9 @@ const destino = join(aqui, 'www');
 
 const FUERA = new Set([
   '.git', '.github', '.gitignore', '.htaccess', 'README.md',
-  'tiendas', 'herramientas', 'supabase', 'estadisticas.html',
+  'tiendas', 'herramientas', 'supabase',
+  // Páginas de administración y del servidor: solo en la web.
+  'estadisticas.html', 'cupones.html', 'solicitudes.html', 'aviso-solicitud.php',
 ]);
 
 rmSync(destino, { recursive: true, force: true });
