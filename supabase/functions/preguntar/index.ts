@@ -15,6 +15,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 
 const MODELO = "claude-sonnet-5-5";        // redacta la respuesta
 const MODELO_ELEGIR = "claude-haiku-5-5";  // elige los temas de la enciclopedia
+const MODELO_GRATIS = "claude-haiku-5-5";  // redacta la respuesta de una pregunta ganada con anuncio (sin Pro): cuesta ~0,002 USD
 // Precios en dólares por millón de tokens (entrada, salida). Revisados el 21-dic-2026.
 const PRECIO: Record<string, [number, number]> = {
   "claude-sonnet-5-5": [2, 10], "claude-sonnet-5": [2, 10], "claude-haiku-5-5": [0.10, 0.50],
@@ -216,10 +217,12 @@ Deno.serve(async (req) => {
     (tipo === "numerologia" ? `<numeros>\n${datos.join("\n")}\n</numeros>` : esCielo ? `<cielo>\n${datos.join("\n")}\n</cielo>` : `<carta>\n${nombre ? `Nombre: ${nombre}\n` : ""}${datos.join("\n")}\n</carta>`) + `\n\n<temas>\n${bloques || "(ninguno)"}\n</temas>\n\n` +
     `<sin_texto>\n${sinTexto.slice(0, 40).map((t) => t.titulo).join("\n") || "(ninguno)"}\n</sin_texto>\n\n<otros_temas>\n${otros.map((t) => t.titulo).join("\n") || "(ninguno)"}\n</otros_temas>\n\nPregunta: ${pregunta}` });
   let salida: { respuesta?: string; fuentes?: string[]; sugerencias?: string[] } = {};
-  let modeloUsado = MODELO;
+  // Sin Pro, la pregunta se ganó viendo un anuncio: respuesta con el modelo económico y más corta.
+  const modeloPedido = cupo.pro ? MODELO : MODELO_GRATIS;
+  let modeloUsado = modeloPedido;
   try {
     const peticion = {
-      model: MODELO, max_tokens: 4000,
+      model: modeloPedido, max_tokens: cupo.pro ? 4000 : 1500,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",   // si el modelo declina por seguridad, el servidor de Anthropic reintenta con otro
       output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
@@ -235,7 +238,7 @@ Deno.serve(async (req) => {
       delete peticion.betas; delete peticion.fallbacks;
       m = await ia.beta.messages.create(peticion as unknown as Anthropic.Beta.MessageCreateParamsNonStreaming);
     }
-    modeloUsado = m.model || MODELO;
+    modeloUsado = m.model || modeloPedido;
     gasto += costo(modeloUsado, m.usage); tokE += m.usage.input_tokens; tokS += m.usage.output_tokens;
     if (m.stop_reason === "refusal") {
       return json({ error: "No puedo responder esa pregunta. Prueba a preguntarlo de otra forma.", cupo });

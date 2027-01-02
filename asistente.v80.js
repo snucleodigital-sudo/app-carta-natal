@@ -4,6 +4,7 @@
    Se enciende y apaga desde Supabase (ajuste ia_activa): 'no', 'prueba' (solo en prueba.) o 'si'.
    Al cambiar este archivo, cambia también su nombre (asistente.vXX.js) en index.html y sw.js. */
 import { CUENTAS, esperarSesion, sesion, abrirCuenta } from './cuenta.v75.js';
+import { botonAnuncio } from './recompensa.v80.js';
 
 const TEMAS = [
   ['♀', 'Amor y pareja', '¿Qué dice mi carta sobre el amor y la pareja?'],
@@ -144,6 +145,8 @@ function candado() {
     ul.appendChild(el('li', null, t));
   bd.appendChild(ul);
   const b = el('button', 'btn', `Hazte Pro · ${CUENTAS.precios.mensual} MXN/mes`); b.type = 'button'; b.onclick = abrirCuenta; bd.appendChild(b);
+  // Sin Pro: una pregunta breve viendo un anuncio (recompensa.v80.js). Solo aparece si hay anuncios para esta persona.
+  bd.appendChild(botonAnuncio({ tipo: 'ia', alGanar: () => pintarAsistente() }));
   c.appendChild(bd); return c;
 }
 

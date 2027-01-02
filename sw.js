@@ -1,6 +1,6 @@
 /* Service worker de Núcleo Carta Natal: guarda la app para que funcione sin conexión.
    Al publicar cambios, sube el número de VERSION para que los teléfonos descarguen la nueva. */
-const VERSION = 'v79';
+const VERSION = 'v80';
 const CACHE = 'carta-natal-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -25,7 +25,8 @@ const ARCHIVOS = [
   './cuenta.v75.js',
   './tema.v50.css',
   './fecha.v46.js',
-  './asistente.v75.js',
+  './asistente.v80.js',
+  './recompensa.v80.js',
   './resumendia.v78.js',
   './guardar.v41.js',
   './tarjeta.v40.js',

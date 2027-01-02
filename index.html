@@ -494,7 +494,8 @@ import { iniciarPaginas } from './paginas.v79.js';
 import { iniciarCartaDia } from './cartadia.v75.js';
 import { sesion, CUENTAS, planInicial, iniciarCuentas, subirCarta, borrarCarta, abrirCuenta, nombrePersona, cargarTextosPro, enlaceYaPro } from './cuenta.v75.js';
 import { fechaEnPartes } from './fecha.v46.js';
-import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v75.js';
+import { botonAnuncio, textosDesbloqueados } from './recompensa.v80.js';
+import { iniciarAsistente, pintarAsistente, asistenteVisible } from './asistente.v80.js';
 
 /* ===== CONFIGURACIÓN (cambiar aquí) ===== */
 const ENCICLOPEDIA = { activa:false, base:'https://astrologico.nucleodigital.studio' }; // URLs: /luna-en-cancer y /luna-en-casa-4
@@ -775,7 +776,13 @@ fetch('./data/enciclopedia.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.t
 if(esPro()){if(CUENTAS.activa&&CUENTAS.cobro)cargarTextosPro(t=>{ENC_PRO=t});
   else fetch('./data/enciclopedia-pro.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.temas)ENC_PRO=d.temas}).catch(()=>{})}
 const tema=ruta=>ENC.temas[ruta]||null;
-const textoPro=ruta=>esPro()?ENC_PRO[ruta]||null:null;
+// Sin Pro: textos abiertos 24 h viendo un anuncio (recompensa.v80.js, SQL 031)
+let DESB={};if(!esPro())textosDesbloqueados().then(d=>{DESB=d});
+const abiertoAnuncio=ruta=>!esPro()&&DESB[ruta]&&DESB[ruta].hasta>new Date()?DESB[ruta]:null;
+const textoPro=ruta=>esPro()?ENC_PRO[ruta]||null:(abiertoAnuncio(ruta)?.texto||null);
+// Aviso pequeño bajo un texto abierto con anuncio
+function notaAbierto(body,rutas){const h=rutas.map(r=>abiertoAnuncio(r)?.hasta).filter(Boolean).sort((a,b)=>a-b)[0];if(!h)return;
+  const p=document.createElement('p');p.className='hint anuncio-abierto';p.textContent=`Abierto con un anuncio hasta el ${h.toLocaleString('es-MX',{weekday:'long',hour:'numeric',minute:'2-digit'})}`.replace(/\.?$/,'.');body.appendChild(p)}
 // Direcciones (idénticas a la columna "Dirección en la app" del Excel)
 const RUTA={
   stellium:donde=>`/stellium-en-${slug(donde)}`,
@@ -835,11 +842,13 @@ function nodoTexto(txt,principal){const f=document.createDocumentFragment();cons
 const ENCABEZADO={cielo:['En el','cielo'],natal:['Mi','carta natal'],retorno:['Mi','retorno solar']};
 function ponerCompartir(ruta,encabezado){const t=tema(ruta),b=t&&t.g?botonCompartir({encabezado,titulo:$('shTitle').textContent,texto:t.g}):null;$('shComp').replaceChildren(...(b?[b]:[]))}
 // Sin Pro: «Leer más» con candado justo después del texto corto
-function ponerLeerMasPro(body){const lm=document.createElement('button');lm.type='button';lm.className='leer-mas';
+function ponerLeerMasPro(body,rutas,repetir){const lm=document.createElement('button');lm.type='button';lm.className='leer-mas';
   const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');
   const sm=document.createElement('small');sm.textContent='Texto completo en la versión Pro';
   lm.append(c,'Leer más',sm);lm.onclick=()=>{if(CUENTAS.activa)abrirCuenta();else body.querySelector('.procard')?.scrollIntoView({behavior:'smooth',block:'nearest'})};
-  const ult=body.lastElementChild;if(ult)ult.classList.add('recorte');body.appendChild(lm);if(CUENTAS.activa)body.appendChild(enlaceYaPro())}
+  const ult=body.lastElementChild;if(ult)ult.classList.add('recorte');body.appendChild(lm);
+  if(rutas&&rutas.length&&repetir)body.appendChild(botonAnuncio({tipo:'texto',rutas,alGanar:async()=>{DESB=await textosDesbloqueados();repetir()}}));
+  if(CUENTAS.activa)body.appendChild(enlaceYaPro())}
 // Temas que completan una lectura, plegados y por grupos: [{grupo,ruta,titulo,grado?}]
 function pintarMas(mas,grado,encabezado){
   const box=$('shMas');box.replaceChildren();let grupo=null;
@@ -902,10 +911,12 @@ function leerMas(c,pl){
   else if(!(t&&t.s)){const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
   if(esPro()&&!tp&&t&&t.g){const p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='La versión extendida de este tema aún se está escribiendo.';body.appendChild(p)}
   // Sin Pro: «Leer más» con candado justo después del texto corto, para que se vea que hay texto completo
-  if(!esPro()&&!cielo&&t&&t.p&&t.g)ponerLeerMasPro(body);
+  const rutasLect=partesEsc?partesEsc.map(x=>x.ruta):[principal.ruta];
+  if(!esPro()&&tp)notaAbierto(body,rutasLect);
+  if(!esPro()&&!tp&&!cielo&&t&&t.p&&t.g)ponerLeerMasPro(body,rutasLect,()=>leerMas(c,pl));
   if(cielo){const pc=document.createElement('div');pc.className='procard';
     pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b>Clima astrológico</b><p>La lectura del cielo de cada día (hoy, ayer, mañana) está en preparación para la versión Pro.</p></div>';body.appendChild(pc)}
-  else if(!esPro()&&!body.querySelector('.leer-mas')){const pc=document.createElement('div');pc.className='procard';
+  else if(!esPro()&&!tp&&!body.querySelector('.leer-mas')){const pc=document.createElement('div');pc.className='procard';
   pc.innerHTML='<span class="pro" style="margin:2px 0 0">Pro</span><div><b></b><p></p></div>';
   {const c=document.createElement('span');c.className='candado';c.setAttribute('aria-hidden','true');pc.querySelector('b').before(c)}
   pc.querySelector('b').textContent=t&&t.s?'Tema exclusivo de la versión Pro':'Versión extendida';
@@ -1308,7 +1319,8 @@ function leerStellium(c,st){
     body.appendChild(nodoTexto(t.g,true));if(tp){hayPro=true;body.appendChild(nodoPro(tp,false,null))}else faltaPro=true}
   body.classList.toggle('lectura',hayPro);
   if(!body.firstChild){const p=document.createElement('p');p.className='vacio';p.textContent='Próximamente. Este texto de la enciclopedia aún se está escribiendo.';body.appendChild(p)}
-  else if(!esPro())ponerLeerMasPro(body);
+  else if(!esPro()&&faltaPro)ponerLeerMasPro(body,bloques.map(b=>b.ruta),()=>leerStellium(c,st));
+  else if(!esPro())notaAbierto(body,bloques.map(b=>b.ruta));
   else if(faltaPro){const p=document.createElement('p');p.className='hint';p.style.margin='0';p.textContent='La versión extendida de este tema aún se está escribiendo.';body.appendChild(p)}
   const mas=[];
   for(const d of st.donde)mas.push({grupo:'Lo que comparten',ruta:RUTA.stellium(d.k),titulo:`Stellium en ${d.k}`});
